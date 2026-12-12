@@ -6,30 +6,44 @@
 // Sin ventana de consola en Windows: el programa vive en la bandeja del sistema.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod adb;
+mod config;
 mod hub;
 mod metricas;
+mod movil;
 mod servidor;
 #[cfg(windows)]
 mod bandeja;
+#[cfg(windows)]
+mod gpu_windows;
 
 use std::sync::Arc;
 
-pub const PUERTO: u16 = 8765;
+/// Puerto de la página del PC (http://127.0.0.1:8765). Solo para pruebas se puede cambiar con PHONE_DECK_PUERTO.
+pub fn puerto() -> u16 {
+    static P: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PHONE_DECK_PUERTO").ok().and_then(|p| p.parse().ok()).unwrap_or(8765))
+}
 
 fn main() {
     // Una sola copia en marcha: si el puerto ya está ocupado, ya hay otra (abrimos su página y salimos).
-    let listener = match std::net::TcpListener::bind(("127.0.0.1", PUERTO)) {
+    let listener = match std::net::TcpListener::bind(("127.0.0.1", puerto())) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("No se pudo abrir 127.0.0.1:{PUERTO} ({e}). ¿Ya hay otra copia en marcha?");
+            eprintln!("No se pudo abrir 127.0.0.1:{} ({e}). ¿Ya hay otra copia en marcha?", puerto());
             #[cfg(windows)]
-            bandeja::abrir_navegador(&format!("http://127.0.0.1:{PUERTO}/"));
+            bandeja::abrir_navegador(&format!("http://127.0.0.1:{}/", puerto()));
             std::process::exit(1);
         }
     };
     listener.set_nonblocking(true).expect("socket no bloqueante");
 
     let hub = Arc::new(hub::Hub::new());
+    let almacen = Arc::new(config::Almacen::cargar());
+    let emparejar = Arc::new(movil::Emparejar::default());
+    let adb = adb::Adb::nuevo(hub.clone(), almacen.clone(), emparejar.clone());
+    let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone() };
+    let puerta = movil::Estado { hub: hub.clone(), almacen, emparejar };
 
     // Un solo hilo para todo el trabajo (servidor + medición): es lo que menos memoria gasta.
     let hub_rt = hub.clone();
@@ -43,17 +57,18 @@ fn main() {
                 .expect("runtime");
             rt.block_on(async move {
                 // las dos tareas comparten el mismo hilo (la lectura del sistema no puede cambiar de hilo en Windows)
-                tokio::join!(metricas::bucle(hub_rt.clone()), servidor::servir(listener, hub_rt));
+                tokio::spawn(adb.bucle());
+                tokio::join!(metricas::bucle(hub_rt), servidor::servir(listener, pc), movil::servir(puerta));
             });
         })
         .expect("hilo del agente");
 
-    println!("Phone Deck en marcha: http://127.0.0.1:{PUERTO}/");
+    println!("Phone Deck en marcha: http://127.0.0.1:{}/ · puerta del móvil en 127.0.0.1:{}", puerto(), movil::PUERTO_PC);
 
     #[cfg(windows)]
     {
         let _ = hilo;
-        bandeja::ejecutar(PUERTO); // vuelve cuando eliges «Salir»
+        bandeja::ejecutar(puerto()); // vuelve cuando eliges «Salir»
         std::process::exit(0);
     }
     #[cfg(not(windows))]

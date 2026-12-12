@@ -1,0 +1,99 @@
+//! Configuración guardada en disco: los móviles emparejados y las preferencias.
+//!
+//! Windows: %APPDATA%\PhoneDeck\config.json · Linux: ~/.config/phone-deck/config.json
+//! De cada móvil solo se guarda la huella (SHA-256) de su clave, nunca la clave.
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Movil {
+    pub id: String,
+    pub nombre: String,
+    pub huella: String,
+    pub creado: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Config {
+    pub moviles: Vec<Movil>,
+    /// Abrir el panel en el móvil al enchufar el cable.
+    pub abrir_al_conectar: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self { moviles: Vec::new(), abrir_al_conectar: true }
+    }
+}
+
+pub struct Almacen {
+    ruta: PathBuf,
+    datos: Mutex<Config>,
+}
+
+impl Almacen {
+    pub fn cargar() -> Self {
+        let ruta = carpeta().join("config.json");
+        let datos = std::fs::read(&ruta).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Self { ruta, datos: Mutex::new(datos) }
+    }
+
+    pub fn leer(&self) -> Config {
+        self.datos.lock().unwrap().clone()
+    }
+
+    pub fn cambiar(&self, f: impl FnOnce(&mut Config)) {
+        let mut d = self.datos.lock().unwrap();
+        f(&mut d);
+        if let Some(dir) = self.ruta.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        // se escribe en un archivo aparte y se renombra: un corte de luz no deja el archivo a medias
+        let tmp = self.ruta.with_extension("json.tmp");
+        if std::fs::write(&tmp, serde_json::to_vec_pretty(&*d).unwrap_or_default()).is_ok() {
+            let _ = std::fs::rename(&tmp, &self.ruta);
+        }
+    }
+
+    /// ¿Es esta la clave de algún móvil emparejado? Devuelve su id.
+    pub fn movil_de_clave(&self, clave: &str) -> Option<String> {
+        let h = huella(clave);
+        self.datos.lock().unwrap().moviles.iter().find(|m| m.huella == h).map(|m| m.id.clone())
+    }
+}
+
+pub fn carpeta() -> PathBuf {
+    if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| ".".into()).join("PhoneDeck")
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+            .unwrap_or_else(|| ".".into())
+            .join("phone-deck")
+    }
+}
+
+pub fn huella(clave: &str) -> String {
+    hex(&Sha256::digest(clave.as_bytes()))
+}
+
+pub fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// `n` bytes aleatorios del sistema, en hexadecimal.
+pub fn aleatorio(n: usize) -> String {
+    let mut b = vec![0u8; n];
+    getrandom::fill(&mut b).expect("generador aleatorio del sistema");
+    hex(&b)
+}
+
+pub fn ahora() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}

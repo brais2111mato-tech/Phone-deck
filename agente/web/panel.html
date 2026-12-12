@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/iconos/icono-192.png">
+<title>Phone Deck</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: -apple-system, "SF Pro Display", Inter, Roboto, system-ui, sans-serif;
+    --hueco: clamp(8px, 1.6vw, 14px);
+    --radio: clamp(18px, 3vw, 28px);
+    --texto: #f4f6fb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  body {
+    color: var(--texto);
+    background: radial-gradient(circle at 15% 20%, #4263eb 0, transparent 45%),
+                radial-gradient(circle at 80% 15%, #ae3ec9 0, transparent 40%),
+                radial-gradient(circle at 70% 90%, #1098ad 0, transparent 45%), #0b1020;
+    padding: max(var(--hueco), env(safe-area-inset-top)) max(var(--hueco), env(safe-area-inset-right))
+             max(var(--hueco), env(safe-area-inset-bottom)) max(var(--hueco), env(safe-area-inset-left));
+  }
+  .rejilla {
+    height: 100%;
+    display: grid; gap: var(--hueco);
+    grid-template-columns: 1.35fr 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas: "reloj cpu gpu ram" "reloj red red disco";
+  }
+  .tarjeta {
+    position: relative; min-width: 0; min-height: 0; overflow: hidden;
+    border-radius: var(--radio); padding: clamp(10px, 2vw, 18px);
+    background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 30px rgba(0,0,0,.18);
+    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+    display: flex; flex-direction: column;
+  }
+  .etiqueta { font-size: clamp(10px, 1.5vw, 13px); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; opacity: .7; }
+  .valor { font-size: clamp(22px, 4.6vw, 40px); font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 2px; }
+  .valor small { font-size: .5em; font-weight: 600; opacity: .7; margin-left: 2px; }
+  .detalle { font-size: clamp(10px, 1.4vw, 13px); opacity: .7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  canvas.grafica { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48%; pointer-events: none; }
+
+  .reloj { grid-area: reloj; justify-content: center; container-type: inline-size; }
+  .hora { font-size: min(31cqw, 112px); font-weight: 700; letter-spacing: -.05em; line-height: .95; font-variant-numeric: tabular-nums; }
+  .fecha { font-size: clamp(14px, 2.2vw, 20px); opacity: .8; margin-top: 8px; }
+  .fecha::first-letter { text-transform: uppercase; }
+  .estado { position: absolute; top: clamp(10px, 2vw, 16px); left: clamp(12px, 2vw, 18px); font-size: 12px; opacity: .75; display: flex; align-items: center; gap: 6px; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: #fa5252; box-shadow: 0 0 8px currentColor; }
+  .punto.ok { background: #51cf66; }
+  .cpu { grid-area: cpu; } .gpu { grid-area: gpu; } .ram { grid-area: ram; } .red { grid-area: red; } .disco { grid-area: disco; }
+  .red .fila { display: flex; gap: clamp(12px, 3vw, 28px); }
+
+  .barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); margin-top: auto; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #74c0fc, #b197fc); transition: width .6s ease; }
+
+  .aviso {
+    position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; align-items: center; gap: 12px;
+    background: rgba(20,24,40,.7); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .aviso button { font: inherit; font-weight: 600; color: #0b1020; background: #fff; border: 0; border-radius: 999px; padding: 6px 12px; }
+  .aviso .x { background: transparent; color: #fff; opacity: .7; padding: 6px; }
+  .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #0b1020; font-size: 18px; padding: 30px; }
+  @media (orientation: portrait) { .girar { display: grid; } }
+</style>
+</head>
+<body>
+<div class="rejilla">
+  <section class="tarjeta reloj">
+    <div class="estado"><span class="punto" id="punto"></span><span id="via">Conectando…</span></div>
+    <div class="hora" id="hora">--:--</div>
+    <div class="fecha" id="fecha"></div>
+  </section>
+  <section class="tarjeta cpu"><div class="etiqueta">CPU</div><div class="valor" id="cpu">–</div><canvas class="grafica" id="g-cpu"></canvas></section>
+  <section class="tarjeta gpu"><div class="etiqueta">GPU</div><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div><canvas class="grafica" id="g-gpu"></canvas></section>
+  <section class="tarjeta ram"><div class="etiqueta">RAM</div><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div><div class="barra"><i id="ram-b"></i></div></section>
+  <section class="tarjeta red">
+    <div class="etiqueta">Red</div>
+    <div class="fila"><div class="valor" id="baja">–</div><div class="valor" id="sube" style="opacity:.75">–</div></div>
+    <canvas class="grafica" id="g-red"></canvas>
+  </section>
+  <section class="tarjeta disco"><div class="etiqueta">Disco</div><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div><div class="barra"><i id="disco-b"></i></div></section>
+</div>
+
+<div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
+<div class="girar">Gira el móvil para ver el panel en horizontal</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const estado = {};
+
+// ---------- reloj (hora del móvil) ----------
+const fmtHora = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
+const fmtFecha = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+function reloj() {
+  const d = new Date();
+  $("hora").textContent = fmtHora.format(d);
+  $("fecha").textContent = fmtFecha.format(d);
+  setTimeout(reloj, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 20); // justo al cambiar de minuto
+}
+reloj();
+
+// ---------- gráficas suaves ----------
+// Cada serie guarda los últimos 60 valores. Al dibujar, la línea se desliza poco a poco entre una lectura y la siguiente,
+// así se ve un movimiento continuo aunque los datos lleguen una vez por segundo.
+const PUNTOS = 60;
+class Serie {
+  constructor(color) { this.v = []; this.color = color; this.t = performance.now(); }
+  meter(x) { this.v.push(x); if (this.v.length > PUNTOS + 1) this.v.shift(); this.t = performance.now(); }
+}
+const graficas = [
+  { c: $("g-cpu"), series: [new Serie("116,192,252")], max: () => 100 },
+  { c: $("g-gpu"), series: [new Serie("177,151,252")], max: () => 100 },
+  { c: $("g-red"), series: [new Serie("99,230,190"), new Serie("255,212,59")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
+];
+const [gCpu, gGpu, gRed] = graficas;
+
+function dibujar(ahora) {
+  for (const g of graficas) {
+    const c = g.c, dpr = devicePixelRatio || 1;
+    const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    if (!w || !h) continue;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const x = c.getContext("2d");
+    x.clearRect(0, 0, w, h);
+    const max = g.max(g);
+    for (const s of g.series) {
+      if (s.v.length < 2) continue;
+      const avance = Math.min(1, (ahora - s.t) / 1000); // 0 → 1 entre dos lecturas
+      const paso = w / (PUNTOS - 1);
+      const desplaza = (PUNTOS - s.v.length + 1 - avance) * paso;
+      x.beginPath();
+      s.v.forEach((v, i) => {
+        const px = desplaza + i * paso, py = h - Math.min(1, v / max) * (h - 3 * dpr) - 1.5 * dpr;
+        if (i === 0) x.moveTo(px, py);
+        else { // curva suave entre puntos
+          const qx = desplaza + (i - 0.5) * paso, pv = s.v[i - 1], qy = h - Math.min(1, pv / max) * (h - 3 * dpr) - 1.5 * dpr;
+          x.bezierCurveTo(qx, qy, qx, py, px, py);
+        }
+      });
+      x.lineWidth = 2 * dpr; x.lineJoin = "round"; x.strokeStyle = `rgba(${s.color},.95)`; x.stroke();
+      x.lineTo(w + paso, h); x.lineTo(desplaza, h); x.closePath();
+      const grad = x.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, `rgba(${s.color},.35)`); grad.addColorStop(1, `rgba(${s.color},0)`);
+      x.fillStyle = grad; x.fill();
+    }
+  }
+  requestAnimationFrame(dibujar); // el navegador lo pausa solo con la pantalla apagada o la app en segundo plano
+}
+requestAnimationFrame(dibujar);
+
+// ---------- pintar datos ----------
+const vel = (kbs) => kbs >= 1024 ? [(kbs / 1024).toFixed(1), "MB/s"] : [Math.round(kbs), "KB/s"];
+const num = (n, u) => `${n}<small>${u}</small>`;
+const gb = (mb) => (mb / 1024).toFixed(1);
+
+function pintar(d) {
+  const e = estado;
+  if (d.cpu) { $("cpu").innerHTML = num(Math.round(e.cpu.uso), "%"); gCpu.series[0].meter(e.cpu.uso); }
+  if (d.gpu) {
+    const g = e.gpu[0];
+    if (g && g.uso != null) { $("gpu").innerHTML = num(Math.round(g.uso), "%"); gGpu.series[0].meter(g.uso); }
+    $("gpu-d").textContent = g ? (g.vramUsadaMb != null ? `${gb(g.vramUsadaMb)} / ${gb(g.vramTotalMb)} GB` : g.nombre) : "";
+  }
+  if (d.ram) {
+    const p = e.ram.usadaMb / e.ram.totalMb * 100;
+    $("ram").innerHTML = num(Math.round(p), "%");
+    $("ram-d").textContent = `${gb(e.ram.usadaMb)} de ${gb(e.ram.totalMb)} GB`;
+    $("ram-b").style.width = p + "%";
+  }
+  if (d.red) {
+    const [b, bu] = vel(e.red.bajadaKbs), [s, su] = vel(e.red.subidaKbs);
+    $("baja").innerHTML = "↓ " + num(b, bu); $("sube").innerHTML = "↑ " + num(s, su);
+    gRed.series[0].meter(e.red.bajadaKbs); gRed.series[1].meter(e.red.subidaKbs);
+  }
+  if (d.disco) { const [r, ru] = vel(e.disco.lecturaKbs + e.disco.escrituraKbs); $("disco").innerHTML = num(r, ru); }
+  if (d.unidades && e.unidades.length) {
+    const u = e.unidades[0];
+    $("disco-d").textContent = `${u.nombre} · ${Math.round(u.totalGb - u.usadoGb)} GB libres`;
+    $("disco-b").style.width = (u.usadoGb / u.totalGb * 100) + "%";
+  }
+}
+
+// ---------- conexión con el PC ----------
+let ws = null, espera = 500;
+function conectado(si) {
+  $("punto").className = si ? "punto ok" : "punto";
+  $("via").textContent = si ? "Conectado al PC" : "Reconectando…";
+}
+function conectar() {
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { espera = 500; conectado(true); };
+  ws.onmessage = (m) => {
+    const { t, d } = JSON.parse(m.data);
+    if (t === "todo") for (const k in estado) delete estado[k];
+    Object.assign(estado, d);
+    pintar(d);
+  };
+  ws.onclose = async () => {
+    conectado(false);
+    // ¿El PC nos ha quitado el permiso («Olvidar» en el PC)? Entonces vuelve a la pantalla de emparejar.
+    try { const r = await fetch("/api/sesion", { cache: "no-store" }); if (r.status === 401) return location.reload(); } catch {}
+    setTimeout(conectar, espera);
+    espera = Math.min(espera * 2, 5000);
+  };
+}
+conectar();
+
+// ---------- pantalla siempre encendida ----------
+let bloqueo = null;
+async function mantenerEncendida() {
+  try { if ("wakeLock" in navigator && !bloqueo) { bloqueo = await navigator.wakeLock.request("screen"); bloqueo.onrelease = () => (bloqueo = null); } } catch {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { mantenerEncendida(); espera = 500; conectar(); }
+});
+mantenerEncendida();
+
+// ---------- pantalla completa / añadir a inicio ----------
+const instalada = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
+function aviso(texto, boton, accion) {
+  $("aviso-t").textContent = texto; $("aviso-b").textContent = boton;
+  $("aviso-b").onclick = accion; $("aviso").style.display = "flex";
+}
+$("aviso-x").onclick = () => { $("aviso").style.display = "none"; localStorage.setItem("pd-aviso-cerrado", "1"); };
+let instalar = null;
+addEventListener("beforeinstallprompt", (ev) => {
+  ev.preventDefault(); instalar = ev;
+  if (!localStorage.getItem("pd-aviso-cerrado")) aviso("Añade Phone Deck a la pantalla de inicio para usarlo como una app", "Añadir", async () => {
+    instalar.prompt(); await instalar.userChoice; $("aviso").style.display = "none";
+  });
+});
+if (!instalada && !localStorage.getItem("pd-aviso-cerrado")) {
+  aviso("Toca para ver el panel a pantalla completa", "Pantalla completa", async () => {
+    try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch {}
+    $("aviso").style.display = "none";
+  });
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>

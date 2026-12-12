@@ -16,6 +16,34 @@ Panel de escritorio para un móvil Android viejo puesto en horizontal junto al P
    Clic derecho: menú con **Iniciar con Windows** y **Salir**.
 4. En el Administrador de tareas (Ctrl + Mayús + Esc) busca «phone-deck» y apunta su memoria y CPU.
 
+## Probar el panel en el móvil por cable (fase 1)
+
+**En el móvil (Xiaomi / HyperOS), una sola vez:**
+1. Ajustes → **Sobre el teléfono** → toca 7 veces **Versión de HyperOS** hasta que diga que ya eres desarrollador.
+2. Ajustes → **Ajustes adicionales** → **Opciones de desarrollador** → activa **Depuración USB** (acepta los avisos).
+3. Ten **Chrome** instalado (el panel se abre en Chrome).
+
+**En el PC:**
+1. Abre `phone-deck.exe` (si ya estaba abierto, ciérralo antes con clic derecho en el icono → Salir).
+2. Clic en el icono → en la sección **Móvil**, pulsa **Descargar adb (Google)** la primera vez.
+3. Enchufa el móvil con el cable. En el móvil sale «¿Permitir depuración por USB?»: marca **Permitir siempre desde este ordenador** y acepta.
+4. El panel se abre solo en el móvil, ya emparejado. Pon el móvil en horizontal.
+5. Para tenerlo como una app: en Chrome, menú ⋮ → **Añadir a pantalla de inicio** (o el botón «Añadir» que sale en el panel).
+
+Si el móvil no aparece en la página del PC, prueba otro cable (algunos solo cargan) o, en la notificación de USB del
+móvil, elige **Transferencia de archivos**.
+
+## Cómo funciona la conexión
+
+- El agente vigila los móviles conectados pidiéndole al servidor de adb que le avise (`host:track-devices`), sin preguntar cada X segundos.
+- Al enchufar: `adb reverse tcp:8765 tcp:8766`. En el móvil, `http://localhost:8765` llega a la **puerta del móvil**
+  (127.0.0.1:8766 en el PC), separada de la página del PC (127.0.0.1:8765).
+- La puerta del móvil solo sirve el panel. Los datos solo se dan a un móvil emparejado: una clave aleatoria en una
+  cookie `HttpOnly` de Chrome (otras apps del móvil no pueden leerla). En el PC solo se guarda su huella SHA-256.
+- Emparejar: el PC abre en el móvil un enlace con un código de un solo uso (2 minutos), o escribes en el móvil un
+  código de 6 cifras que pides en la página del PC (5 minutos, máximo 5 intentos).
+- El panel se reconecta solo; si el PC no responde al abrirlo, sale una página «Sin conexión» que vuelve sola al panel.
+
 ## Compilar
 
 ```sh
@@ -28,10 +56,15 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`
 - Después, solo cuando algo cambia: `{"t":"cambio","d":{...solo las claves que cambiaron...}}`
-- Claves: `cpu`, `ram`, `gpu`, `red`, `disco`, `unidades`, `agente`.
+- Claves: `cpu`, `ram`, `gpu`, `red`, `disco`, `unidades`, `agente`, `usb`.
 - Sin clientes conectados el agente no mide nada.
 
-## Mediciones (fase 0, Linux, 4 núcleos)
+## Mediciones
+
+En Windows (fase 0, con la lectura de GPU antigua): 24,7 MB según la propia página. Fase 1 en Linux con adb vigilando:
+3,7 MB en reposo y 3,8 MB / 0,03 % de CPU con un panel conectado.
+
+### Fase 0 (Linux, 4 núcleos)
 
 | Situación | RAM | CPU |
 |---|---|---|

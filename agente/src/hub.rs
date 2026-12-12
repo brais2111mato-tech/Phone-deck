@@ -11,6 +11,7 @@ pub struct Hub {
     estado: Mutex<Map<String, Value>>,
     cambios: broadcast::Sender<Utf8Bytes>,
     clientes: AtomicUsize,
+    moviles: AtomicUsize,
     /// Despierta a la medición cuando llega el primer cliente.
     pub despertar: Notify,
 }
@@ -18,15 +19,23 @@ pub struct Hub {
 impl Hub {
     pub fn new() -> Self {
         let (cambios, _) = broadcast::channel(16);
-        Self { estado: Mutex::new(Map::new()), cambios, clientes: AtomicUsize::new(0), despertar: Notify::new() }
+        Self { estado: Mutex::new(Map::new()), cambios, clientes: AtomicUsize::new(0), moviles: AtomicUsize::new(0), despertar: Notify::new() }
     }
 
     pub fn clientes(&self) -> usize {
         self.clientes.load(Ordering::Relaxed)
     }
 
+    /// Paneles abiertos ahora mismo en móviles.
+    pub fn paneles_movil(&self) -> usize {
+        self.moviles.load(Ordering::Relaxed)
+    }
+
     /// Un cliente se conecta: recibe el estado completo y se suscribe a los cambios.
-    pub fn entrar(&self) -> (Utf8Bytes, broadcast::Receiver<Utf8Bytes>) {
+    pub fn entrar(&self, movil: bool) -> (Utf8Bytes, broadcast::Receiver<Utf8Bytes>) {
+        if movil {
+            self.moviles.fetch_add(1, Ordering::Relaxed);
+        }
         let rx = self.cambios.subscribe();
         let todo = mensaje("todo", &self.estado.lock().unwrap());
         if self.clientes.fetch_add(1, Ordering::Relaxed) == 0 {
@@ -35,8 +44,16 @@ impl Hub {
         (todo, rx)
     }
 
-    pub fn salir(&self) {
+    pub fn salir(&self, movil: bool) {
+        if movil {
+            self.moviles.fetch_sub(1, Ordering::Relaxed);
+        }
         self.clientes.fetch_sub(1, Ordering::Relaxed);
+    }
+
+    /// Manda a todos un mensaje sin cambios: sirve para que las conexiones revisen si siguen teniendo permiso.
+    pub fn empujar(&self) {
+        let _ = self.cambios.send(mensaje("cambio", &Map::new()));
     }
 
     pub fn estado_completo(&self) -> Utf8Bytes {

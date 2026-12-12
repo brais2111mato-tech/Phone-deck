@@ -9,7 +9,7 @@ use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use sysinfo::{
-    CpuRefreshKind, DiskRefreshKind, Disks, Gpus, MemoryRefreshKind, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
+    CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
     System,
 };
 
@@ -46,7 +46,8 @@ struct Lector {
     sys: System,
     redes: Option<Networks>,
     discos: Option<Disks>,
-    gpus: Option<Gpus>,
+    #[cfg(windows)]
+    gpus: Option<crate::gpu_windows::LectorGpu>,
     ultima: Instant,
     pid: Option<Pid>,
     nucleos: f32,
@@ -59,21 +60,27 @@ impl Lector {
         )
         .expect("no se pudo leer la información del sistema");
         let nucleos = sys.cpus().len().max(1) as f32;
-        Self { sys, redes: None, discos: None, gpus: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
+        Self { sys, redes: None, discos: None, #[cfg(windows)] gpus: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
     }
 
     fn reiniciar(&mut self) {
         self.sys.refresh_cpu_usage();
         self.redes = Networks::new_with_refreshed_list().ok();
         self.discos = Disks::new_with_refreshed_list().ok();
-        self.gpus = Gpus::new_with_refreshed_list().ok();
+        #[cfg(windows)]
+        {
+            self.gpus = crate::gpu_windows::LectorGpu::nuevo();
+        }
         self.ultima = Instant::now();
     }
 
     fn vaciar(&mut self) {
         self.redes = None;
         self.discos = None;
-        self.gpus = None;
+        #[cfg(windows)]
+        {
+            self.gpus = None;
+        }
     }
 
     fn leer(&mut self, vuelta: u32) -> Map<String, Value> {
@@ -137,17 +144,19 @@ impl Lector {
             }
         }
 
-        // GPU (uso como en el Administrador de tareas, y memoria de vídeo si el driver la da)
-        if let Some(gpus) = self.gpus.as_mut() {
-            gpus.refresh(false);
-            let lista: Vec<Value> = gpus
+        // GPU (uso como en el Administrador de tareas y memoria de vídeo de toda la gráfica)
+        #[cfg(windows)]
+        if let Some(lector) = self.gpus.as_mut() {
+            lector.refrescar();
+            let lista: Vec<Value> = lector
+                .gpus
                 .iter()
                 .map(|g| {
                     json!({
-                        "nombre": g.model().unwrap_or("GPU"),
-                        "uso": g.usage().map(|u| dec1(u as f64)),
-                        "vramUsadaMb": g.used_memory().map(|b| (b as f64 / MB).round()),
-                        "vramTotalMb": g.total_memory().map(|b| (b as f64 / MB).round()),
+                        "nombre": g.nombre,
+                        "uso": g.uso.map(dec1),
+                        "vramUsadaMb": g.vram_usada.map(|b| (b as f64 / MB).round()),
+                        "vramTotalMb": (g.vram_total as f64 / MB).round(),
                     })
                 })
                 .collect();

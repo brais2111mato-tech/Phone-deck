@@ -21,6 +21,18 @@
   .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f03e3e; margin-right: 6px; }
   .punto.ok { background: #40c057; }
   .destacada { border-color: rgba(120,200,255,.45); }
+  .ancha { grid-column: 1 / -1; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+           background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+  button.principal { background: #fff; color: #0b1020; border-color: #fff; }
+  button:hover { filter: brightness(1.15); }
+  .codigo { font-size: 34px; font-weight: 700; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
+  ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 14px; }
+  li:first-child { border-top: 0; }
+  .nota { font-size: 13px; opacity: .7; margin-top: 6px; line-height: 1.45; }
+  label { font-size: 14px; display: flex; gap: 8px; align-items: center; }
 </style>
 </head>
 <body>
@@ -35,6 +47,23 @@
     <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
     <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
     <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
+    <div class="tarjeta ancha">
+      <h2>Móvil</h2>
+      <div id="usb-estado" class="detalle" style="font-size:15px;opacity:.9">Buscando adb…</div>
+      <ul id="usb-lista"></ul>
+      <div class="fila">
+        <button id="b-descargar" class="principal" hidden>Descargar adb (Google)</button>
+        <button id="b-abrir" hidden>Abrir el panel en el móvil</button>
+        <button id="b-codigo">Código para emparejar</button>
+        <span id="codigo" class="codigo"></span><span id="codigo-t" class="detalle"></span>
+      </div>
+      <label style="margin-top:12px"><input type="checkbox" id="c-abrir"> Abrir el panel en el móvil al enchufar el cable</label>
+    </div>
+    <div class="tarjeta ancha">
+      <h2>Móviles emparejados</h2>
+      <ul id="moviles"><li>Ninguno todavía</li></ul>
+      <div class="nota">Solo los móviles de esta lista pueden ver el panel. «Olvidar» le quita el permiso al momento.</div>
+    </div>
     <div class="tarjeta"><h2>Mensajes recibidos</h2><div class="valor" id="msgs">0</div><div class="detalle" id="msgs-d"></div></div>
   </div>
 </main>
@@ -65,10 +94,76 @@ function pintar() {
   if (e.disco) $("disco-d").textContent = "E " + velocidad(e.disco.escrituraKbs) +
     (e.unidades ? " · " + e.unidades.map(u => u.nombre + " " + Math.round(u.usadoGb / u.totalGb * 100) + " %").join(", ") : "");
   if (e.agente) { $("agente").textContent = e.agente.ramMb.toFixed(1) + " MB"; $("agente-d").textContent = "CPU " + e.agente.cpu.toFixed(1) + " %"; }
+  if (e.usb) pintarUsb(e.usb);
   $("msgs").textContent = mensajes;
   $("msgs-d").textContent = (bytes / 1024).toFixed(1) + " KB en total · solo llega lo que cambia";
   grafica();
 }
+
+const ESTADOS = {
+  "conectado": "conectado",
+  "sin-autorizar": "esperando permiso: en el móvil acepta «¿Permitir depuración por USB?» (marca «Permitir siempre»)",
+  "sin-permiso": "Windows no deja usar el móvil: revisa el driver USB",
+  "desconectado": "desconectado",
+};
+let usbAnterior = "";
+function pintarUsb(u) {
+  const clave = JSON.stringify(u);
+  if (clave === usbAnterior) return;
+  usbAnterior = clave;
+  const textos = { buscando: "Buscando adb…", descargando: "Descargando adb de Google…", listo: "Listo. Enchufa el móvil con el cable." };
+  const hay = u.dispositivos.length > 0;
+  $("usb-estado").textContent = u.detalle || (u.herramienta === "listo" && hay ? "Móvil detectado:" : textos[u.herramienta] || u.herramienta);
+  $("b-descargar").hidden = !(u.puedeDescargar && (u.herramienta === "falta" || u.herramienta === "error"));
+  $("b-abrir").hidden = !u.dispositivos.some((d) => d.estado === "conectado");
+  $("usb-lista").innerHTML = "";
+  for (const d of u.dispositivos) {
+    const li = document.createElement("li");
+    li.textContent = (d.modelo || d.serie) + " — " + (ESTADOS[d.estado] || d.estado) + (d.estado === "conectado" ? (d.tunel ? " · túnel listo ✓" : " · preparando túnel…") : "");
+    $("usb-lista").appendChild(li);
+  }
+  cargarMoviles();
+}
+
+async function orden(url, metodo = "POST", cuerpo) {
+  const r = await fetch(url, { method: metodo, headers: cuerpo ? { "Content-Type": "application/json" } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  return r.status === 204 || r.status === 202 ? null : r.json();
+}
+
+async function cargarMoviles() {
+  const { moviles } = await (await fetch("/api/moviles")).json();
+  const ul = $("moviles");
+  ul.innerHTML = moviles.length ? "" : "<li>Ninguno todavía</li>";
+  for (const m of moviles) {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.textContent = m.nombre + " · desde el " + new Date(m.creado * 1000).toLocaleDateString("es-ES");
+    const b = document.createElement("button");
+    b.textContent = "Olvidar";
+    b.onclick = async () => { if (confirm("¿Quitar el permiso a " + m.nombre + "?")) { await orden("/api/moviles/" + m.id, "DELETE"); cargarMoviles(); } };
+    li.append(t, b);
+    ul.appendChild(li);
+  }
+}
+
+let cuenta = null;
+$("b-codigo").onclick = async () => {
+  const { codigo, segundos } = await orden("/api/codigo");
+  $("codigo").textContent = codigo;
+  let quedan = segundos;
+  clearInterval(cuenta);
+  cuenta = setInterval(() => {
+    quedan--;
+    $("codigo-t").textContent = "escríbelo en el móvil · caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
+    if (quedan % 3 === 0) cargarMoviles();
+    if (quedan <= 0) { clearInterval(cuenta); $("codigo").textContent = ""; $("codigo-t").textContent = "caducado"; }
+  }, 1000);
+};
+$("b-descargar").onclick = () => orden("/api/adb/descargar");
+$("b-abrir").onclick = () => orden("/api/abrir-en-movil");
+fetch("/api/ajustes").then((r) => r.json()).then((a) => ($("c-abrir").checked = a.abrirAlConectar));
+$("c-abrir").onchange = () => orden("/api/ajustes", "POST", { abrirAlConectar: $("c-abrir").checked });
+cargarMoviles();
 
 function grafica() {
   const c = $("g-cpu"), dpr = devicePixelRatio || 1;
