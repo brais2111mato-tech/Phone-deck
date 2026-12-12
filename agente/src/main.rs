@@ -1,4 +1,4 @@
-//! Panel Cristal: agente del PC.
+//! Phone Deck: agente del PC.
 //!
 //! Sirve la página de estado (y más adelante el editor y el panel) en http://127.0.0.1:8765 y manda los datos del sistema
 //! por WebSocket a quien esté conectado. Solo mide mientras alguien escucha y solo envía lo que cambia.
@@ -48,7 +48,7 @@ fn main() {
         })
         .expect("hilo del agente");
 
-    println!("Panel Cristal en marcha: http://127.0.0.1:{PUERTO}/");
+    println!("Phone Deck en marcha: http://127.0.0.1:{PUERTO}/");
 
     #[cfg(windows)]
     {

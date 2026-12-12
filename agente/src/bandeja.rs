@@ -9,13 +9,13 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetMessageW, PostQuitMessage, TranslateMessage, MSG, SW_SHOWNORMAL,
 };
 
-const NOMBRE: &str = "Panel Cristal";
+const NOMBRE: &str = "Phone Deck";
 const CLAVE_INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 pub fn ejecutar(puerto: u16) {
     let url = format!("http://127.0.0.1:{puerto}/");
     let menu = Menu::new();
-    let abrir = MenuItem::new("Abrir Panel Cristal", true, None);
+    let abrir = MenuItem::new("Abrir Phone Deck", true, None);
     let inicio = CheckMenuItem::new("Iniciar con Windows", true, autoarranque_activo(), None);
     let salir = MenuItem::new("Salir", true, None);
     let _ = menu.append_items(&[
