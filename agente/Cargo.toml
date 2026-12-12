@@ -1,0 +1,25 @@
+[package]
+name = "panel-cristal"
+version = "0.1.0"
+edition = "2021"
+description = "Agente del PC para Panel Cristal: manda los datos del sistema al panel del móvil."
+license = "MIT"
+
+[dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "sync", "macros"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "query"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network", "gpu"] }
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = { version = "0.28", default-features = false }
+winreg = "0.55"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Console"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

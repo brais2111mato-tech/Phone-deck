@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Cristal</title>
+<style>
+  :root { color-scheme: dark; font-family: -apple-system, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 10%, #3b5bdb 0, transparent 45%),
+         radial-gradient(circle at 85% 80%, #9c36b5 0, transparent 50%), #0b1020; color: #f1f3f9; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-weight: 650; letter-spacing: -.02em; margin: 0 0 4px; }
+  .sub { opacity: .7; margin: 0 0 24px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .tarjeta { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 16px 18px;
+             backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+  .tarjeta h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; opacity: .65; margin: 0 0 8px; }
+  .valor { font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .detalle { font-size: 13px; opacity: .7; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; height: 40px; display: block; margin-top: 8px; }
+  .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f03e3e; margin-right: 6px; }
+  .punto.ok { background: #40c057; }
+  .destacada { border-color: rgba(120,200,255,.45); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel Cristal</h1>
+  <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p>
+
+  <div class="rejilla">
+    <div class="tarjeta"><h2>CPU</h2><div class="valor" id="cpu">–</div><canvas id="g-cpu"></canvas></div>
+    <div class="tarjeta"><h2>RAM</h2><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div></div>
+    <div class="tarjeta"><h2>GPU</h2><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div></div>
+    <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
+    <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
+    <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
+    <div class="tarjeta"><h2>Mensajes recibidos</h2><div class="valor" id="msgs">0</div><div class="detalle" id="msgs-d"></div></div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const estado = {};
+const historia = [];
+let mensajes = 0, bytes = 0, espera = 500;
+
+const velocidad = (kbs) => kbs >= 1024 ? (kbs / 1024).toFixed(1) + " MB/s" : Math.round(kbs) + " KB/s";
+const gb = (mb) => (mb / 1024).toFixed(1) + " GB";
+
+function pintar() {
+  const e = estado;
+  if (e.cpu) $("cpu").textContent = e.cpu.uso.toFixed(0) + " %";
+  if (e.ram) {
+    $("ram").textContent = Math.round(e.ram.usadaMb / e.ram.totalMb * 100) + " %";
+    $("ram-d").textContent = gb(e.ram.usadaMb) + " de " + gb(e.ram.totalMb);
+  }
+  if (e.gpu) {
+    const g = e.gpu[0];
+    $("gpu").textContent = g && g.uso != null ? g.uso.toFixed(0) + " %" : "–";
+    $("gpu-d").textContent = g ? g.nombre + (g.vramTotalMb ? " · " + gb(g.vramUsadaMb) + " de " + gb(g.vramTotalMb) : "") : "Sin datos de GPU";
+  }
+  if (e.red) { $("red").textContent = "↓ " + velocidad(e.red.bajadaKbs); $("red-d").textContent = "↑ " + velocidad(e.red.subidaKbs); }
+  if (e.disco) $("disco").textContent = "R " + velocidad(e.disco.lecturaKbs);
+  if (e.disco) $("disco-d").textContent = "E " + velocidad(e.disco.escrituraKbs) +
+    (e.unidades ? " · " + e.unidades.map(u => u.nombre + " " + Math.round(u.usadoGb / u.totalGb * 100) + " %").join(", ") : "");
+  if (e.agente) { $("agente").textContent = e.agente.ramMb.toFixed(1) + " MB"; $("agente-d").textContent = "CPU " + e.agente.cpu.toFixed(1) + " %"; }
+  $("msgs").textContent = mensajes;
+  $("msgs-d").textContent = (bytes / 1024).toFixed(1) + " KB en total · solo llega lo que cambia";
+  grafica();
+}
+
+function grafica() {
+  const c = $("g-cpu"), dpr = devicePixelRatio || 1;
+  const w = c.clientWidth * dpr, h = c.clientHeight * dpr;
+  if (c.width !== w) { c.width = w; c.height = h; }
+  const x = c.getContext("2d");
+  x.clearRect(0, 0, w, h);
+  if (historia.length < 2) return;
+  x.beginPath();
+  historia.forEach((v, i) => {
+    const px = i / 59 * w, py = h - v / 100 * (h - 2) - 1;
+    i ? x.lineTo(px, py) : x.moveTo(px, py);
+  });
+  x.strokeStyle = "rgba(140,200,255,.95)"; x.lineWidth = 2 * dpr; x.lineJoin = "round"; x.stroke();
+}
+
+function conectar() {
+  const ws = new WebSocket("ws://" + location.host + "/ws");
+  ws.onopen = () => { espera = 500; $("punto").className = "punto ok"; $("conexion").textContent = "Conectado al agente"; };
+  ws.onmessage = (m) => {
+    mensajes++; bytes += m.data.length;
+    const { t, d } = JSON.parse(m.data);
+    if (t === "todo") for (const k in estado) delete estado[k];
+    Object.assign(estado, d);
+    if (d.cpu) { historia.push(d.cpu.uso); if (historia.length > 60) historia.shift(); }
+    pintar();
+  };
+  // si se corta (por ejemplo, cierras el agente), vuelve a intentarlo solo, cada vez un poco más tarde
+  ws.onclose = () => {
+    $("punto").className = "punto"; $("conexion").textContent = "Sin conexión con el agente. Reintentando…";
+    setTimeout(conectar, espera); espera = Math.min(espera * 2, 5000);
+  };
+}
+conectar();
+</script>
+</body>
+</html>

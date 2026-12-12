@@ -1,0 +1,126 @@
+//! Icono en la bandeja del sistema de Windows, con su menú, y el arranque con Windows.
+//!
+//! Este hilo (el principal) solo atiende los mensajes de Windows del icono: mientras no tocas el icono, está dormido.
+
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetMessageW, PostQuitMessage, TranslateMessage, MSG, SW_SHOWNORMAL,
+};
+
+const NOMBRE: &str = "Panel Cristal";
+const CLAVE_INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+
+pub fn ejecutar(puerto: u16) {
+    let url = format!("http://127.0.0.1:{puerto}/");
+    let menu = Menu::new();
+    let abrir = MenuItem::new("Abrir Panel Cristal", true, None);
+    let inicio = CheckMenuItem::new("Iniciar con Windows", true, autoarranque_activo(), None);
+    let salir = MenuItem::new("Salir", true, None);
+    let _ = menu.append_items(&[
+        &abrir,
+        &PredefinedMenuItem::separator(),
+        &inicio,
+        &PredefinedMenuItem::separator(),
+        &salir,
+    ]);
+
+    let _icono = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_menu_on_left_click(false) // clic izquierdo: abre la página; clic derecho: el menú
+        .with_tooltip(NOMBRE)
+        .with_icon(icono())
+        .build()
+        .expect("icono de la bandeja");
+
+    let mut msg: MSG = unsafe { std::mem::zeroed() };
+    loop {
+        let r = unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) };
+        if r == 0 || r == -1 {
+            break; // WM_QUIT
+        }
+        unsafe {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
+                abrir_navegador(&url);
+            }
+        }
+        while let Ok(ev) = MenuEvent::receiver().try_recv() {
+            if ev.id == abrir.id() {
+                abrir_navegador(&url);
+            } else if ev.id == inicio.id() {
+                let quiero = inicio.is_checked();
+                if set_autoarranque(quiero).is_err() {
+                    inicio.set_checked(!quiero);
+                }
+            } else if ev.id == salir.id() {
+                unsafe { PostQuitMessage(0) };
+            }
+        }
+    }
+}
+
+pub fn abrir_navegador(url: &str) {
+    let ancho = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (verbo, destino) = (ancho("open"), ancho(url));
+    unsafe {
+        ShellExecuteW(std::ptr::null_mut(), verbo.as_ptr(), destino.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+    }
+}
+
+/// Valor que se guarda en el registro: la ruta de este .exe entre comillas.
+fn orden_inicio() -> Option<String> {
+    std::env::current_exe().ok().map(|p| format!("\"{}\"", p.display()))
+}
+
+/// Está activado si el registro apunta a ESTE .exe (si lo moviste de carpeta, cuenta como desactivado).
+fn autoarranque_activo() -> bool {
+    let clave = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(CLAVE_INICIO);
+    match (clave.and_then(|k| k.get_value::<String, _>(NOMBRE)), orden_inicio()) {
+        (Ok(v), Some(o)) => v.eq_ignore_ascii_case(&o),
+        _ => false,
+    }
+}
+
+/// Sin permisos de administrador: es la lista de inicio de tu usuario (la misma que ves en Administrador de tareas › Inicio).
+fn set_autoarranque(activar: bool) -> std::io::Result<()> {
+    let (clave, _) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(CLAVE_INICIO)?;
+    if activar {
+        clave.set_value(NOMBRE, &orden_inicio().unwrap_or_default())
+    } else {
+        match clave.delete_value(NOMBRE) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// El icono se dibuja aquí mismo (32×32): un cuadrado redondeado con degradado azul-violeta y un "cristal" claro dentro.
+fn icono() -> Icon {
+    const N: u32 = 32;
+    let mut px = Vec::with_capacity((N * N * 4) as usize);
+    let dentro = |x: f32, y: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32| {
+        let cx = x.clamp(x0 + r, x1 - r);
+        let cy = y.clamp(y0 + r, y1 - r);
+        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
+        (r + 0.5 - d).clamp(0.0, 1.0) // suavizado del borde
+    };
+    for y in 0..N {
+        for x in 0..N {
+            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+            let fondo = dentro(fx, fy, 1.0, 1.0, 31.0, 31.0, 8.0);
+            let t = (fx + fy) / 64.0;
+            let (mut r, mut g, mut b) = (40.0 + 120.0 * t, 110.0 - 40.0 * t, 255.0 - 20.0 * t);
+            let cristal = dentro(fx, fy, 8.0, 9.0, 24.0, 23.0, 4.0) * 0.85;
+            r += (255.0 - r) * cristal;
+            g += (255.0 - g) * cristal;
+            b += (255.0 - b) * cristal;
+            px.extend_from_slice(&[r as u8, g as u8, b as u8, (fondo * 255.0) as u8]);
+        }
+    }
+    Icon::from_rgba(px, N, N).expect("icono")
+}
