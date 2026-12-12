@@ -12,6 +12,8 @@ mod hub;
 mod metricas;
 mod movil;
 mod servidor;
+mod tls;
+mod wifi;
 #[cfg(windows)]
 mod bandeja;
 #[cfg(windows)]
@@ -42,8 +44,16 @@ fn main() {
     let almacen = Arc::new(config::Almacen::cargar());
     let emparejar = Arc::new(movil::Emparejar::default());
     let adb = adb::Adb::nuevo(hub.clone(), almacen.clone(), emparejar.clone());
-    let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone() };
-    let puerta = movil::Estado { hub: hub.clone(), almacen, emparejar };
+    // Wi-Fi: el certificado del PC (se crea la primera vez). Sin él no hay Wi-Fi, pero todo lo demás funciona.
+    let wifi = match tls::Autoridad::cargar() {
+        Ok(ca) => Some(wifi::Wifi::nuevo(tls::Cifrado::nuevo(ca), hub.clone())),
+        Err(e) => {
+            eprintln!("Sin Wi-Fi: no se pudo preparar el certificado ({e})");
+            None
+        }
+    };
+    let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
+    let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
 
     // Un solo hilo para todo el trabajo (servidor + medición): es lo que menos memoria gasta.
     let hub_rt = hub.clone();
@@ -58,7 +68,12 @@ fn main() {
             rt.block_on(async move {
                 // las dos tareas comparten el mismo hilo (la lectura del sistema no puede cambiar de hilo en Windows)
                 tokio::spawn(adb.bucle());
-                tokio::join!(metricas::bucle(hub_rt), servidor::servir(listener, pc), movil::servir(puerta));
+                if let Some(w) = wifi {
+                    tokio::spawn(w.clone().vigilar_red());
+                    tokio::spawn(w.clone().servir_panel(rutas_movil.clone()));
+                    tokio::spawn(w.servir_instalacion());
+                }
+                tokio::join!(metricas::bucle(hub_rt), servidor::servir(listener, pc), movil::servir(rutas_movil));
             });
         })
         .expect("hilo del agente");

@@ -190,17 +190,22 @@ function pintar(d) {
 }
 
 // ---------- conexión con el PC ----------
-let ws = null, espera = 500;
+let ws = null, espera = 500, latencia = null;
+const via = location.protocol === "https:" ? "Wi-Fi" : "Cable";
 function conectado(si) {
   $("punto").className = si ? "punto ok" : "punto";
-  $("via").textContent = si ? "Conectado al PC" : "Reconectando…";
+  $("via").textContent = si ? via + (latencia != null ? " · " + latencia + " ms" : "") : "Reconectando…";
 }
+// cada 5 s mide cuánto tarda un mensaje en ir al PC y volver (se ve junto al punto verde)
+setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "ping", n: performance.now() })); }, 5000);
 function conectar() {
   if (ws && ws.readyState <= 1) return;
-  ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onopen = () => { espera = 500; conectado(true); };
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { espera = 500; conectado(true); ws.send(JSON.stringify({ t: "ping", n: performance.now() })); };
   ws.onmessage = (m) => {
-    const { t, d } = JSON.parse(m.data);
+    const msg = JSON.parse(m.data);
+    if (msg.t === "pong") { latencia = Math.round(performance.now() - msg.n); conectado(true); return; }
+    const { t, d } = msg;
     if (t === "todo") for (const k in estado) delete estado[k];
     Object.assign(estado, d);
     pintar(d);

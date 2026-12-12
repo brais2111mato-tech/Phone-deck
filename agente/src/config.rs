@@ -23,11 +23,13 @@ pub struct Config {
     pub moviles: Vec<Movil>,
     /// Abrir el panel en el móvil al enchufar el cable.
     pub abrir_al_conectar: bool,
+    /// Conexión por cable USB (necesita la depuración USB del móvil). Apagada salvo que la actives.
+    pub usar_cable: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { moviles: Vec::new(), abrir_al_conectar: true }
+        Self { moviles: Vec::new(), abrir_al_conectar: true, usar_cable: false }
     }
 }
 

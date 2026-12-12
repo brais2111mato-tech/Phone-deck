@@ -50,6 +50,8 @@ pub struct Adb {
     ruta: Mutex<Option<PathBuf>>,
     /// La página del PC pulsó «Descargar adb»
     pub pedir_descarga: Notify,
+    /// Se activó «Usar también el cable USB»
+    pub activar: Notify,
 }
 
 impl Adb {
@@ -66,6 +68,7 @@ impl Adb {
             }),
             ruta: Mutex::new(None),
             pedir_descarga: Notify::new(),
+            activar: Notify::new(),
         })
     }
 
@@ -101,6 +104,14 @@ impl Adb {
     }
 
     pub async fn bucle(self: Arc<Self>) {
+        // el cable está apartado salvo que lo actives en la página del PC: hasta entonces no se toca adb para nada
+        while !self.almacen.leer().usar_cable {
+            self.cambiar(|e| {
+                e.herramienta = "apagado".into();
+                e.detalle = None;
+            });
+            self.activar.notified().await;
+        }
         self.cambiar(|e| e.herramienta = "buscando".into());
         let adb = loop {
             if let Some(r) = buscar() {

@@ -9,6 +9,7 @@ use crate::adb::Adb;
 use crate::config::Almacen;
 use crate::hub::Hub;
 use crate::movil::Emparejar;
+use crate::wifi::{Wifi, PUERTO_INSTALAR, PUERTO_PANEL, VENTANA};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -29,6 +30,7 @@ pub struct Estado {
     pub almacen: Arc<Almacen>,
     pub emparejar: Arc<Emparejar>,
     pub adb: Arc<Adb>,
+    pub wifi: Option<Arc<Wifi>>,
 }
 
 pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
@@ -41,6 +43,7 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/adb/descargar", post(descargar))
         .route("/api/abrir-en-movil", post(abrir_en_movil))
         .route("/api/ajustes", get(ajustes).post(guardar_ajustes))
+        .route("/api/wifi/emparejar", post(emparejar_wifi))
         .layer(middleware::from_fn(solo_local))
         .with_state(estado);
     let listener = tokio::net::TcpListener::from_std(listener).expect("listener");
@@ -133,13 +136,15 @@ async fn abrir_en_movil(State(e): State<Estado>) -> StatusCode {
 }
 
 async fn ajustes(State(e): State<Estado>) -> impl IntoResponse {
-    Json(json!({ "abrirAlConectar": e.almacen.leer().abrir_al_conectar }))
+    let c = e.almacen.leer();
+    Json(json!({ "abrirAlConectar": c.abrir_al_conectar, "usarCable": c.usar_cable }))
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Ajustes {
     abrir_al_conectar: Option<bool>,
+    usar_cable: Option<bool>,
 }
 
 async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> StatusCode {
@@ -147,6 +152,45 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
         if let Some(v) = a.abrir_al_conectar {
             c.abrir_al_conectar = v;
         }
+        if let Some(v) = a.usar_cable {
+            c.usar_cable = v;
+        }
     });
+    if a.usar_cable == Some(true) {
+        e.adb.activar.notify_one();
+    }
     StatusCode::NO_CONTENT
+}
+
+/// Abre la puerta de instalación durante 10 minutos y devuelve los dos QR: el del certificado y el del panel.
+async fn emparejar_wifi(State(e): State<Estado>) -> Response {
+    let Some(w) = e.wifi.as_ref() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El Wi-Fi no está disponible (no se pudo crear el certificado)." })))
+            .into_response();
+    };
+    let Some(ip) = w.principal() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El PC no está conectado a ninguna red de casa." }))).into_response();
+    };
+    w.abrir_ventana();
+    let codigo = e.emparejar.nuevo_enlace_durante("Móvil (Wi-Fi)", VENTANA);
+    let url_cert = format!("http://{ip}:{PUERTO_INSTALAR}/");
+    let url_panel = format!("https://{ip}:{PUERTO_PANEL}/vincular?c={codigo}");
+    Json(json!({
+        "ip": ip.to_string(),
+        "huella": w.cifrado.ca.huella_corta(),
+        "minutos": VENTANA.as_secs() / 60,
+        "urlCertificado": url_cert,
+        "urlPanel": url_panel,
+        "qrCertificado": qr(&url_cert),
+        "qrPanel": qr(&url_panel),
+        "error": w.error.read().unwrap().clone(),
+    }))
+    .into_response()
+}
+
+fn qr(texto: &str) -> String {
+    use qrcode::render::svg;
+    qrcode::QrCode::new(texto.as_bytes())
+        .map(|c| c.render::<svg::Color>().min_dimensions(200, 200).dark_color(svg::Color("#0b1020")).light_color(svg::Color("#ffffff")).build())
+        .unwrap_or_default()
 }

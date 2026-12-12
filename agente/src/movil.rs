@@ -50,10 +50,14 @@ pub struct Emparejar {
 
 impl Emparejar {
     pub fn nuevo_enlace(&self, nombre: &str) -> String {
+        self.nuevo_enlace_durante(nombre, DURA_ENLACE)
+    }
+
+    pub fn nuevo_enlace_durante(&self, nombre: &str, dura: Duration) -> String {
         let c = config::aleatorio(16);
         let mut e = self.enlaces.lock().unwrap();
         e.retain(|(_, _, caduca)| *caduca > Instant::now());
-        e.push((c.clone(), nombre.to_string(), Instant::now() + DURA_ENLACE));
+        e.push((c.clone(), nombre.to_string(), Instant::now() + dura));
         c
     }
 
@@ -98,8 +102,9 @@ pub struct Estado {
     pub emparejar: Arc<Emparejar>,
 }
 
-pub async fn servir(estado: Estado) {
-    let app = Router::new()
+/// Las rutas del panel: las mismas por cable (puerta en 127.0.0.1:8766) y por Wi-Fi (HTTPS en el puerto 8767).
+pub fn rutas(estado: Estado) -> Router {
+    Router::new()
         .route("/", get(inicio))
         .route("/vincular", get(vincular_enlace))
         .route("/api/vincular", post(vincular_codigo))
@@ -112,7 +117,10 @@ pub async fn servir(estado: Estado) {
         .route("/iconos/icono-512.png", get(|| async { png(ICONO_512) }))
         .route("/iconos/icono-mascara-512.png", get(|| async { png(ICONO_MASCARA) }))
         .layer(middleware::from_fn(solo_movil))
-        .with_state(estado);
+        .with_state(estado)
+}
+
+pub async fn servir(app: Router) {
     let listener = match tokio::net::TcpListener::bind(("127.0.0.1", PUERTO_PC)).await {
         Ok(l) => l,
         Err(e) => {
@@ -129,12 +137,17 @@ fn png(b: &'static [u8]) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "max-age=604800")], b)
 }
 
-fn host_movil(h: &str) -> bool {
+fn host_cable(h: &str) -> bool {
     h == format!("localhost:{PUERTO_MOVIL}") || h == format!("127.0.0.1:{PUERTO_MOVIL}")
 }
 
-/// El móvil siempre pide "localhost:8765". Una web abierta en el PC que intentara llegar a 127.0.0.1:8766 mandaría otro
-/// Host (con el puerto 8766), así que se queda fuera.
+/// Por cable el móvil pide "localhost:8765"; por Wi-Fi, "<IP del PC>:8767".
+fn host_movil(h: &str) -> bool {
+    host_cable(h) || crate::wifi::es_host_wifi(h)
+}
+
+/// Una web abierta en el PC que intentara llegar a 127.0.0.1:8766 mandaría otro Host (con el puerto 8766), y una web de
+/// internet con trucos de DNS mandaría su propio nombre: las dos se quedan fuera.
 async fn solo_movil(req: Request, next: Next) -> Response {
     let host = req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
     if !host_movil(host) {
@@ -150,8 +163,8 @@ async fn solo_movil(req: Request, next: Next) -> Response {
 fn origen_movil(h: &HeaderMap) -> bool {
     h.get(header::ORIGIN)
         .and_then(|o| o.to_str().ok())
-        .and_then(|o| o.strip_prefix("http://"))
-        .is_some_and(host_movil)
+        .and_then(|o| o.strip_prefix("http://").filter(|h| host_cable(h)).or_else(|| o.strip_prefix("https://").filter(|h| crate::wifi::es_host_wifi(h))))
+        .is_some()
 }
 
 fn clave(h: &HeaderMap) -> Option<String> {
@@ -166,7 +179,9 @@ fn movil_actual(e: &Estado, h: &HeaderMap) -> Option<String> {
 }
 
 /// Guarda el móvil nuevo y devuelve la cookie con su clave.
-fn emparejar(e: &Estado, nombre: &str, reemplazar_mismo_nombre: bool) -> HeaderValue {
+fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: bool) -> HeaderValue {
+    // por Wi-Fi la conexión es HTTPS: la cookie solo viaja cifrada
+    let segura = h.get(header::HOST).and_then(|v| v.to_str().ok()).is_some_and(crate::wifi::es_host_wifi);
     let clave = config::aleatorio(32);
     let movil = Movil { id: config::aleatorio(6), nombre: nombre.to_string(), huella: config::huella(&clave), creado: config::ahora() };
     e.almacen.cambiar(|c| {
@@ -177,7 +192,8 @@ fn emparejar(e: &Estado, nombre: &str, reemplazar_mismo_nombre: bool) -> HeaderV
         c.moviles.push(movil);
     });
     // 10 años; HttpOnly: ni siquiera el propio panel puede leerla con JavaScript
-    HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict")).unwrap()
+    let extra = if segura { "; Secure" } else { "" };
+    HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict{extra}")).unwrap()
 }
 
 async fn inicio(State(e): State<Estado>, h: HeaderMap) -> Response {
@@ -197,7 +213,7 @@ async fn vincular_enlace(State(e): State<Estado>, h: HeaderMap, Query(q): Query<
         // ya estaba emparejado: el código se gasta igual y se va al panel
         Some(_) if movil_actual(&e, &h).is_some() => Redirect::to("/").into_response(),
         Some(nombre) => {
-            let cookie = emparejar(&e, &nombre, true);
+            let cookie = emparejar(&e, &h, &nombre, true);
             ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
         }
         None => Redirect::to("/").into_response(),
@@ -216,7 +232,7 @@ async fn vincular_codigo(State(e): State<Estado>, h: HeaderMap, Json(c): Json<Co
     if !e.emparejar.usar_codigo(c.codigo.trim()) {
         return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": "Código incorrecto o caducado" }))).into_response();
     }
-    let cookie = emparejar(&e, &nombre_desde_navegador(&h), false);
+    let cookie = emparejar(&e, &h, &nombre_desde_navegador(&h), false);
     ([(header::SET_COOKIE, cookie)], Json(serde_json::json!({ "ok": true }))).into_response()
 }
 
@@ -265,6 +281,11 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                 },
                 entrada = socket.recv() => match entrada {
                     Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
+                    // el panel mide la latencia: manda {"t":"ping",...} y se le devuelve tal cual como "pong"
+                    Some(Ok(Message::Text(t))) if t.len() < 200 && t.starts_with("{\"t\":\"ping\"") => {
+                        let resp = t.replacen("\"ping\"", "\"pong\"", 1);
+                        if socket.send(Message::Text(resp.into())).await.is_err() { break }
+                    }
                     _ => {}
                 },
             }

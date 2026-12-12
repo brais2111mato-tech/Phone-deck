@@ -16,7 +16,33 @@ Panel de escritorio para un móvil Android viejo puesto en horizontal junto al P
    Clic derecho: menú con **Iniciar con Windows** y **Salir**.
 4. En el Administrador de tareas (Ctrl + Mayús + Esc) busca «phone-deck» y apunta su memoria y CPU.
 
-## Probar el panel en el móvil por cable (fase 1)
+## Conectar el móvil por Wi-Fi (conexión principal)
+
+1. Abre `phone-deck.exe` en el PC. La primera vez Windows pregunta si permites que use la red: marca **Redes privadas** y **Permitir**.
+2. Clic en el icono → **Emparejar un móvil por Wi-Fi**. Salen dos códigos QR.
+3. Con la cámara del móvil, escanea el **QR 1** y sigue los pasos para instalar el certificado del PC (una sola vez).
+   Comprueba que el código de comprobación del móvil coincide con el del PC.
+4. Escanea el **QR 2**: el panel se abre en Chrome, ya emparejado.
+5. En Chrome, menú ⋮ → **Añadir a pantalla de inicio**, para abrirlo como una app a pantalla completa.
+
+El móvil y el PC tienen que estar en el mismo Wi-Fi (no en la red de invitados). Conviene que el router le dé al PC
+siempre la misma IP («reserva de IP» / «IP fija» en el router): si la IP del PC cambia, hay que volver a escanear el QR 2.
+
+### Cómo va cifrado
+
+- El PC crea una vez su propia autoridad de certificados, **limitada a direcciones privadas** (192.168.x, 10.x,
+  172.16-31.x): aunque alguien robara su clave, no serviría para ninguna web de internet.
+- Con ella firma en cada arranque un certificado para sus IPs de casa. Chrome lo acepta como una web segura (TLS 1.3).
+- El panel está en `https://<IP del PC>:8767`. La «puerta de instalación» (`http://<IP>:8768`, solo el certificado) está
+  cerrada salvo los 10 minutos siguientes a pulsar «Emparejar un móvil por Wi-Fi».
+- Las dos rechazan conexiones que no vengan de una red privada. Nada queda expuesto a internet.
+
+## Conectar por cable USB (opcional, apartado)
+
+Necesita la **depuración USB** del móvil (no disponible si Family Link lo bloquea). Está desactivado: se activa en la
+página del PC con «Usar también el cable USB».
+
+### Probar el panel en el móvil por cable
 
 **En el móvil (Xiaomi / HyperOS), una sola vez:**
 1. Ajustes → **Sobre el teléfono** → toca 7 veces **Versión de HyperOS** hasta que diga que ya eres desarrollador.
@@ -62,7 +88,7 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
 ## Mediciones
 
 En Windows (fase 0, con la lectura de GPU antigua): 24,7 MB según la propia página. Fase 1 en Linux con adb vigilando:
-3,7 MB en reposo y 3,8 MB / 0,03 % de CPU con un panel conectado.
+3,7 MB en reposo y 3,8 MB / 0,03 % de CPU con un panel conectado. Con el Wi-Fi cifrado (sin cable): 5,3 MB en reposo.
 
 ### Fase 0 (Linux, 4 núcleos)
 
