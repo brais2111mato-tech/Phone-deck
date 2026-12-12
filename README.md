@@ -78,17 +78,34 @@ cargo build --release                                  # Linux (para pruebas)
 cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita mingw-w64
 ```
 
+## Aspecto del panel (fase 2)
+
+- Diseño tipo "cristal líquido": cada tarjeta enseña el fondo desenfocado que tiene detrás, con canto de luz y sombra.
+  El desenfoque se hace **una sola vez** al cargar el fondo (no con `backdrop-filter` en cada fotograma), así que no gasta batería.
+- El texto pasa a oscuro con fondos claros, y los colores de las gráficas y del anillo de la RAM salen del propio fondo.
+- 6 fondos incluidos (Aurora, Atardecer, Océano, Bosque, Grafito, Pastel), hechos para este proyecto. Se eligen en la página
+  del PC («Aspecto del panel») y el móvil cambia al momento.
+- Reloj grande con la fecha y **el tiempo**: lo pide el móvil a [Open-Meteo](https://open-meteo.com) (gratis, sin cuentas) cada
+  10-15 minutos, con la posición redondeada a 1-2 km. La ciudad se elige en el PC; sin ciudad, el móvil usa su ubicación.
+- **Temperaturas** (si el equipo las da, sin permisos de administrador):
+  - CPU/equipo: contador de Windows "Thermal Zone Information". En algunos equipos no existe o da un valor fijo: entonces no sale.
+  - Gráfica NVIDIA: `nvml.dll` del propio driver, **solo mientras la gráfica ya está trabajando** (preguntarle con la gráfica
+    dormida la despertaría y gastaría batería en un portátil).
+- Fuente: [Inter](https://rsms.me/inter/) (licencia SIL OFL 1.1, ver `agente/web/fuentes/OFL.txt`), metida en el programa.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`
 - Después, solo cuando algo cambia: `{"t":"cambio","d":{...solo las claves que cambiaron...}}`
-- Claves: `cpu`, `ram`, `gpu`, `red`, `disco`, `unidades`, `agente`, `usb`.
+- Claves: `cpu`, `ram`, `gpu`, `temp`, `red`, `disco`, `unidades`, `agente`, `usb`, `wifi`, `apariencia`.
 - Sin clientes conectados el agente no mide nada.
 
 ## Mediciones
 
 En Windows (fase 0, con la lectura de GPU antigua): 24,7 MB según la propia página. Fase 1 en Linux con adb vigilando:
 3,7 MB en reposo y 3,8 MB / 0,03 % de CPU con un panel conectado. Con el Wi-Fi cifrado (sin cable): 5,3 MB en reposo.
+Fase 2 (con los fondos y la fuente dentro del programa): 6,2-6,5 MB con el panel conectado, 0,0 % de CPU; el .exe pesa 4,3 MB.
+El panel del móvil va a 60 fotogramas por segundo y un cambio de fondo llega al móvil en ~50 ms.
 
 ### Fase 0 (Linux, 4 núcleos)
 

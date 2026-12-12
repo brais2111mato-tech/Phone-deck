@@ -25,12 +25,36 @@ pub struct Config {
     pub abrir_al_conectar: bool,
     /// Conexión por cable USB (necesita la depuración USB del móvil). Apagada salvo que la actives.
     pub usar_cable: bool,
+    /// Cómo se ve el panel del móvil.
+    pub apariencia: Apariencia,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { moviles: Vec::new(), abrir_al_conectar: true, usar_cable: false }
+        Self { moviles: Vec::new(), abrir_al_conectar: true, usar_cable: false, apariencia: Apariencia::default() }
     }
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Apariencia {
+    /// Nombre de uno de los fondos incluidos (aurora, atardecer…).
+    pub fondo: String,
+    /// Ciudad para el tiempo. Sin ciudad, el móvil usa su ubicación (si le das permiso).
+    pub ciudad: Option<Ciudad>,
+}
+
+impl Default for Apariencia {
+    fn default() -> Self {
+        Self { fondo: "aurora".into(), ciudad: None }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Ciudad {
+    pub nombre: String,
+    pub lat: f64,
+    pub lon: f64,
 }
 
 pub struct Almacen {

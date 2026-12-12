@@ -20,11 +20,15 @@ qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 time = "0.3"
 sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network"] }
 
+# En Linux las temperaturas salen de /sys (sensores "hwmon"), con sysinfo
+[target.'cfg(not(windows))'.dependencies]
+sysinfo = { version = "0.40", default-features = false, features = ["component"] }
+
 [target.'cfg(windows)'.dependencies]
 tray-icon = { version = "0.28", default-features = false }
 winreg = "0.55"
 windows = { version = "0.62", features = ["Win32_Graphics_Dxgi"] }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Console", "Win32_System_Performance"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Console", "Win32_System_Performance", "Win32_System_LibraryLoader"] }
 
 [profile.release]
 opt-level = 3

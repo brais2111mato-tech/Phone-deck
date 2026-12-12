@@ -96,13 +96,13 @@ impl Drop for LectorGpu {
     }
 }
 
-enum Valor {
+pub(crate) enum Valor {
     Doble(f64),
     Entero(i64),
 }
 
 impl Valor {
-    fn as_f64(&self) -> f64 {
+    pub(crate) fn as_f64(&self) -> f64 {
         match *self {
             Valor::Doble(d) => d,
             Valor::Entero(i) => i as f64,
@@ -117,7 +117,7 @@ impl Valor {
 }
 
 /// Todas las instancias de un contador comodín (*), con su nombre.
-fn leer(contador: PDH_HCOUNTER, formato: PDH_FMT) -> Vec<(String, Valor)> {
+pub(crate) fn leer(contador: PDH_HCOUNTER, formato: PDH_FMT) -> Vec<(String, Valor)> {
     let mut salida = Vec::new();
     unsafe {
         let (mut tam, mut cuantos) = (0u32, 0u32);
@@ -188,7 +188,7 @@ fn adaptadores() -> Vec<Gpu> {
     lista
 }
 
-fn ancho(s: &str) -> Vec<u16> {
+pub(crate) fn ancho(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
 

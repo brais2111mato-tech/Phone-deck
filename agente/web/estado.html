@@ -39,6 +39,15 @@
   .qr-img svg { width: 100%; height: 100%; display: block; }
   .paso-n { position: absolute; top: 12px; left: 14px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #0b1020; font-weight: 700; display: grid; place-items: center; }
   .huella { font-weight: 700; letter-spacing: .1em; }
+  .fondos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 4px; }
+  .fondos button { padding: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 2.2; position: relative; border: 2px solid transparent; background: #111; }
+  .fondos button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fondos button span { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .fondos button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  input[type=text] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+                     background: rgba(0,0,0,.2); color: #fff; min-width: 220px; outline: none; }
+  input[type=text]:focus { border-color: rgba(255,255,255,.6); }
+  #ciudades li button { padding: 6px 12px; }
 </style>
 </head>
 <body>
@@ -53,6 +62,20 @@
     <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
     <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
     <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
+    <div class="tarjeta ancha">
+      <h2>Aspecto del panel</h2>
+      <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
+      <div class="fondos" id="fondos"></div>
+      <h2 style="margin-top:18px">El tiempo</h2>
+      <div class="detalle" id="ciudad-actual" style="font-size:14px;opacity:.9"></div>
+      <div class="fila">
+        <input type="text" id="ciudad" placeholder="Escribe tu ciudad (p. ej. Vigo)" autocomplete="off">
+        <button id="b-ciudad">Buscar</button>
+        <button id="b-sin-ciudad" hidden>Usar la ubicación del móvil</button>
+      </div>
+      <ul id="ciudades"></ul>
+      <div class="nota">El tiempo lo pide el propio móvil a Open-Meteo, un servicio gratuito y sin cuentas (solo se manda la posición aproximada).</div>
+    </div>
     <div class="tarjeta ancha">
       <h2>Conectar el móvil por Wi-Fi</h2>
       <div class="detalle" id="wifi-estado" style="font-size:15px;opacity:.9">Buscando la red…</div>
@@ -108,14 +131,14 @@ const gb = (mb) => (mb / 1024).toFixed(1) + " GB";
 
 function pintar() {
   const e = estado;
-  if (e.cpu) $("cpu").textContent = e.cpu.uso.toFixed(0) + " %";
+  if (e.cpu) $("cpu").textContent = e.cpu.uso.toFixed(0) + " %" + (e.temp && e.temp.cpu != null ? " · " + e.temp.cpu + " °C" : "");
   if (e.ram) {
     $("ram").textContent = Math.round(e.ram.usadaMb / e.ram.totalMb * 100) + " %";
     $("ram-d").textContent = gb(e.ram.usadaMb) + " de " + gb(e.ram.totalMb);
   }
   if (e.gpu) {
     const g = e.gpu[0];
-    $("gpu").textContent = g && g.uso != null ? g.uso.toFixed(0) + " %" : "–";
+    $("gpu").textContent = (g && g.uso != null ? g.uso.toFixed(0) + " %" : "–") + (e.temp && e.temp.gpu != null ? " · " + e.temp.gpu + " °C" : "");
     $("gpu-d").textContent = g ? g.nombre + (g.vramTotalMb ? " · " + gb(g.vramUsadaMb) + " de " + gb(g.vramTotalMb) : "") : "Sin datos de GPU";
   }
   if (e.red) { $("red").textContent = "↓ " + velocidad(e.red.bajadaKbs); $("red-d").textContent = "↑ " + velocidad(e.red.subidaKbs); }
@@ -194,6 +217,59 @@ $("b-codigo").onclick = async () => {
 };
 $("b-descargar").onclick = () => orden("/api/adb/descargar");
 $("b-abrir").onclick = () => orden("/api/abrir-en-movil");
+// ---------- aspecto ----------
+let apariencia = null;
+async function cargarApariencia() {
+  const r = await (await fetch("/api/apariencia")).json();
+  apariencia = r.actual;
+  $("fondos").innerHTML = "";
+  for (const f of r.fondos) {
+    const b = document.createElement("button");
+    b.className = f.id === apariencia.fondo ? "elegido" : "";
+    b.innerHTML = `<img src="/fondos/${f.id}.jpg" alt="" loading="lazy"><span></span>`;
+    b.querySelector("span").textContent = f.nombre;
+    b.onclick = async () => {
+      await orden("/api/apariencia", "POST", { fondo: f.id });
+      for (const x of $("fondos").children) x.className = "";
+      b.className = "elegido";
+    };
+    $("fondos").appendChild(b);
+  }
+  pintarCiudad();
+}
+function pintarCiudad() {
+  const c = apariencia.ciudad;
+  $("ciudad-actual").textContent = c ? `Ciudad: ${c.nombre}` : "Sin ciudad: el móvil usará su ubicación (te pedirá permiso la primera vez).";
+  $("b-sin-ciudad").hidden = !c;
+}
+async function buscarCiudad() {
+  const q = $("ciudad").value.trim();
+  if (!q) return;
+  const lista = $("ciudades");
+  lista.innerHTML = "<li>Buscando…</li>";
+  try {
+    const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=es&format=json`, { referrerPolicy: "no-referrer" })).json();
+    lista.innerHTML = "";
+    if (!r.results || !r.results.length) { lista.innerHTML = "<li>No he encontrado ninguna ciudad con ese nombre.</li>"; return; }
+    for (const c of r.results) {
+      const li = document.createElement("li");
+      const texto = [c.name, c.admin1, c.country].filter(Boolean).join(", ");
+      li.innerHTML = "<span></span><button>Elegir</button>";
+      li.querySelector("span").textContent = texto;
+      li.querySelector("button").onclick = async () => {
+        const ciudad = { nombre: c.name, lat: c.latitude, lon: c.longitude };
+        await orden("/api/apariencia", "POST", { ciudad });
+        apariencia.ciudad = ciudad; lista.innerHTML = ""; $("ciudad").value = ""; pintarCiudad();
+      };
+      lista.appendChild(li);
+    }
+  } catch { lista.innerHTML = "<li>No se pudo buscar (¿hay internet en el PC?).</li>"; }
+}
+$("b-ciudad").onclick = buscarCiudad;
+$("ciudad").onkeydown = (e) => { if (e.key === "Enter") buscarCiudad(); };
+$("b-sin-ciudad").onclick = async () => { await orden("/api/apariencia", "POST", { ciudad: null }); apariencia.ciudad = null; pintarCiudad(); };
+cargarApariencia();
+
 fetch("/api/ajustes").then((r) => r.json()).then((a) => { $("c-abrir").checked = a.abrirAlConectar; $("c-cable").checked = a.usarCable; });
 $("c-cable").onchange = async () => {
   await orden("/api/ajustes", "POST", { usarCable: $("c-cable").checked });

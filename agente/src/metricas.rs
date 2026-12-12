@@ -16,6 +16,8 @@ use sysinfo::{
 const INTERVALO: Duration = Duration::from_secs(1);
 /// El espacio libre de los discos cambia despacio: basta con mirarlo cada 30 s.
 const CADA_ESPACIO: u32 = 30;
+/// Las temperaturas cambian despacio: cada 3 s.
+const CADA_TEMP: u32 = 3;
 /// El consumo del propio agente, cada 5 s.
 const CADA_AGENTE: u32 = 5;
 
@@ -48,6 +50,10 @@ struct Lector {
     discos: Option<Disks>,
     #[cfg(windows)]
     gpus: Option<crate::gpu_windows::LectorGpu>,
+    #[cfg(windows)]
+    temps: Option<crate::temperatura_windows::LectorTemperatura>,
+    #[cfg(not(windows))]
+    temps: Option<sysinfo::Components>,
     ultima: Instant,
     pid: Option<Pid>,
     nucleos: f32,
@@ -60,7 +66,7 @@ impl Lector {
         )
         .expect("no se pudo leer la información del sistema");
         let nucleos = sys.cpus().len().max(1) as f32;
-        Self { sys, redes: None, discos: None, #[cfg(windows)] gpus: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
+        Self { sys, redes: None, discos: None, #[cfg(windows)] gpus: None, temps: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
     }
 
     fn reiniciar(&mut self) {
@@ -70,6 +76,11 @@ impl Lector {
         #[cfg(windows)]
         {
             self.gpus = crate::gpu_windows::LectorGpu::nuevo();
+            self.temps = crate::temperatura_windows::LectorTemperatura::nuevo();
+        }
+        #[cfg(not(windows))]
+        {
+            self.temps = sysinfo::Components::new_with_refreshed_list().ok();
         }
         self.ultima = Instant::now();
     }
@@ -77,6 +88,7 @@ impl Lector {
     fn vaciar(&mut self) {
         self.redes = None;
         self.discos = None;
+        self.temps = None;
         #[cfg(windows)]
         {
             self.gpus = None;
@@ -163,6 +175,12 @@ impl Lector {
             m.insert("gpu".into(), Value::Array(lista));
         }
 
+        // Temperaturas (en grados enteros: los decimales solo serían ruido)
+        if vuelta % CADA_TEMP == 0 {
+            let (cpu, gpu) = self.temperaturas();
+            m.insert("temp".into(), json!({ "cpu": cpu.map(f64::round), "gpu": gpu.map(f64::round) }));
+        }
+
         // Lo que gasta este mismo programa, para poder enseñártelo en la página
         if vuelta % CADA_AGENTE == 0 {
             if let Some(pid) = self.pid {
@@ -180,6 +198,38 @@ impl Lector {
             }
         }
         m
+    }
+}
+
+impl Lector {
+    #[cfg(windows)]
+    fn temperaturas(&mut self) -> (Option<f64>, Option<f64>) {
+        // A la gráfica NVIDIA solo se le pregunta si ya está trabajando (si no, se despertaría solo para eso).
+        let nvidia_trabajando = self
+            .gpus
+            .as_ref()
+            .and_then(|l| l.gpus.iter().find(|g| g.nombre.to_ascii_lowercase().contains("nvidia")))
+            .is_some_and(|g| g.uso.unwrap_or(0.0) >= 1.0 || g.vram_usada.unwrap_or(0) > 64 * 1024 * 1024);
+        let Some(t) = self.temps.as_mut() else { return (None, None) };
+        (t.cpu(), t.gpu_nvidia(nvidia_trabajando))
+    }
+
+    #[cfg(not(windows))]
+    fn temperaturas(&mut self) -> (Option<f64>, Option<f64>) {
+        let Some(c) = self.temps.as_mut() else { return (None, None) };
+        c.refresh(false);
+        let mut cpu: Option<f64> = None;
+        let mut gpu: Option<f64> = None;
+        for comp in c.iter() {
+            let Some(t) = comp.temperature().map(|t| t as f64).filter(|t| (5.0..120.0).contains(t)) else { continue };
+            let n = comp.label().to_ascii_lowercase();
+            if ["package", "tctl", "tdie", "coretemp", "k10temp", "cpu"].iter().any(|x| n.contains(x)) {
+                cpu = Some(cpu.map_or(t, |v| v.max(t)));
+            } else if ["amdgpu", "nvidia", "gpu", "radeon", "nouveau"].iter().any(|x| n.contains(x)) {
+                gpu = Some(gpu.map_or(t, |v| v.max(t)));
+            }
+        }
+        (cpu, gpu)
     }
 }
 

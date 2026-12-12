@@ -104,7 +104,7 @@ pub struct Estado {
 
 /// Las rutas del panel: las mismas por cable (puerta en 127.0.0.1:8766) y por Wi-Fi (HTTPS en el puerto 8767).
 pub fn rutas(estado: Estado) -> Router {
-    Router::new()
+    crate::recursos::anadir(Router::new())
         .route("/", get(inicio))
         .route("/vincular", get(vincular_enlace))
         .route("/api/vincular", post(vincular_codigo))

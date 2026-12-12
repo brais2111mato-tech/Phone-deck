@@ -6,87 +6,189 @@
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/iconos/icono-192.png">
+<link rel="preload" href="/fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
 <title>Phone Deck</title>
 <style>
+  @font-face { font-family: "Inter"; src: url(/fuentes/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
     color-scheme: dark;
-    font-family: -apple-system, "SF Pro Display", Inter, Roboto, system-ui, sans-serif;
-    --hueco: clamp(8px, 1.6vw, 14px);
-    --radio: clamp(18px, 3vw, 28px);
-    --texto: #f4f6fb;
+    font-family: Inter, -apple-system, "SF Pro Display", Roboto, system-ui, sans-serif;
+    font-feature-settings: "cv11", "ss03";
+    --hueco: clamp(8px, 1.5vw, 12px);
+    --radio: clamp(20px, 3.2vw, 30px);
+    --texto: #fff;
+    --suave: rgba(255,255,255,.66);
+    --pista: rgba(255,255,255,.14);
+    --tinte: rgba(255,255,255,.07);
+    --sombra: rgba(4,8,24,.38);
+    --a1: #7aa2ff; --a2: #c38bff;
+  }
+  :root[data-tema="claro"] {
+    color-scheme: light;
+    --texto: #15161c; --suave: rgba(21,22,28,.6); --pista: rgba(21,22,28,.1);
+    --tinte: rgba(255,255,255,.42); --sombra: rgba(40,50,90,.18);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
   body {
-    color: var(--texto);
-    background: radial-gradient(circle at 15% 20%, #4263eb 0, transparent 45%),
-                radial-gradient(circle at 80% 15%, #ae3ec9 0, transparent 40%),
-                radial-gradient(circle at 70% 90%, #1098ad 0, transparent 45%), #0b1020;
+    color: var(--texto); background: #0b1020;
     padding: max(var(--hueco), env(safe-area-inset-top)) max(var(--hueco), env(safe-area-inset-right))
              max(var(--hueco), env(safe-area-inset-bottom)) max(var(--hueco), env(safe-area-inset-left));
   }
+  /* fondo de pantalla (dos capas para pasar de uno a otro con un fundido) */
+  .fondo { position: fixed; inset: 0; z-index: -10; background: #0b1020 center / cover no-repeat; transition: opacity .7s ease; }
+
   .rejilla {
-    height: 100%;
-    display: grid; gap: var(--hueco);
-    grid-template-columns: 1.35fr 1fr 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
+    height: 100%; display: grid; gap: var(--hueco);
+    grid-template-columns: 1.45fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr;
     grid-template-areas: "reloj cpu gpu ram" "reloj red red disco";
   }
+
+  /* ---------- cristal ----------
+     Desenfocar en vivo lo que hay detrás (backdrop-filter) es de lo que más batería gasta en un móvil. Como el fondo no se
+     mueve, se desenfoca UNA vez al cargarlo y cada tarjeta enseña el trozo de esa imagen que tiene justo detrás. */
   .tarjeta {
-    position: relative; min-width: 0; min-height: 0; overflow: hidden;
-    border-radius: var(--radio); padding: clamp(10px, 2vw, 18px);
-    background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
-    border: 1px solid rgba(255,255,255,.22);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 30px rgba(0,0,0,.18);
-    backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+    position: relative; isolation: isolate; min-width: 0; min-height: 0; overflow: hidden;
+    border-radius: var(--radio); padding: clamp(11px, 1.9vw, 17px);
     display: flex; flex-direction: column;
+    box-shadow: 0 14px 34px -10px var(--sombra), 0 2px 6px -2px var(--sombra);
   }
-  .etiqueta { font-size: clamp(10px, 1.5vw, 13px); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; opacity: .7; }
-  .valor { font-size: clamp(22px, 4.6vw, 40px); font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 2px; }
-  .valor small { font-size: .5em; font-weight: 600; opacity: .7; margin-left: 2px; }
-  .detalle { font-size: clamp(10px, 1.4vw, 13px); opacity: .7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  canvas.grafica { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48%; pointer-events: none; }
+  .tarjeta::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background: linear-gradient(var(--tinte), var(--tinte)), var(--vidrio, linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.04)));
+    background-size: 100% 100%, var(--vw, 100%) var(--vh, 100%);
+    background-position: 0 0, var(--x, 0) var(--y, 0);
+    background-repeat: no-repeat;
+  }
+  /* el canto: luz arriba a la izquierda, reflejo suave abajo, como un trozo de cristal grueso */
+  .tarjeta::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 55%),
+                radial-gradient(90% 60% at 100% 100%, rgba(255,255,255,.07), rgba(255,255,255,0) 60%);
+    box-shadow: inset 0 1px 0.5px rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.13),
+                inset 0 -1px 1px rgba(255,255,255,.14), inset 1px 0 1px rgba(255,255,255,.08);
+  }
+  :root[data-tema="claro"] .tarjeta::after { box-shadow: inset 0 1px 0.5px rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.4); }
 
-  .reloj { grid-area: reloj; justify-content: center; container-type: inline-size; }
-  .hora { font-size: min(31cqw, 112px); font-weight: 700; letter-spacing: -.05em; line-height: .95; font-variant-numeric: tabular-nums; }
-  .fecha { font-size: clamp(14px, 2.2vw, 20px); opacity: .8; margin-top: 8px; }
+  .cabeza { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .icono { width: clamp(22px, 3.4vw, 28px); height: clamp(22px, 3.4vw, 28px); border-radius: 9px; display: grid; place-items: center; flex: none;
+           background: color-mix(in srgb, var(--c, var(--a1)) 22%, transparent); color: var(--c, var(--a1)); }
+  .icono svg { width: 62%; height: 62%; }
+  :root:not([data-tema="claro"]) .icono { background: rgba(255,255,255,.16); color: #fff; }
+  .etiqueta { font-size: clamp(11px, 1.55vw, 13px); font-weight: 600; letter-spacing: .01em; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pastilla { margin-left: auto; font-size: clamp(10px, 1.45vw, 12px); font-weight: 600; font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 999px;
+              background: var(--pista); color: var(--texto); white-space: nowrap; }
+  .pastilla:empty { display: none; }
+  .pastilla.calor { background: color-mix(in srgb, #ff6b4a 34%, transparent); }
+  .valor { font-size: clamp(24px, 4.8vw, 42px); font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; line-height: 1.05; margin-top: clamp(4px, 1vw, 8px); white-space: nowrap; }
+  .valor small { font-size: .48em; font-weight: 600; color: var(--suave); margin-left: 2px; letter-spacing: 0; }
+  .detalle { font-size: clamp(10px, 1.45vw, 12.5px); color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  canvas.grafica { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; pointer-events: none; z-index: -1; }
+
+  /* ---------- reloj y tiempo ---------- */
+  .reloj { grid-area: reloj; container-type: size; justify-content: space-between; }
+  .estado { display: flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.45vw, 12px); font-weight: 500; color: var(--suave); }
+  .punto { width: 7px; height: 7px; border-radius: 50%; background: #ff5a5f; box-shadow: 0 0 0 3px color-mix(in srgb, #ff5a5f 25%, transparent); }
+  .punto.ok { background: #3ddc84; box-shadow: 0 0 0 3px color-mix(in srgb, #3ddc84 25%, transparent); }
+  .hora { font-size: min(30cqw, 40cqh); font-weight: 700; letter-spacing: -.055em; line-height: .9; font-variant-numeric: tabular-nums; margin-left: -.03em; }
+  .fecha { font-size: min(6.4cqw, 8.5cqh); font-weight: 500; color: var(--suave); margin-top: .35em; }
   .fecha::first-letter { text-transform: uppercase; }
-  .estado { position: absolute; top: clamp(10px, 2vw, 16px); left: clamp(12px, 2vw, 18px); font-size: 12px; opacity: .75; display: flex; align-items: center; gap: 6px; }
-  .punto { width: 8px; height: 8px; border-radius: 50%; background: #fa5252; box-shadow: 0 0 8px currentColor; }
-  .punto.ok { background: #51cf66; }
-  .cpu { grid-area: cpu; } .gpu { grid-area: gpu; } .ram { grid-area: ram; } .red { grid-area: red; } .disco { grid-area: disco; }
-  .red .fila { display: flex; gap: clamp(12px, 3vw, 28px); }
+  .tiempo { display: flex; align-items: center; gap: min(3cqw, 12px); min-height: 0; }
+  .tiempo svg { width: min(17cqw, 22cqh); height: min(17cqw, 22cqh); flex: none; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.18)); }
+  .grados { font-size: min(11cqw, 15cqh); font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .cielo { min-width: 0; }
+  .cielo b { display: block; font-size: min(5.4cqw, 7.5cqh); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cielo span { display: block; font-size: min(4.6cqw, 6.4cqh); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
-  .barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); margin-top: auto; overflow: hidden; }
-  .barra i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #74c0fc, #b197fc); transition: width .6s ease; }
+  .cpu { grid-area: cpu; --c: var(--a1); } .gpu { grid-area: gpu; --c: var(--a2); } .ram { grid-area: ram; --c: var(--a1); }
+  .red { grid-area: red; --c: var(--a1); } .disco { grid-area: disco; --c: var(--a2); }
+
+  /* RAM: anillo */
+  .anillo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin-top: 6px; }
+  .anillo svg { position: absolute; height: 100%; max-width: 100%; aspect-ratio: 1; overflow: visible; }
+  .anillo circle { fill: none; stroke-width: 9; }
+  .anillo .pista { stroke: var(--pista); }
+  .anillo .lleno { stroke: url(#g-anillo); stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.3,.7,.2,1); }
+  .anillo .centro { position: relative; text-align: center; }
+  .anillo .centro b { font-size: clamp(17px, 3.1vw, 27px); font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .anillo .centro b small { font-size: .55em; color: var(--suave); }
+  .anillo .detalle { font-size: clamp(9px, 1.25vw, 11px); }
+
+  /* red */
+  .red .fila { display: flex; gap: clamp(14px, 3.4vw, 32px); margin-top: clamp(4px, 1vw, 8px); }
+  .red .valor { margin-top: 0; }
+  .flecha { display: inline-block; font-size: .5em; vertical-align: .35em; margin-right: 3px; font-weight: 700; }
+  .baja .flecha { color: var(--a1); } .sube .flecha { color: var(--a2); }
+
+  /* disco */
+  .unidades { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+  .unidad { font-size: clamp(10px, 1.4vw, 12px); color: var(--suave); font-variant-numeric: tabular-nums; }
+  .unidad div { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .unidad div b { color: var(--texto); font-weight: 600; }
+  .barra { height: 5px; border-radius: 3px; background: var(--pista); margin-top: 3px; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--a1), var(--a2)); transition: width .8s cubic-bezier(.3,.7,.2,1); }
 
   .aviso {
     position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; align-items: center; gap: 12px;
-    background: rgba(20,24,40,.7); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; align-items: center; gap: 12px; color: #fff;
+    background: rgba(20,24,40,.8); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 30px rgba(0,0,0,.3);
   }
   .aviso button { font: inherit; font-weight: 600; color: #0b1020; background: #fff; border: 0; border-radius: 999px; padding: 6px 12px; }
   .aviso .x { background: transparent; color: #fff; opacity: .7; padding: 6px; }
-  .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #0b1020; font-size: 18px; padding: 30px; }
+  .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #0b1020; color: #fff; font-size: 18px; padding: 30px; }
   @media (orientation: portrait) { .girar { display: grid; } }
 </style>
 </head>
 <body>
+<div class="fondo" id="fondo-a"></div>
+<div class="fondo" id="fondo-b" style="opacity:0"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="g-anillo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="g-a1" stop-color="#7aa2ff"/><stop offset="1" id="g-a2" stop-color="#c38bff"/></linearGradient></defs>
+</svg>
+
 <div class="rejilla">
   <section class="tarjeta reloj">
     <div class="estado"><span class="punto" id="punto"></span><span id="via">Conectando…</span></div>
-    <div class="hora" id="hora">--:--</div>
-    <div class="fecha" id="fecha"></div>
+    <div>
+      <div class="hora" id="hora">--:--</div>
+      <div class="fecha" id="fecha"></div>
+    </div>
+    <div class="tiempo" id="tiempo">
+      <span id="t-icono"></span>
+      <div class="grados" id="t-grados"></div>
+      <div class="cielo"><b id="t-cielo"></b><span id="t-mas"></span></div>
+    </div>
   </section>
-  <section class="tarjeta cpu"><div class="etiqueta">CPU</div><div class="valor" id="cpu">–</div><canvas class="grafica" id="g-cpu"></canvas></section>
-  <section class="tarjeta gpu"><div class="etiqueta">GPU</div><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div><canvas class="grafica" id="g-gpu"></canvas></section>
-  <section class="tarjeta ram"><div class="etiqueta">RAM</div><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div><div class="barra"><i id="ram-b"></i></div></section>
+
+  <section class="tarjeta cpu">
+    <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">Procesador</span><span class="pastilla" id="cpu-t"></span></div>
+    <div class="valor" id="cpu">–</div>
+    <canvas class="grafica" id="g-cpu"></canvas>
+  </section>
+  <section class="tarjeta gpu">
+    <div class="cabeza"><span class="icono" data-i="gpu"></span><span class="etiqueta">Gráfica</span><span class="pastilla" id="gpu-t"></span></div>
+    <div class="valor" id="gpu">–</div>
+    <div class="detalle" id="gpu-d"></div>
+    <canvas class="grafica" id="g-gpu"></canvas>
+  </section>
+  <section class="tarjeta ram">
+    <div class="cabeza"><span class="icono" data-i="ram"></span><span class="etiqueta">Memoria</span></div>
+    <div class="anillo">
+      <svg viewBox="0 0 100 100"><circle class="pista" cx="50" cy="50" r="42"/><circle class="lleno" id="ram-a" cx="50" cy="50" r="42"
+        stroke-dasharray="263.9" stroke-dashoffset="263.9" transform="rotate(-90 50 50)"/></svg>
+      <div class="centro"><b id="ram">–</b><div class="detalle" id="ram-d"></div></div>
+    </div>
+  </section>
   <section class="tarjeta red">
-    <div class="etiqueta">Red</div>
-    <div class="fila"><div class="valor" id="baja">–</div><div class="valor" id="sube" style="opacity:.75">–</div></div>
+    <div class="cabeza"><span class="icono" data-i="red"></span><span class="etiqueta">Red</span></div>
+    <div class="fila"><div class="valor baja" id="baja">–</div><div class="valor sube" id="sube">–</div></div>
     <canvas class="grafica" id="g-red"></canvas>
   </section>
-  <section class="tarjeta disco"><div class="etiqueta">Disco</div><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div><div class="barra"><i id="disco-b"></i></div></section>
+  <section class="tarjeta disco">
+    <div class="cabeza"><span class="icono" data-i="disco"></span><span class="etiqueta">Disco</span></div>
+    <div class="valor" id="disco">–</div>
+    <div class="unidades" id="unidades"></div>
+  </section>
 </div>
 
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
@@ -96,6 +198,17 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const estado = {};
+
+// ---------- iconos (dibujados aquí mismo: nada que descargar) ----------
+const ICONOS = {
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  gpu: '<rect x="2.5" y="6" width="19" height="11" rx="2.5"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h3.5M15 13.5h3.5M5 17v2.5M9 17v2.5"/>',
+  ram: '<rect x="2.5" y="7" width="19" height="9" rx="2"/><path d="M6.5 10.5v2M10 10.5v2M13.5 10.5v2M17 10.5v2M5 16v2.5M19 16v2.5"/>',
+  red: '<path d="M8 4v14M8 18l-3.5-3.5M8 18l3.5-3.5M16 20V6M16 6l-3.5 3.5M16 6l3.5 3.5"/>',
+  disco: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 14.5h18"/><circle cx="16.5" cy="17" r=".9" fill="currentColor"/>',
+};
+for (const el of document.querySelectorAll("[data-i]"))
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONOS[el.dataset.i]}</svg>`;
 
 // ---------- reloj (hora del móvil) ----------
 const fmtHora = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -114,12 +227,13 @@ reloj();
 const PUNTOS = 60;
 class Serie {
   constructor(color) { this.v = []; this.color = color; this.t = performance.now(); }
-  meter(x) { this.v.push(x); if (this.v.length > PUNTOS + 1) this.v.shift(); this.t = performance.now(); }
+  // la primera lectura llena toda la línea, para no ver una gráfica a medias al abrir
+  meter(x) { if (!this.v.length) this.v = new Array(PUNTOS).fill(x); this.v.push(x); if (this.v.length > PUNTOS + 1) this.v.shift(); this.t = performance.now(); }
 }
 const graficas = [
-  { c: $("g-cpu"), series: [new Serie("116,192,252")], max: () => 100 },
-  { c: $("g-gpu"), series: [new Serie("177,151,252")], max: () => 100 },
-  { c: $("g-red"), series: [new Serie("99,230,190"), new Serie("255,212,59")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
+  { c: $("g-cpu"), series: [new Serie("122,162,255")], max: () => 100 },
+  { c: $("g-gpu"), series: [new Serie("195,139,255")], max: () => 100 },
+  { c: $("g-red"), series: [new Serie("122,162,255"), new Serie("195,139,255")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
 ];
 const [gCpu, gGpu, gRed] = graficas;
 
@@ -137,19 +251,17 @@ function dibujar(ahora) {
       const avance = Math.min(1, (ahora - s.t) / 1000); // 0 → 1 entre dos lecturas
       const paso = w / (PUNTOS - 1);
       const desplaza = (PUNTOS - s.v.length + 1 - avance) * paso;
+      const y = (v) => h - Math.min(1, v / max) * (h - 4 * dpr) - 2 * dpr;
       x.beginPath();
       s.v.forEach((v, i) => {
-        const px = desplaza + i * paso, py = h - Math.min(1, v / max) * (h - 3 * dpr) - 1.5 * dpr;
+        const px = desplaza + i * paso, py = y(v);
         if (i === 0) x.moveTo(px, py);
-        else { // curva suave entre puntos
-          const qx = desplaza + (i - 0.5) * paso, pv = s.v[i - 1], qy = h - Math.min(1, pv / max) * (h - 3 * dpr) - 1.5 * dpr;
-          x.bezierCurveTo(qx, qy, qx, py, px, py);
-        }
+        else { const qx = desplaza + (i - 0.5) * paso; x.bezierCurveTo(qx, y(s.v[i - 1]), qx, py, px, py); } // curva suave
       });
-      x.lineWidth = 2 * dpr; x.lineJoin = "round"; x.strokeStyle = `rgba(${s.color},.95)`; x.stroke();
+      x.lineWidth = 2.2 * dpr; x.lineJoin = "round"; x.lineCap = "round"; x.strokeStyle = `rgb(${s.color})`; x.stroke();
       x.lineTo(w + paso, h); x.lineTo(desplaza, h); x.closePath();
       const grad = x.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, `rgba(${s.color},.35)`); grad.addColorStop(1, `rgba(${s.color},0)`);
+      grad.addColorStop(0, `rgba(${s.color},.38)`); grad.addColorStop(1, `rgba(${s.color},0)`);
       x.fillStyle = grad; x.fill();
     }
   }
@@ -157,36 +269,229 @@ function dibujar(ahora) {
 }
 requestAnimationFrame(dibujar);
 
+// ---------- fondo y cristal ----------
+// Al cambiar de fondo: se desenfoca una copia pequeña (barato), se mira si es claro u oscuro (para el color del texto)
+// y se sacan sus dos colores más vivos, que pasan a ser los colores de las gráficas y del anillo.
+let fondoActual = null, capa = 0, imagenFondo = null;
+function ponerFondo(nombre) {
+  if (!nombre || nombre === fondoActual) return;
+  fondoActual = nombre;
+  localStorage.setItem("pd-fondo", nombre);
+  const img = new Image();
+  img.onload = () => {
+    if (nombre !== fondoActual) return;     // mientras cargaba se eligió otro
+    imagenFondo = img;
+    const sig = $(capa ? "fondo-a" : "fondo-b"), ant = $(capa ? "fondo-b" : "fondo-a");
+    sig.style.backgroundImage = `url("${img.src}")`;
+    sig.style.opacity = 1; ant.style.opacity = 0; capa ^= 1;
+    analizar(img);
+    vidrio();
+  };
+  img.src = `/fondos/${encodeURIComponent(nombre)}.jpg`;
+}
+
+// recorte "cover" de la imagen para un hueco de w×h: [x, y, ancho, alto]
+function cubrir(img, w, h) {
+  const e = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const iw = img.naturalWidth * e, ih = img.naturalHeight * e;
+  return [(w - iw) / 2, (h - ih) / 2, iw, ih];
+}
+
+let urlVidrio = null;
+function vidrio() {
+  const img = imagenFondo;
+  if (!img) return;
+  const red = 4;                                             // se trabaja a 1/4: el desenfoque lo disimula todo
+  const w = Math.ceil(innerWidth / red), h = Math.ceil(innerHeight / red), m = 12;
+  const c = document.createElement("canvas");
+  c.width = w + 2 * m; c.height = h + 2 * m;
+  const x = c.getContext("2d");
+  x.filter = `blur(${Math.round(28 / red)}px) saturate(1.7)`;
+  x.drawImage(img, ...cubrir(img, w + 2 * m, h + 2 * m));     // relleno de los márgenes (para que los bordes no oscurezcan)
+  const [dx, dy, dw, dh] = cubrir(img, w, h);
+  x.drawImage(img, dx + m, dy + m, dw, dh);                  // la parte que se ve, exacta
+  const fin = document.createElement("canvas");
+  fin.width = w; fin.height = h;
+  fin.getContext("2d").drawImage(c, m, m, w, h, 0, 0, w, h);
+  fin.toBlob((b) => {
+    if (!b) return;
+    const anterior = urlVidrio;
+    urlVidrio = URL.createObjectURL(b);
+    document.documentElement.style.setProperty("--vidrio", `url("${urlVidrio}")`);
+    colocar();
+    if (anterior) setTimeout(() => URL.revokeObjectURL(anterior), 1000);
+  }, "image/jpeg", 0.85);
+}
+
+// cada tarjeta enseña el trozo de cristal que tiene justo detrás
+function colocar() {
+  const r = document.documentElement.style;
+  r.setProperty("--vw", innerWidth + "px"); r.setProperty("--vh", innerHeight + "px");
+  for (const t of document.querySelectorAll(".tarjeta")) {
+    const b = t.getBoundingClientRect();
+    t.style.setProperty("--x", -b.left + "px"); t.style.setProperty("--y", -b.top + "px");
+  }
+}
+let esperaVidrio = 0;
+addEventListener("resize", () => { colocar(); clearTimeout(esperaVidrio); esperaVidrio = setTimeout(vidrio, 250); });
+
+function analizar(img) {
+  const c = document.createElement("canvas");
+  c.width = 48; c.height = 22;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(img, ...cubrir(img, 48, 22));
+  const px = x.getImageData(0, 0, 48, 22).data;
+  let luz = 0, vivos = 0;
+  const cubos = new Array(36).fill(0);
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    luz += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 0.12) continue;
+    vivos++;
+    let hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+    cubos[Math.floor(hue / 10) % 36] += d * (0.35 + mx);
+  }
+  luz /= px.length / 4;
+  const claro = luz > 0.6;
+  document.documentElement.dataset.tema = claro ? "claro" : "oscuro";
+  document.querySelector('meta[name="theme-color"]').content = claro ? "#e6e8f4" : "#0b1020";
+  // los dos tonos con más presencia, separados al menos 50°
+  const suave = cubos.map((v, i) => cubos[(i + 35) % 36] * 0.5 + v + cubos[(i + 1) % 36] * 0.5);
+  const orden = suave.map((v, i) => [v, i * 10 + 5]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]);
+  const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  const h1 = orden.length ? orden[0][1] : 225;
+  const otro = orden.find(([, h]) => dist(h, h1) >= 50);
+  const h2 = otro ? otro[1] : (h1 + 60) % 360;
+  const gris = vivos < 40;                                   // fondo casi sin color (grafito): colores suaves
+  const s = gris ? 35 : 90, l = claro ? 48 : 74;
+  const a1 = hslRgb(h1, s, l), a2 = hslRgb(h2, s, l);
+  const r = document.documentElement.style;
+  r.setProperty("--a1", `rgb(${a1})`); r.setProperty("--a2", `rgb(${a2})`);
+  $("g-a1").setAttribute("stop-color", `rgb(${a1})`); $("g-a2").setAttribute("stop-color", `rgb(${a2})`);
+  gCpu.series[0].color = a1; gGpu.series[0].color = a2;
+  gRed.series[0].color = a1; gRed.series[1].color = a2;
+}
+function hslRgb(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return `${f(0)},${f(8)},${f(4)}`;
+}
+
 // ---------- pintar datos ----------
-const vel = (kbs) => kbs >= 1024 ? [(kbs / 1024).toFixed(1), "MB/s"] : [Math.round(kbs), "KB/s"];
+const vel = (kbs) => kbs >= 1024 ? [(kbs / 1024).toFixed(kbs >= 10240 ? 0 : 1), "MB/s"] : [Math.round(kbs), "KB/s"];
 const num = (n, u) => `${n}<small>${u}</small>`;
 const gb = (mb) => (mb / 1024).toFixed(1);
+const fija = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };   // no tocar la página si no cambia
+function temp(el, t) { el.textContent = t != null ? `${t}°` : ""; el.classList.toggle("calor", t >= 80); }
+const limpio = (s) => String(s).replace(/[<>&"]/g, "");
 
 function pintar(d) {
   const e = estado;
-  if (d.cpu) { $("cpu").innerHTML = num(Math.round(e.cpu.uso), "%"); gCpu.series[0].meter(e.cpu.uso); }
+  if (d.apariencia) { ponerFondo(e.apariencia.fondo); tiempo(); }
+  if (d.cpu) { fija($("cpu"), num(Math.round(e.cpu.uso), "%")); gCpu.series[0].meter(e.cpu.uso); }
   if (d.gpu) {
     const g = e.gpu[0];
-    if (g && g.uso != null) { $("gpu").innerHTML = num(Math.round(g.uso), "%"); gGpu.series[0].meter(g.uso); }
+    if (g && g.uso != null) { fija($("gpu"), num(Math.round(g.uso), "%")); gGpu.series[0].meter(g.uso); }
     $("gpu-d").textContent = g ? (g.vramUsadaMb != null ? `${gb(g.vramUsadaMb)} / ${gb(g.vramTotalMb)} GB` : g.nombre) : "";
   }
+  if (d.temp) { temp($("cpu-t"), e.temp.cpu); temp($("gpu-t"), e.temp.gpu); }
   if (d.ram) {
     const p = e.ram.usadaMb / e.ram.totalMb * 100;
-    $("ram").innerHTML = num(Math.round(p), "%");
-    $("ram-d").textContent = `${gb(e.ram.usadaMb)} de ${gb(e.ram.totalMb)} GB`;
-    $("ram-b").style.width = p + "%";
+    fija($("ram"), num(Math.round(p), "%"));
+    $("ram-d").textContent = `${gb(e.ram.usadaMb)} / ${gb(e.ram.totalMb)} GB`;
+    $("ram-a").style.strokeDashoffset = 263.9 * (1 - p / 100);
   }
   if (d.red) {
     const [b, bu] = vel(e.red.bajadaKbs), [s, su] = vel(e.red.subidaKbs);
-    $("baja").innerHTML = "↓ " + num(b, bu); $("sube").innerHTML = "↑ " + num(s, su);
+    fija($("baja"), '<span class="flecha">↓</span>' + num(b, bu)); fija($("sube"), '<span class="flecha">↑</span>' + num(s, su));
     gRed.series[0].meter(e.red.bajadaKbs); gRed.series[1].meter(e.red.subidaKbs);
   }
-  if (d.disco) { const [r, ru] = vel(e.disco.lecturaKbs + e.disco.escrituraKbs); $("disco").innerHTML = num(r, ru); }
-  if (d.unidades && e.unidades.length) {
-    const u = e.unidades[0];
-    $("disco-d").textContent = `${u.nombre} · ${Math.round(u.totalGb - u.usadoGb)} GB libres`;
-    $("disco-b").style.width = (u.usadoGb / u.totalGb * 100) + "%";
+  if (d.disco) { const [r, ru] = vel(e.disco.lecturaKbs + e.disco.escrituraKbs); fija($("disco"), num(r, ru)); }
+  if (d.unidades) {
+    $("unidades").innerHTML = e.unidades.slice(0, 2).map((u) =>
+      `<div class="unidad"><div><b>${limpio(u.nombre)}</b><span>${Math.round(u.totalGb - u.usadoGb)} GB libres</span></div>
+       <div class="barra"><i style="width:${(u.usadoGb / u.totalGb * 100).toFixed(1)}%"></i></div></div>`).join("");
   }
+}
+
+// ---------- el tiempo ----------
+// Lo pide el propio móvil a Open-Meteo (servicio gratuito, sin cuentas ni claves) como mucho cada 10-15 minutos. Solo se
+// manda la posición redondeada (a 1-2 km). La ciudad se elige en el PC; si no hay, se usa la ubicación del móvil si le das permiso.
+const CIELO = {
+  0: ["Despejado", "sol"], 1: ["Casi despejado", "sol-nube"], 2: ["Algo nublado", "sol-nube"], 3: ["Nublado", "nube"],
+  45: ["Niebla", "niebla"], 48: ["Niebla", "niebla"], 51: ["Llovizna", "lluvia"], 53: ["Llovizna", "lluvia"], 55: ["Llovizna", "lluvia"],
+  56: ["Llovizna helada", "lluvia"], 57: ["Llovizna helada", "lluvia"], 61: ["Lluvia débil", "lluvia"], 63: ["Lluvia", "lluvia"],
+  65: ["Lluvia fuerte", "lluvia"], 66: ["Lluvia helada", "lluvia"], 67: ["Lluvia helada", "lluvia"], 71: ["Nieve débil", "nieve"],
+  73: ["Nieve", "nieve"], 75: ["Nieve fuerte", "nieve"], 77: ["Granizo fino", "nieve"], 80: ["Chubascos", "lluvia"],
+  81: ["Chubascos", "lluvia"], 82: ["Chubascos fuertes", "lluvia"], 85: ["Chubascos de nieve", "nieve"], 86: ["Chubascos de nieve", "nieve"],
+  95: ["Tormenta", "tormenta"], 96: ["Tormenta con granizo", "tormenta"], 99: ["Tormenta con granizo", "tormenta"],
+};
+function dibujoCielo(tipo, dia) {
+  const sol = '<circle cx="24" cy="24" r="10" fill="url(#ts)"/><path stroke="#ffc94a" stroke-width="3" stroke-linecap="round" d="M24 5v4M24 39v4M5 24h4M39 24h4M10.6 10.6l2.8 2.8M34.6 34.6l2.8 2.8M10.6 37.4l2.8-2.8M34.6 13.4l2.8-2.8"/>';
+  const luna = '<path d="M31 9a15 15 0 1 0 12 22A13 13 0 0 1 31 9z" fill="url(#tl)"/>';
+  const nube = (x, y, o = 1) => `<path transform="translate(${x} ${y})" opacity="${o}" d="M20 50h26a11 11 0 0 0 1.5-21.9A15 15 0 0 0 19 31a9.5 9.5 0 0 0 1 19z" fill="url(#tn)"/>`;
+  const astro = dia ? sol : luna;
+  const dibujos = {
+    "sol": dia ? `<g transform="translate(8 8)">${sol}</g>` : `<g transform="translate(2 4)">${luna}</g>`,
+    "sol-nube": `<g transform="translate(-4 -6)">${astro}</g>${nube(2, 2)}`,
+    "nube": `${nube(-8, -8, .55)}${nube(2, 2)}`,
+    "niebla": `${nube(0, -8)}<path stroke="#cfd6e4" stroke-width="3.2" stroke-linecap="round" d="M14 51h30M20 58h30"/>`,
+    "lluvia": `${nube(0, -8)}<path stroke="#5ab0ff" stroke-width="3.2" stroke-linecap="round" d="M24 49l-3 8M34 49l-3 8M44 49l-3 8"/>`,
+    "nieve": `${nube(0, -8)}<g fill="#e8f2ff"><circle cx="23" cy="52" r="2.6"/><circle cx="33" cy="57" r="2.6"/><circle cx="43" cy="52" r="2.6"/></g>`,
+    "tormenta": `${nube(0, -8)}<path d="M34 44l-8 10h6l-3 8 10-12h-6l3-6z" fill="#ffd43b"/>`,
+  };
+  return `<svg viewBox="0 0 64 64"><defs>
+    <radialGradient id="ts" cx=".35" cy=".35"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffab2e"/></radialGradient>
+    <linearGradient id="tl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#d9c88f"/></linearGradient>
+    <linearGradient id="tn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d7deeb"/></linearGradient>
+    </defs>${dibujos[tipo] || dibujos.nube}</svg>`;
+}
+
+let tiempoTimer = 0;
+function verTiempo(t) {
+  const [texto, tipo] = CIELO[t.codigo] || ["", "nube"];
+  $("t-icono").innerHTML = dibujoCielo(tipo, t.dia);
+  $("t-grados").textContent = `${Math.round(t.temp)}°`;
+  $("t-cielo").textContent = texto;
+  $("t-mas").textContent = `${Math.round(t.max)}° / ${Math.round(t.min)}°` + (t.lugar ? ` · ${t.lugar}` : "");
+}
+function sinTiempo(texto) {
+  $("t-icono").innerHTML = ""; $("t-grados").textContent = "";
+  $("t-cielo").textContent = texto; $("t-mas").textContent = "";
+}
+async function posicion() {
+  const c = estado.apariencia && estado.apariencia.ciudad;
+  if (c) return { lat: c.lat, lon: c.lon, lugar: c.nombre };
+  const guardada = JSON.parse(localStorage.getItem("pd-posicion") || "null");
+  if (guardada) return guardada;
+  if (!("geolocation" in navigator)) return null;
+  return new Promise((ok) => navigator.geolocation.getCurrentPosition(
+    (p) => { const r = { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), lugar: "" }; localStorage.setItem("pd-posicion", JSON.stringify(r)); ok(r); },
+    () => ok(null), { maximumAge: 3600e3, timeout: 15000 }));
+}
+async function tiempo() {
+  clearTimeout(tiempoTimer);
+  tiempoTimer = setTimeout(tiempo, 15 * 60e3);
+  const p = await posicion();
+  if (!p) return sinTiempo("Elige tu ciudad en el PC para ver el tiempo");
+  const clave = `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+  const cache = JSON.parse(localStorage.getItem("pd-tiempo") || "null");
+  if (cache && cache.clave === clave) {
+    verTiempo({ ...cache.t, lugar: p.lugar });
+    if (Date.now() - cache.cuando < 10 * 60e3) return;
+  }
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}` +
+      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1";
+    const r = await (await fetch(u, { cache: "no-store", referrerPolicy: "no-referrer" })).json();
+    const t = { temp: r.current.temperature_2m, codigo: r.current.weather_code, dia: r.current.is_day === 1,
+                max: r.daily.temperature_2m_max[0], min: r.daily.temperature_2m_min[0] };
+    localStorage.setItem("pd-tiempo", JSON.stringify({ clave, cuando: Date.now(), t }));
+    verTiempo({ ...t, lugar: p.lugar });
+  } catch { if (!cache || cache.clave !== clave) sinTiempo("Sin datos del tiempo ahora mismo"); }
 }
 
 // ---------- conexión con el PC ----------
@@ -218,6 +523,8 @@ function conectar() {
     espera = Math.min(espera * 2, 5000);
   };
 }
+// antes de que llegue nada del PC: el último fondo usado, para no ver un fondo vacío al abrir
+ponerFondo(localStorage.getItem("pd-fondo") || "aurora");
 conectar();
 
 // ---------- pantalla siempre encendida ----------
@@ -226,7 +533,7 @@ async function mantenerEncendida() {
   try { if ("wakeLock" in navigator && !bloqueo) { bloqueo = await navigator.wakeLock.request("screen"); bloqueo.onrelease = () => (bloqueo = null); } } catch {}
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { mantenerEncendida(); espera = 500; conectar(); }
+  if (document.visibilityState === "visible") { mantenerEncendida(); espera = 500; conectar(); if (estado.apariencia) tiempo(); }
 });
 mantenerEncendida();
 

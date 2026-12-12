@@ -6,7 +6,7 @@
 //! cualquier orden (POST/DELETE) que no venga de esta misma página.
 
 use crate::adb::Adb;
-use crate::config::Almacen;
+use crate::config::{Almacen, Ciudad};
 use crate::hub::Hub;
 use crate::movil::Emparejar;
 use crate::wifi::{Wifi, PUERTO_INSTALAR, PUERTO_PANEL, VENTANA};
@@ -34,7 +34,7 @@ pub struct Estado {
 }
 
 pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
-    let app = Router::new()
+    let app = crate::recursos::anadir(Router::new())
         .route("/", get(|| async { Html(PAGINA_ESTADO) }))
         .route("/ws", get(ws))
         .route("/api/moviles", get(moviles))
@@ -44,6 +44,7 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/abrir-en-movil", post(abrir_en_movil))
         .route("/api/ajustes", get(ajustes).post(guardar_ajustes))
         .route("/api/wifi/emparejar", post(emparejar_wifi))
+        .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
         .layer(middleware::from_fn(solo_local))
         .with_state(estado);
     let listener = tokio::net::TcpListener::from_std(listener).expect("listener");
@@ -159,6 +160,54 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
     if a.usar_cable == Some(true) {
         e.adb.activar.notify_one();
     }
+    StatusCode::NO_CONTENT
+}
+
+pub fn publicar_apariencia(hub: &Hub, almacen: &Almacen) {
+    let a = almacen.leer().apariencia;
+    let mut m = serde_json::Map::new();
+    m.insert("apariencia".into(), serde_json::to_value(&a).unwrap_or_default());
+    hub.publicar(m);
+}
+
+async fn apariencia(State(e): State<Estado>) -> impl IntoResponse {
+    let fondos: Vec<_> = crate::recursos::FONDOS.iter().map(|(id, nombre, _)| json!({ "id": id, "nombre": nombre })).collect();
+    Json(json!({ "actual": e.almacen.leer().apariencia, "fondos": fondos }))
+}
+
+#[derive(Deserialize)]
+struct CambioApariencia {
+    fondo: Option<String>,
+    /// `null` quita la ciudad (se vuelve a usar la ubicación del móvil)
+    #[serde(default, deserialize_with = "presente")]
+    ciudad: Option<Option<Ciudad>>,
+}
+
+/// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
+fn presente<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<Ciudad>>, D::Error> {
+    Option::<Ciudad>::deserialize(d).map(Some)
+}
+
+async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioApariencia>) -> StatusCode {
+    if let Some(f) = &a.fondo {
+        if !crate::recursos::existe_fondo(f) {
+            return StatusCode::BAD_REQUEST;
+        }
+    }
+    if let Some(Some(c)) = &a.ciudad {
+        if !(-90.0..=90.0).contains(&c.lat) || !(-180.0..=180.0).contains(&c.lon) || c.nombre.chars().count() > 80 {
+            return StatusCode::BAD_REQUEST;
+        }
+    }
+    e.almacen.cambiar(|c| {
+        if let Some(f) = a.fondo {
+            c.apariencia.fondo = f;
+        }
+        if let Some(ciudad) = a.ciudad {
+            c.apariencia.ciudad = ciudad;
+        }
+    });
+    publicar_apariencia(&e.hub, &e.almacen);
     StatusCode::NO_CONTENT
 }
 
