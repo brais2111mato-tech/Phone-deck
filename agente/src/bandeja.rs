@@ -6,7 +6,7 @@ use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuIt
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, PostQuitMessage, TranslateMessage, MSG, SW_SHOWNORMAL,
+    DispatchMessageW, GetMessageW, PostQuitMessage, TranslateMessage, MSG, SW_HIDE, SW_SHOWNORMAL,
 };
 
 const NOMBRE: &str = "Phone Deck";
@@ -16,18 +16,21 @@ pub fn ejecutar(puerto: u16) {
     let url = format!("http://127.0.0.1:{puerto}/");
     let menu = Menu::new();
     let abrir = MenuItem::new("Abrir Phone Deck", true, None);
+    // el número que se escribe en la app del móvil al cambiar de red (se pone al día al pasar el ratón por el icono)
+    let numero = MenuItem::new("Número para el móvil: …", false, None);
     arreglar_autoarranque();
     let inicio = CheckMenuItem::new("Iniciar con Windows", true, autoarranque_activo(), None);
     let salir = MenuItem::new("Salir", true, None);
     let _ = menu.append_items(&[
         &abrir,
+        &numero,
         &PredefinedMenuItem::separator(),
         &inicio,
         &PredefinedMenuItem::separator(),
         &salir,
     ]);
 
-    let _icono = TrayIconBuilder::new()
+    let icono_bandeja = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false) // clic izquierdo: abre la página; clic derecho: el menú
         .with_tooltip(NOMBRE)
@@ -35,6 +38,7 @@ pub fn ejecutar(puerto: u16) {
         .build()
         .expect("icono de la bandeja");
 
+    let mut ultimo: Option<Option<String>> = None;
     let mut msg: MSG = unsafe { std::mem::zeroed() };
     loop {
         let r = unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) };
@@ -44,6 +48,16 @@ pub fn ejecutar(puerto: u16) {
         unsafe {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+        }
+        let ahora = crate::wifi::NUMERO.read().unwrap().clone();
+        if ultimo.as_ref() != Some(&ahora) {
+            let texto = match &ahora {
+                Some(n) => format!("Número para el móvil: {n}"),
+                None => "Sin red de casa".to_string(),
+            };
+            numero.set_text(&texto);
+            let _ = icono_bandeja.set_tooltip(Some(format!("{NOMBRE} · {texto}")));
+            ultimo = Some(ahora);
         }
         while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
@@ -70,6 +84,28 @@ pub fn abrir_navegador(url: &str) {
     let (verbo, destino) = (ancho("open"), ancho(url));
     unsafe {
         ShellExecuteW(std::ptr::null_mut(), verbo.as_ptr(), destino.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+    }
+}
+
+/// Deja pasar al panel por el cortafuegos de Windows en cualquier red (también las «públicas»), solo desde la red local.
+/// Borra antes las reglas que Windows creó solo para este .exe (si en su aviso marcaste solo «privadas», también crea una
+/// que lo BLOQUEA en las públicas). Pide permiso de administrador una vez (la ventana azul de Windows).
+pub fn abrir_cortafuegos() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?.display().to_string();
+    let orden = format!(
+        "/c \"netsh advfirewall firewall delete rule name=all program=\"{exe}\" & \
+         netsh advfirewall firewall add rule name=\"Phone Deck\" dir=in action=allow program=\"{exe}\" \
+         protocol=TCP localport=8767,8768 remoteip=localsubnet profile=any\""
+    );
+    let ancho = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (verbo, programa, args) = (ancho("runas"), ancho("cmd.exe"), ancho(&orden));
+    let r = unsafe {
+        ShellExecuteW(std::ptr::null_mut(), verbo.as_ptr(), programa.as_ptr(), args.as_ptr(), std::ptr::null(), SW_HIDE)
+    };
+    if r as isize > 32 {
+        Ok(())
+    } else {
+        Err("Windows no dio permiso (¿pulsaste «No» en la ventana azul?).".into())
     }
 }
 

@@ -9,7 +9,7 @@ use crate::adb::Adb;
 use crate::config::{Almacen, Ciudad};
 use crate::hub::Hub;
 use crate::movil::Emparejar;
-use crate::wifi::{Wifi, PUERTO_INSTALAR, PUERTO_PANEL, VENTANA};
+use crate::wifi::{Wifi, PUERTO_INSTALAR, VENTANA};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -44,6 +44,7 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/abrir-en-movil", post(abrir_en_movil))
         .route("/api/ajustes", get(ajustes).post(guardar_ajustes))
         .route("/api/wifi/emparejar", post(emparejar_wifi))
+        .route("/api/cortafuegos", post(cortafuegos))
         .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
         .route("/api/botones", get(botones).post(guardar_botones))
         .route("/api/botones/probar", post(probar_boton))
@@ -317,30 +318,54 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     StatusCode::NO_CONTENT
 }
 
-/// Abre la puerta de instalación durante 10 minutos y devuelve los dos QR: el del certificado y el del panel.
+/// Emparejar un móvil: abre 10 minutos la puerta del certificado y da un código. El QR abre la app fija del móvil con el
+/// número del PC y el código ya puestos: escanear y listo. Sin cámara, se escriben los dos números en la app.
 async fn emparejar_wifi(State(e): State<Estado>) -> Response {
     let Some(w) = e.wifi.as_ref() else {
         return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El Wi-Fi no está disponible (no se pudo crear el certificado)." })))
             .into_response();
     };
     let Some(ip) = w.principal() else {
-        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El PC no está conectado a ninguna red de casa." }))).into_response();
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El PC no está conectado a ninguna red." }))).into_response();
+    };
+    let Some(numero) = crate::wifi::numero(ip) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "Esta red no es de casa (dirección rara): conéctate a otro Wi-Fi." }))).into_response();
     };
     w.abrir_ventana();
-    let codigo = e.emparejar.nuevo_enlace_durante("Móvil (Wi-Fi)", VENTANA);
+    let (codigo, _) = e.emparejar.nuevo_codigo();
     let url_cert = format!("http://{ip}:{PUERTO_INSTALAR}/");
-    let url_panel = format!("https://{ip}:{PUERTO_PANEL}/vincular?c={codigo}");
+    let url_app = format!("{}#n={numero}{codigo}", crate::movil::url_lanzadera());
     Json(json!({
         "ip": ip.to_string(),
+        "numero": numero,
+        "codigo": codigo,
         "huella": w.cifrado.ca.huella_corta(),
         "minutos": VENTANA.as_secs() / 60,
         "urlCertificado": url_cert,
-        "urlPanel": url_panel,
+        "urlApp": url_app,
+        "qrApp": qr(&url_app),
         "qrCertificado": qr(&url_cert),
-        "qrPanel": qr(&url_panel),
         "error": w.error.read().unwrap().clone(),
     }))
     .into_response()
+}
+
+/// Para usarlo fuera de casa (otro Wi-Fi, o los datos del móvil compartidos con el portátil): Windows suele marcar esas
+/// redes como «públicas» y su cortafuegos corta el panel. Esto pide permiso de administrador UNA vez y deja pasar al
+/// panel en cualquier red, pero solo desde la propia red local (el programa, además, ya rechaza todo lo que no sea de casa).
+async fn cortafuegos() -> Response {
+    #[cfg(windows)]
+    {
+        match tokio::task::spawn_blocking(crate::bandeja::abrir_cortafuegos).await {
+            Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+            Ok(Err(m)) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": m }))).into_response(),
+            Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        (StatusCode::NOT_IMPLEMENTED, Json(json!({ "error": "Solo hace falta en Windows." }))).into_response()
+    }
 }
 
 fn qr(texto: &str) -> String {

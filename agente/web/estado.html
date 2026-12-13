@@ -47,6 +47,9 @@
   li:first-child { border-top: 0; }
   .nota { font-size: 13px; opacity: .7; margin-top: 6px; line-height: 1.45; }
   label { font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .numero-pc { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 6px; }
+  .numero-pc span { font-size: 14px; opacity: .7; }
+  .numero-pc b { font-size: 34px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
   .qrs { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
   .qr { flex: 1 1 240px; text-align: center; font-size: 14px; line-height: 1.5; padding: 14px; border-radius: 18px; background: rgba(0,0,0,.18); position: relative; }
   .qr-img { width: 200px; height: 200px; margin: 6px auto 10px; border-radius: 14px; overflow: hidden; background: #fff; }
@@ -277,19 +280,23 @@
   </details>
   <details class="tarjeta plegable" id="pl-movil">
     <summary><span class="titulo">Conectar un móvil</span><span class="resumen" id="movil-resumen"></span></summary>
-      <div class="detalle" id="wifi-estado" style="font-size:15px;opacity:.9">Buscando la red…</div>
-      <div class="fila"><button id="b-wifi" class="principal">Emparejar un móvil por Wi-Fi</button></div>
+      <div class="numero-pc"><span>Número de este PC</span><b id="numero-pc">–</b></div>
+      <div class="detalle" id="wifi-estado" style="font-size:14px;opacity:.75">Buscando la red…</div>
+      <div class="nota">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil), abre la app del móvil y
+        escribe este número. También lo ves al pasar el ratón por el icono azul, junto al reloj.</div>
+      <div class="fila"><button id="b-wifi" class="principal">Emparejar un móvil</button>
+        <button id="b-fuera">Permitir fuera de casa</button></div>
+      <div class="detalle" id="fuera-estado" hidden></div>
       <div id="wifi-pasos" hidden>
         <div class="qrs">
-          <div class="qr"><div class="paso-n">1</div><div class="qr-img" id="qr-cert"></div>
-            <b>Escanéalo con la cámara del móvil</b><br>e instala el certificado (una sola vez).<br>
-            Código de comprobación: <span class="huella" id="huella"></span></div>
-          <div class="qr"><div class="paso-n">2</div><div class="qr-img" id="qr-panel"></div>
-            <b>Después, escanea este</b><br>y el panel se abrirá ya emparejado.<br>
+          <div class="qr"><div class="qr-img" id="qr-app"></div>
+            <b>Escanéalo con la cámara del móvil.</b><br>Se abre la app ya emparejada; instálala con el botón de arriba.<br>
+            O en la app escribe: <span class="huella" id="numero-codigo"></span><br>
             <span class="detalle" id="wifi-caduca"></span></div>
+          <div class="qr"><div class="paso-n">!</div><div class="qr-img" id="qr-cert"></div>
+            <b>Solo la primera vez en un móvil nuevo:</b><br>escanea este antes e instala el certificado del PC.<br>
+            Código de comprobación: <span class="huella" id="huella"></span></div>
         </div>
-        <div class="nota">El móvil y el PC tienen que estar en el mismo Wi-Fi. Si Windows pregunta si permites que Phone Deck use
-          la red, marca <b>Redes privadas</b> y pulsa <b>Permitir</b>. Si ya tenías el certificado instalado, salta directamente al paso 2.</div>
       </div>
     
       <h2 style="margin-top:18px">Móviles emparejados</h2>
@@ -359,9 +366,11 @@ function pintar() {
     (e.unidades ? " · " + e.unidades.map(u => u.nombre + " " + Math.round(u.usadoGb / u.totalGb * 100) + " %").join(", ") : "");
   if (e.agente) { $("agente").textContent = e.agente.ramMb.toFixed(1) + " MB"; $("agente-d").textContent = "CPU " + e.agente.cpu.toFixed(1) + " %"; }
   if (e.usb) pintarUsb(e.usb);
-  if (e.wifi) $("wifi-estado").textContent = e.wifi.error ? e.wifi.error
-    : e.wifi.principal ? "El panel por Wi-Fi está en https://" + e.wifi.principal + ":" + e.wifi.puerto
-    : "El PC no está conectado a ninguna red de casa.";
+  if (e.wifi) {
+    $("numero-pc").textContent = e.wifi.numero || "–";
+    $("wifi-estado").textContent = e.wifi.error ? e.wifi.error
+      : e.wifi.principal ? "Dirección en esta red: " + e.wifi.principal : "El PC no está conectado a ninguna red.";
+  }
   $("msgs").textContent = mensajes;
   $("msgs-d").textContent = (bytes / 1024).toFixed(1) + " KB en total · solo llega lo que cambia";
   grafica();
@@ -537,17 +546,24 @@ $("b-wifi").onclick = async () => {
   const d = await r.json();
   if (!r.ok) { $("wifi-estado").textContent = d.error; return; }
   $("qr-cert").innerHTML = d.qrCertificado;
-  $("qr-panel").innerHTML = d.qrPanel;
+  $("qr-app").innerHTML = d.qrApp;
+  $("numero-codigo").textContent = d.numero + " " + d.codigo;
   $("huella").textContent = d.huella;
   $("wifi-pasos").hidden = false;
   let quedan = d.minutos * 60;
   clearInterval(cuentaWifi);
   cuentaWifi = setInterval(() => {
     quedan--;
-    $("wifi-caduca").textContent = "Los códigos caducan en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
+    $("wifi-caduca").textContent = "El código caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
     if (quedan % 3 === 0) cargarMoviles();
     if (quedan <= 0) { clearInterval(cuentaWifi); $("wifi-pasos").hidden = true; }
   }, 1000);
+};
+$("b-fuera").onclick = async () => {
+  const r = await fetch("/api/cortafuegos", { method: "POST" });
+  const d = r.ok ? null : await r.json().catch(() => ({}));
+  $("fuera-estado").hidden = false;
+  $("fuera-estado").textContent = r.ok ? "Hecho. Si Windows te ha preguntado, ya puedes usarlo en cualquier red." : (d.error || "No se pudo.");
 };
 $("c-abrir").onchange = () => orden("/api/ajustes", "POST", { abrirAlConectar: $("c-abrir").checked });
 cargarMoviles();

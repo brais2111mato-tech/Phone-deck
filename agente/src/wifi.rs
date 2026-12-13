@@ -31,6 +31,22 @@ const PAGINA_INSTALAR: &str = include_str!("../web/instalar.html");
 /// "IP:8767" de cada dirección privada del PC: los únicos Host que acepta el panel por Wi-Fi.
 static HOSTS: RwLock<Vec<String>> = RwLock::new(Vec::new());
 
+/// El «número del PC» de la red actual (lo que se escribe en la app del móvil al cambiar de red), para el icono.
+pub static NUMERO: RwLock<Option<String>> = RwLock::new(None);
+
+/// La dirección del PC en cifras, para escribirla en el móvil sin puntos: 192.168.A.B → 5 cifras, 172.16-31.x.x → 7,
+/// 10.x.x.x → 8. Por el número de cifras la app sabe qué tipo es. La misma cuenta está en la app (docs/index.html).
+pub fn numero(ip: Ipv4Addr) -> Option<String> {
+    let [a, b, c, d] = ip.octets();
+    let (c, d) = (c as u32, d as u32);
+    match (a, b) {
+        (192, 168) => Some(format!("{:05}", c * 256 + d)),
+        (172, 16..=31) => Some(format!("{:07}", (b as u32 - 16) * 65536 + c * 256 + d)),
+        (10, _) => Some(format!("{:08}", b as u32 * 65536 + c * 256 + d)),
+        _ => None,
+    }
+}
+
 pub fn es_host_wifi(h: &str) -> bool {
     HOSTS.read().unwrap().iter().any(|x| x == h)
 }
@@ -60,6 +76,10 @@ impl Wifi {
         *self.principal.read().unwrap()
     }
 
+    pub fn ips(&self) -> Vec<Ipv4Addr> {
+        self.ips.read().unwrap().clone()
+    }
+
     pub fn abrir_ventana(&self) {
         *self.ventana.lock().unwrap() = Some(Instant::now() + VENTANA);
     }
@@ -68,7 +88,7 @@ impl Wifi {
         self.ventana.lock().unwrap().is_some_and(|t| t > Instant::now())
     }
 
-    /// Revisa las IPs del PC cada 30 s (por si el router le da otra) y renueva el certificado si cambian.
+    /// Revisa las IPs del PC cada 10 s (por si el router le da otra) y renueva el certificado si cambian.
     pub async fn vigilar_red(self: Arc<Self>) {
         loop {
             let ips = ips_privadas();
@@ -79,19 +99,22 @@ impl Wifi {
                 *HOSTS.write().unwrap() = ips.iter().map(|ip| format!("{ip}:{PUERTO_PANEL}")).collect();
                 *self.ips.write().unwrap() = ips.clone();
                 *self.principal.write().unwrap() = principal;
+                *NUMERO.write().unwrap() = principal.and_then(numero);
                 let mut m = Map::new();
                 m.insert(
                     "wifi".into(),
                     json!({
                         "ips": ips.iter().map(|i| i.to_string()).collect::<Vec<_>>(),
                         "principal": principal.map(|i| i.to_string()),
+                        "numero": principal.and_then(numero),
                         "puerto": PUERTO_PANEL,
                         "error": self.error.read().unwrap().clone(),
                     }),
                 );
                 self.hub.publicar(m);
             }
-            tokio::time::sleep(Duration::from_secs(30)).await;
+            // cada 10 s: si te llevas el portátil a otra red, el número nuevo sale enseguida
+            tokio::time::sleep(Duration::from_secs(10)).await;
         }
     }
 
@@ -210,5 +233,19 @@ fn ip_principal() -> Option<Ipv4Addr> {
     match s.local_addr().ok()?.ip() {
         IpAddr::V4(ip) if !ip.is_unspecified() => Some(ip),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::numero;
+    #[test]
+    fn numeros() {
+        assert_eq!(numero([192, 168, 1, 50].into()).as_deref(), Some("00306"));
+        assert_eq!(numero([192, 168, 255, 255].into()).as_deref(), Some("65535"));
+        assert_eq!(numero([172, 20, 10, 2].into()).as_deref(), Some("0264706"));
+        assert_eq!(numero([10, 0, 0, 7].into()).as_deref(), Some("00000007"));
+        assert_eq!(numero([10, 255, 255, 255].into()).as_deref(), Some("16777215"));
+        assert_eq!(numero([8, 8, 8, 8].into()), None);
     }
 }

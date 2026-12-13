@@ -1123,8 +1123,35 @@ async function tiempo() {
   } catch { if (!cache || cache.clave !== clave) sinTiempo("Sin datos del tiempo ahora mismo"); }
 }
 
+// ---------- dentro de la app fija del móvil ----------
+// La app (en GitHub Pages) mete este panel dentro de sí y le pasa la clave del móvil en la dirección (#t=…), o un código
+// para emparejar (#c=…). Aquí no hay cookies: la clave va en la conexión. Lo que pasa se le cuenta a la app.
+const enApp = new URLSearchParams(location.search).has("l") && parent !== window;
+let claveApp = null, bateriaMovil = null;
+const aApp = (m) => { if (enApp) parent.postMessage({ pd: 1, ...m }, "*"); };
+async function prepararApp() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search); // que la clave no se quede a la vista
+  if (h.get("t")) { claveApp = h.get("t"); return true; }
+  if (h.get("c")) {
+    try {
+      const r = await fetch("/api/vincular", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo: h.get("c"), lanzadera: true }) });
+      const d = await r.json();
+      if (r.ok && d.clave) { claveApp = d.clave; aApp({ t: "clave", clave: d.clave }); return true; }
+      aApp({ t: "error", error: d.error || "No se pudo emparejar" });
+    } catch { aApp({ t: "error", error: "No se pudo emparejar" }); }
+    return false;
+  }
+  aApp({ t: "sin-permiso" });
+  return false;
+}
+addEventListener("message", (ev) => {
+  if (ev.source !== parent || !ev.data || ev.data.pd !== 1) return;
+  if (ev.data.t === "bateria") { bateriaMovil = ev.data; if (typeof pintarBateria === "function") pintarBateria(); }
+});
+
 // ---------- conexión con el PC ----------
-let ws = null, espera = 500, latencia = null;
+let ws = null, espera = 500, latencia = null, fallos = 0;
 const via = location.protocol === "https:" ? "Wi-Fi" : "Cable";
 function conectado(si) {
   $("punto").className = si ? "punto ok" : "punto";
@@ -1136,8 +1163,8 @@ setInterval(ping, 5000);
 let mejorIdaVuelta = Infinity;
 function conectar() {
   if (ws && ws.readyState <= 1) return;
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  ws.onopen = () => { espera = 500; conectado(true); ping(); };
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws` + (claveApp ? "?t=" + encodeURIComponent(claveApp) : ""));
+  ws.onopen = () => { espera = 500; fallos = 0; conectado(true); ping(); aApp({ t: "conectado" }); };
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.t === "tecla") return respuestaTecla(msg.id, msg.ok, msg.error);
@@ -1156,14 +1183,21 @@ function conectar() {
   ws.onclose = async () => {
     conectado(false);
     // ¿El PC nos ha quitado el permiso («Olvidar» en el PC)? Entonces vuelve a la pantalla de emparejar.
-    try { const r = await fetch("/api/sesion", { cache: "no-store" }); if (r.status === 401) return location.reload(); } catch {}
+    try {
+      const r = await fetch("/api/sesion" + (claveApp ? "?t=" + encodeURIComponent(claveApp) : ""), { cache: "no-store" });
+      if (r.status === 401) return enApp ? aApp({ t: "sin-permiso" }) : location.reload();
+      fallos = 0;
+    } catch {
+      // el PC no contesta: dentro de la app, tras unos intentos se le avisa (quizá el PC cambió de red)
+      if (++fallos === 3) aApp({ t: "sin-conexion" });
+    }
     setTimeout(conectar, espera);
     espera = Math.min(espera * 2, 5000);
   };
 }
 // antes de que llegue nada del PC: el último fondo usado, para no ver un fondo vacío al abrir
 ponerFondo(localStorage.getItem("pd-fondo") || "aurora");
-conectar();
+if (enApp) prepararApp().then((ok) => ok && conectar()); else conectar();
 
 // ---------- pantalla siempre encendida ----------
 let bloqueo = null;
@@ -1185,18 +1219,19 @@ $("aviso-x").onclick = () => { $("aviso").style.display = "none"; localStorage.s
 let instalar = null;
 addEventListener("beforeinstallprompt", (ev) => {
   ev.preventDefault(); instalar = ev;
+  if (enApp) return;
   if (!localStorage.getItem("pd-aviso-cerrado")) aviso("Añade Phone Deck a la pantalla de inicio para usarlo como una app", "Añadir", async () => {
     instalar.prompt(); await instalar.userChoice; $("aviso").style.display = "none";
   });
 });
-if (!instalada && !localStorage.getItem("pd-aviso-cerrado")) {
+if (!instalada && !enApp && !localStorage.getItem("pd-aviso-cerrado")) {
   aviso("Toca para ver el panel a pantalla completa", "Pantalla completa", async () => {
     try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch {}
     $("aviso").style.display = "none";
   });
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (!enApp && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
 </html>

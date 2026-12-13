@@ -72,7 +72,7 @@ fn main() {
     claude::iniciar(hub.clone());
     plugins::iniciar(hub.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
-    let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
+    let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar, wifi: wifi.clone() });
 
     // Un solo hilo para todo el trabajo (servidor + medición): es lo que menos memoria gasta.
     let hub_rt = hub.clone();

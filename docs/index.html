@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="referrer" content="no-referrer">
+<title>Phone Deck</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<style>
+  @font-face { font-family: "Inter"; src: url(inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; color: #f1f3f9;
+               font-family: Inter, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  body { background: radial-gradient(circle at 12% 18%, #3b5bdb 0, transparent 55%),
+                     radial-gradient(circle at 88% 85%, #9c36b5 0, transparent 55%), #0b1020; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:focus { outline: none; }
+
+  /* el panel del PC, a pantalla completa */
+  #panel { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #0b1020; }
+
+  /* pantallas propias de la app */
+  .pantalla { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6vw;
+              padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); }
+  .lado { flex: 1 1 0; max-width: 380px; }
+  .logo { width: 54px; height: 54px; border-radius: 15px; display: block; margin-bottom: 14px;
+          box-shadow: 0 8px 24px -8px rgba(0,0,0,.6); }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 8px; }
+  p { margin: 0 0 10px; font-size: 15px; line-height: 1.45; opacity: .82; }
+  p b { opacity: 1; color: #fff; }
+  .error { color: #ffb4b4; opacity: 1; }
+  .numero { margin-top: 14px; height: 58px; border-radius: 18px; background: rgba(255,255,255,.1);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center;
+            font-size: 30px; font-weight: 650; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .numero:empty::before { content: "_ _ _ _ _"; opacity: .35; letter-spacing: .05em; }
+  .numero .cod { opacity: .55; margin-left: .45em; }
+
+  .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(330px, 42vw); }
+  .teclado button { height: min(64px, 15vh); border-radius: 20px; font-size: 26px; font-weight: 600;
+                    background: rgba(255,255,255,.12); box-shadow: inset 0 1px 1px rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.12);
+                    transition: transform .08s, background .08s; }
+  .teclado button:active { transform: scale(.94); background: rgba(255,255,255,.24); }
+  .teclado .ok { background: #fff; color: #0b1020; }
+  .teclado .ok:active { background: #dfe4ff; }
+  .teclado svg { width: 28px; height: 28px; vertical-align: middle; }
+
+  .boton { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 999px; margin: 6px 8px 0 0;
+           font-weight: 650; font-size: 15px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); text-decoration: none; color: #fff; }
+  .boton.blanco { background: #fff; color: #0b1020; }
+
+  .girar { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255,255,255,.18); border-top-color: #fff;
+           animation: girar .9s linear infinite; margin: 0 auto 16px; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  #buscando { flex-direction: column; text-align: center; gap: 0; }
+
+  /* aviso encima del panel cuando el PC no contesta */
+  #aviso { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+           display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+           background: rgba(20,24,40,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+           box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 10px 30px -10px rgba(0,0,0,.7); z-index: 5; white-space: nowrap; }
+  #aviso .boton { height: 36px; margin: 0; padding: 0 16px; font-size: 14px; }
+
+  #instalar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; z-index: 6;
+              box-shadow: 0 10px 30px -10px rgba(0,0,0,.7); }
+
+  @media (max-height: 340px) { h1 { font-size: 22px; } .logo { display: none; } p { font-size: 14px; } }
+</style>
+</head>
+<body>
+
+<iframe id="panel" hidden title="Phone Deck"
+  allow="local-network-access; local-network; screen-wake-lock; geolocation; fullscreen; autoplay; clipboard-write"></iframe>
+
+<div class="pantalla" id="buscando">
+  <div class="girar"></div>
+  <p id="buscando-t">Buscando tu PC…</p>
+</div>
+
+<div class="pantalla" id="escribir" hidden>
+  <div class="lado">
+    <img class="logo" src="iconos/icono-192.png" alt="">
+    <h1 id="e-titulo">Conecta con tu PC</h1>
+    <p id="e-texto">Escribe el <b>número del PC</b>. Lo ves al pasar el ratón por el icono azul de Phone Deck, junto al reloj de Windows.</p>
+    <p id="e-error" class="error" hidden></p>
+    <div id="e-extra" hidden>
+      <a class="boton" id="e-cert" target="_blank" rel="noopener">Instalar el certificado</a>
+    </div>
+    <div class="numero" id="numero"></div>
+  </div>
+  <div class="teclado" id="teclado">
+    <button>1</button><button>2</button><button>3</button>
+    <button>4</button><button>5</button><button>6</button>
+    <button>7</button><button>8</button><button>9</button>
+    <button data-k="borrar" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="m16 9-6 6M10 9l6 6"/></svg></button>
+    <button>0</button>
+    <button data-k="ok" class="ok" aria-label="Conectar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+  </div>
+</div>
+
+<button class="boton blanco" id="instalar" hidden>Instalar Phone Deck como app</button>
+<div id="aviso" hidden><span>Sin conexión con el PC</span><button class="boton blanco" id="aviso-b">¿Otra red? Escribe el número</button></div>
+
+<script>
+"use strict";
+// Phone Deck · la app del móvil.
+// Es solo la «carcasa»: busca tu PC en la red en la que estés y abre dentro el panel que sirve el propio PC.
+// Guarda en el móvil la clave de emparejado y las últimas direcciones del PC; nada sale de tu red.
+const PUERTO = 8767, PUERTO_CERT = 8768;
+const $ = (id) => document.getElementById(id);
+const leer = () => { try { return JSON.parse(localStorage.getItem("pd-app")) || {}; } catch { return {}; } };
+const guardar = (d) => localStorage.setItem("pd-app", JSON.stringify(d));
+let datos = leer();       // { pc, nombre, clave, ips: [] }
+let actual = null;        // IP del PC con el que está abierto el panel
+let escrito = "";
+
+// ---- el «número del PC»: su dirección en cifras (misma cuenta que wifi.rs) ----
+// 5 cifras: 192.168.x.x · 7 cifras: 172.16-31.x.x · 8 cifras: 10.x.x.x. Con 6 cifras más detrás: el código de emparejar.
+function leerNumero(s) {
+  const largo = { 5: 5, 7: 7, 8: 8, 11: 5, 13: 7, 14: 8 }[s.length];
+  if (!largo) return null;
+  const n = +s.slice(0, largo), codigo = s.slice(largo) || null;
+  let ip;
+  if (largo === 5) { if (n > 65535) return null; ip = `192.168.${n >> 8}.${n & 255}`; }
+  if (largo === 7) { if (n > 0xFFFFF) return null; ip = `172.${16 + (n >> 16)}.${(n >> 8) & 255}.${n & 255}`; }
+  if (largo === 8) { if (n > 0xFFFFFF) return null; ip = `10.${n >> 16}.${(n >> 8) & 255}.${n & 255}`; }
+  return { ip, codigo };
+}
+
+// ---- ¿está el PC en esta dirección? ----
+async function hola(ip, ms = 2500) {
+  try {
+    const r = await fetch(`https://${ip}:${PUERTO}/api/hola`, { cache: "no-store", signal: AbortSignal.timeout(ms) });
+    const d = await r.json();
+    return d.phoneDeck === 1 ? d : null;
+  } catch { return null; }
+}
+// Prueba a la vez todas las direcciones conocidas de tu PC; gana la primera que conteste.
+function buscar(ips) {
+  return new Promise((listo) => {
+    let quedan = ips.length;
+    if (!quedan) return listo(null);
+    for (const ip of ips) hola(ip).then((d) => {
+      if (d && (!datos.pc || d.pc === datos.pc)) listo({ ip, d });
+      else if (--quedan === 0) listo(null);
+    });
+  });
+}
+function recordar(ip, d) {
+  const ips = [ip, ...(d.ips || []), ...(datos.ips || [])];
+  datos.ips = [...new Set(ips)].slice(0, 8);
+  datos.pc = d.pc; datos.nombre = d.nombre;
+  guardar(datos);
+}
+
+// ---- pantallas ----
+function ver(id) { for (const p of ["buscando", "escribir"]) $(p).hidden = p !== id; }
+function pedirNumero(error, titulo) {
+  $("panel").hidden = true; $("panel").src = "about:blank"; actual = null; $("aviso").hidden = true;
+  $("e-titulo").textContent = titulo || (datos.clave ? "¿Has cambiado de red?" : "Conecta con tu PC");
+  $("e-texto").innerHTML = datos.clave
+    ? "Escribe el <b>número del PC</b> de esta red. Lo ves al pasar el ratón por el icono azul de Phone Deck, junto al reloj de Windows."
+    : "En el PC, abre Phone Deck y pulsa <b>Emparejar un móvil</b>. Escanea el QR o escribe aquí los números que salen.";
+  $("e-error").hidden = !error; $("e-error").textContent = error || "";
+  $("e-extra").hidden = true;
+  escrito = ""; pintarNumero();
+  ver("escribir");
+}
+function pintarNumero() {
+  const p = leerNumero(escrito), largo = p ? { 5: 5, 7: 7, 8: 8 }[escrito.length - (p.codigo ? 6 : 0)] : 0;
+  $("numero").innerHTML = p && p.codigo ? `${escrito.slice(0, largo)}<span class="cod">${escrito.slice(largo)}</span>` : escrito;
+}
+
+function abrirPanel(ip, codigo) {
+  actual = ip; $("aviso").hidden = true;
+  const que = codigo ? "c=" + codigo : "t=" + encodeURIComponent(datos.clave);
+  $("panel").src = `https://${ip}:${PUERTO}/?l=1#${que}`;
+  $("panel").hidden = false;
+  ver(null);
+}
+
+// ---- lo que cuenta el panel desde dentro ----
+let buscandoOtra = null;
+addEventListener("message", (ev) => {
+  if (!actual || ev.origin !== `https://${actual}:${PUERTO}` || !ev.data || ev.data.pd !== 1) return;
+  const m = ev.data;
+  if (m.t === "clave") { datos.clave = m.clave; guardar(datos); }
+  if (m.t === "conectado") { $("aviso").hidden = true; clearInterval(buscandoOtra); buscandoOtra = null; mandarBateria(); }
+  if (m.t === "sin-permiso") { datos.clave = null; guardar(datos); pedirNumero("El PC ya no reconoce este móvil. Empareja otra vez.", "Hay que emparejar"); }
+  if (m.t === "error") pedirNumero(m.error === "Código incorrecto o caducado" ? "El código no vale o ha caducado. Pide otro en el PC." : m.error);
+  if (m.t === "sin-conexion") {
+    $("aviso").hidden = false;
+    // ¿se ha ido el PC a otra dirección? (p. ej. otra red o el router le dio otra IP)
+    clearInterval(buscandoOtra);
+    buscandoOtra = setInterval(async () => {
+      const otra = await buscar((datos.ips || []).filter((ip) => ip !== actual));
+      if (otra) { clearInterval(buscandoOtra); buscandoOtra = null; recordar(otra.ip, otra.d); abrirPanel(otra.ip); }
+    }, 4000);
+  }
+});
+$("aviso-b").onclick = () => { clearInterval(buscandoOtra); pedirNumero(); };
+
+// ---- teclado ----
+$("teclado").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (navigator.vibrate) navigator.vibrate(8);
+  if (b.dataset.k === "borrar") escrito = escrito.slice(0, -1);
+  else if (b.dataset.k === "ok") return entrar(escrito);
+  else if (escrito.length < 14) escrito += b.textContent;
+  pintarNumero();
+});
+
+async function entrar(texto) {
+  const p = leerNumero(texto);
+  if (!p) { pedirNumero(texto.length ? "Faltan o sobran cifras: el número del PC tiene 5 (o 7 u 8)." : "Escribe primero el número del PC."); escrito = texto; return pintarNumero(); }
+  $("buscando-t").textContent = "Conectando…"; ver("buscando");
+  const d = await hola(p.ip, 4000);
+  if (!d) {
+    pedirNumero("No encuentro el PC con ese número. Mira que el PC y el móvil estén en la misma red (o que el portátil use los datos de este móvil).");
+    if (!datos.clave) {
+      $("e-error").textContent += " Si es la primera vez en este móvil, instala antes el certificado del PC.";
+      $("e-cert").href = `http://${p.ip}:${PUERTO_CERT}/`; $("e-extra").hidden = false;
+    }
+    escrito = texto; pintarNumero();
+    return;
+  }
+  if (p.codigo) {
+    if (datos.pc && d.pc !== datos.pc) datos.clave = null; // otro PC: la clave vieja no vale
+    recordar(p.ip, d); abrirPanel(p.ip, p.codigo);
+  } else if (datos.clave && d.pc === datos.pc) {
+    recordar(p.ip, d); abrirPanel(p.ip);
+  } else {
+    pedirNumero("Este móvil aún no está emparejado con ese PC. En el PC pulsa «Emparejar un móvil» y escanea el QR.", "Hay que emparejar");
+  }
+}
+
+// ---- batería del móvil, para el panel ----
+let bateria = null;
+function mandarBateria() {
+  if (!bateria || !actual) return;
+  $("panel").contentWindow?.postMessage({ pd: 1, t: "bateria", nivel: bateria.level, cargando: bateria.charging }, `https://${actual}:${PUERTO}`);
+}
+if (navigator.getBattery) navigator.getBattery().then((b) => {
+  bateria = b; b.addEventListener("levelchange", mandarBateria); b.addEventListener("chargingchange", mandarBateria); mandarBateria();
+}).catch(() => {});
+
+// ---- pantalla siempre encendida ----
+let bloqueo = null;
+async function encendida() { try { if (!bloqueo && navigator.wakeLock) { bloqueo = await navigator.wakeLock.request("screen"); bloqueo.onrelease = () => (bloqueo = null); } } catch {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") encendida(); });
+encendida();
+
+// ---- al abrir ----
+(async () => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname);
+  if (h.get("n")) return entrar(h.get("n").replace(/\D/g, ""));   // vienes del QR del PC
+  if (!datos.clave || !(datos.ips || []).length) return pedirNumero();
+  $("buscando-t").textContent = datos.nombre ? `Buscando ${datos.nombre}…` : "Buscando tu PC…";
+  const r = await buscar(datos.ips);
+  if (r) { recordar(r.ip, r.d); abrirPanel(r.ip); } else pedirNumero();
+})();
+
+// ---- instalarla como app (una sola vez) ----
+let ofrecer = null;
+addEventListener("beforeinstallprompt", (ev) => { ev.preventDefault(); ofrecer = ev; $("instalar").hidden = false; });
+$("instalar").onclick = async () => { if (!ofrecer) return; ofrecer.prompt(); await ofrecer.userChoice; ofrecer = null; $("instalar").hidden = true; };
+addEventListener("appinstalled", () => ($("instalar").hidden = true));
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

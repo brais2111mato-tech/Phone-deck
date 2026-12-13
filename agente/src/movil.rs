@@ -27,8 +27,26 @@ pub const PUERTO_MOVIL: u16 = 8765;
 
 const COOKIE: &str = "pd_clave";
 const DURA_ENLACE: Duration = Duration::from_secs(120);
-const DURA_CODIGO: Duration = Duration::from_secs(300);
+const DURA_CODIGO: Duration = Duration::from_secs(600);
 const MAX_FALLOS: u32 = 5;
+
+/// La app fija del móvil (GitHub Pages). Es la única web que puede meter el panel dentro de sí y preguntar «¿estás ahí?».
+/// Así la app se instala una sola vez y sirve en cualquier Wi-Fi: lo único que cambia es la dirección del PC.
+pub fn lanzadera() -> &'static str {
+    static L: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    L.get_or_init(|| {
+        // solo para pruebas (en la versión normal no se puede cambiar)
+        if cfg!(debug_assertions) {
+            if let Ok(v) = std::env::var("PHONE_DECK_LANZADERA") {
+                return v;
+            }
+        }
+        "https://brais2111mato-tech.github.io".into()
+    })
+}
+pub fn url_lanzadera() -> String {
+    format!("{}/Phone-deck/", lanzadera())
+}
 
 const PANEL: &str = include_str!("../web/panel.html");
 const VINCULAR: &str = include_str!("../web/vincular.html");
@@ -67,7 +85,7 @@ impl Emparejar {
         Some(e.remove(pos).1)
     }
 
-    /// Un código de 6 cifras nuevo (el anterior deja de valer). Devuelve (código, segundos de validez).
+    /// Un código de 6 cifras nuevo (vale 10 minutos) (el anterior deja de valer). Devuelve (código, segundos de validez).
     pub fn nuevo_codigo(&self) -> (String, u64) {
         let mut b = [0u8; 4];
         getrandom::fill(&mut b).expect("aleatorio");
@@ -100,6 +118,7 @@ pub struct Estado {
     pub hub: Arc<Hub>,
     pub almacen: Arc<Almacen>,
     pub emparejar: Arc<Emparejar>,
+    pub wifi: Option<Arc<crate::wifi::Wifi>>,
 }
 
 /// Las rutas del panel: las mismas por cable (puerta en 127.0.0.1:8766) y por Wi-Fi (HTTPS en el puerto 8767).
@@ -109,6 +128,7 @@ pub fn rutas(estado: Estado) -> Router {
         .route("/vincular", get(vincular_enlace))
         .route("/api/vincular", post(vincular_codigo))
         .route("/api/sesion", get(sesion))
+        .route("/api/hola", get(hola).options(hola_permiso))
         .route("/ws", get(ws))
         .route("/sin-conexion.html", get(|| async { Html(SIN_CONEXION) }))
         .route("/manifest.webmanifest", get(|| async { ([(header::CONTENT_TYPE, "application/manifest+json")], MANIFIESTO) }))
@@ -154,8 +174,10 @@ async fn solo_movil(req: Request, next: Next) -> Response {
         return (StatusCode::FORBIDDEN, "Acceso no permitido").into_response();
     }
     let mut r = next.run(req).await;
-    // el panel no se puede meter dentro de otra web
-    r.headers_mut().insert("x-frame-options", HeaderValue::from_static("DENY"));
+    // el panel no se puede meter dentro de otra web (salvo en la app fija del móvil)
+    if let Ok(v) = HeaderValue::from_str(&format!("frame-ancestors 'self' {}", lanzadera())) {
+        r.headers_mut().insert("content-security-policy", v);
+    }
     r.headers_mut().insert("referrer-policy", HeaderValue::from_static("no-referrer"));
     r
 }
@@ -167,19 +189,30 @@ fn origen_movil(h: &HeaderMap) -> bool {
         .is_some()
 }
 
-fn clave(h: &HeaderMap) -> Option<String> {
+/// La clave del móvil: en la cookie (panel abierto directamente) o en la dirección (`?t=`, panel dentro de la app fija,
+/// donde Chrome no manda cookies).
+#[derive(Deserialize, Default)]
+struct ConClave {
+    t: Option<String>,
+    l: Option<String>,
+}
+
+fn clave(h: &HeaderMap, q: &ConClave) -> Option<String> {
+    if let Some(t) = q.t.as_ref().filter(|t| !t.is_empty()) {
+        return Some(t.clone());
+    }
     h.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|par| {
         let (k, v) = par.trim().split_once('=')?;
         (k == COOKIE).then(|| v.to_string())
     })
 }
 
-fn movil_actual(e: &Estado, h: &HeaderMap) -> Option<String> {
-    clave(h).and_then(|c| e.almacen.movil_de_clave(&c))
+fn movil_actual(e: &Estado, h: &HeaderMap, q: &ConClave) -> Option<String> {
+    clave(h, q).and_then(|c| e.almacen.movil_de_clave(&c))
 }
 
-/// Guarda el móvil nuevo y devuelve la cookie con su clave.
-fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: bool) -> HeaderValue {
+/// Guarda el móvil nuevo y devuelve la cookie con su clave (y la clave sola, para la app fija).
+fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: bool) -> (HeaderValue, String) {
     // por Wi-Fi la conexión es HTTPS: la cookie solo viaja cifrada
     let segura = h.get(header::HOST).and_then(|v| v.to_str().ok()).is_some_and(crate::wifi::es_host_wifi);
     let clave = config::aleatorio(32);
@@ -193,11 +226,12 @@ fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: b
     });
     // 10 años; HttpOnly: ni siquiera el propio panel puede leerla con JavaScript
     let extra = if segura { "; Secure" } else { "" };
-    HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict{extra}")).unwrap()
+    (HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict{extra}")).unwrap(), clave)
 }
 
-async fn inicio(State(e): State<Estado>, h: HeaderMap) -> Response {
-    let pagina = if movil_actual(&e, &h).is_some() { PANEL } else { VINCULAR };
+async fn inicio(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>) -> Response {
+    // dentro de la app fija el panel siempre se sirve: la clave va aparte y se comprueba al conectar
+    let pagina = if q.l.is_some() || movil_actual(&e, &h, &q).is_some() { PANEL } else { VINCULAR };
     ([(header::CACHE_CONTROL, "no-store")], Html(pagina)).into_response()
 }
 
@@ -211,9 +245,9 @@ async fn vincular_enlace(State(e): State<Estado>, h: HeaderMap, Query(q): Query<
     let nombre = q.c.as_deref().and_then(|c| e.emparejar.usar_enlace(c));
     match nombre {
         // ya estaba emparejado: el código se gasta igual y se va al panel
-        Some(_) if movil_actual(&e, &h).is_some() => Redirect::to("/").into_response(),
+        Some(_) if movil_actual(&e, &h, &ConClave::default()).is_some() => Redirect::to("/").into_response(),
         Some(nombre) => {
-            let cookie = emparejar(&e, &h, &nombre, true);
+            let (cookie, _) = emparejar(&e, &h, &nombre, true);
             ([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response()
         }
         None => Redirect::to("/").into_response(),
@@ -223,6 +257,8 @@ async fn vincular_enlace(State(e): State<Estado>, h: HeaderMap, Query(q): Query<
 #[derive(Deserialize)]
 struct Codigo {
     codigo: String,
+    #[serde(default)]
+    lanzadera: bool,
 }
 
 async fn vincular_codigo(State(e): State<Estado>, h: HeaderMap, Json(c): Json<Codigo>) -> Response {
@@ -232,8 +268,51 @@ async fn vincular_codigo(State(e): State<Estado>, h: HeaderMap, Json(c): Json<Co
     if !e.emparejar.usar_codigo(c.codigo.trim()) {
         return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": "Código incorrecto o caducado" }))).into_response();
     }
-    let cookie = emparejar(&e, &h, &nombre_desde_navegador(&h), false);
+    let nombre = nombre_desde_navegador(&h);
+    let (cookie, clave) = emparejar(&e, &h, &nombre, c.lanzadera);
+    if c.lanzadera {
+        // la app fija guarda la clave ella misma (vale para todas las redes)
+        return Json(serde_json::json!({ "ok": true, "clave": clave })).into_response();
+    }
     ([(header::SET_COOKIE, cookie)], Json(serde_json::json!({ "ok": true }))).into_response()
+}
+
+/// «¿Estás ahí?» de la app fija: qué PC es (para no confundirlo con otro) y en qué direcciones está. No da ningún dato
+/// del PC ni sirve para entrar: para eso hace falta la clave de un móvil emparejado.
+async fn hola(State(e): State<Estado>, h: HeaderMap) -> Response {
+    let Some(w) = e.wifi.as_ref() else { return StatusCode::NOT_FOUND.into_response() };
+    let mut r = Json(serde_json::json!({
+        "phoneDeck": 1,
+        "pc": w.cifrado.ca.huella_corta(),
+        "nombre": nombre_pc(),
+        "ips": w.ips().iter().map(|i| i.to_string()).collect::<Vec<_>>(),
+    }))
+    .into_response();
+    permisos_lanzadera(&h, r.headers_mut());
+    r
+}
+
+/// Chrome pregunta antes si una web de internet puede hablar con un aparato de casa: solo se le dice que sí a la app fija.
+async fn hola_permiso(h: HeaderMap) -> Response {
+    let mut r = StatusCode::NO_CONTENT.into_response();
+    permisos_lanzadera(&h, r.headers_mut());
+    r
+}
+
+fn permisos_lanzadera(h: &HeaderMap, r: &mut HeaderMap) {
+    if h.get(header::ORIGIN).and_then(|o| o.to_str().ok()) == Some(lanzadera()) {
+        if let Ok(v) = HeaderValue::from_str(lanzadera()) {
+            r.insert("access-control-allow-origin", v);
+        }
+        r.insert("access-control-allow-methods", HeaderValue::from_static("GET"));
+        r.insert("access-control-allow-private-network", HeaderValue::from_static("true"));
+        r.insert("vary", HeaderValue::from_static("origin"));
+    }
+}
+
+/// El nombre del PC en Windows (COMPUTERNAME), para que la app diga «Conectado a …».
+pub fn nombre_pc() -> String {
+    std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "tu PC".into())
 }
 
 /// Un nombre legible para la lista de móviles del PC, sacado del navegador ("Android 16", …).
@@ -247,19 +326,19 @@ fn nombre_desde_navegador(h: &HeaderMap) -> String {
 }
 
 /// 200 si este navegador está emparejado; 401 si no. La página sin conexión lo usa para saber si el PC ya responde.
-async fn sesion(State(e): State<Estado>, h: HeaderMap) -> StatusCode {
-    if movil_actual(&e, &h).is_some() {
+async fn sesion(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>) -> StatusCode {
+    if movil_actual(&e, &h, &q).is_some() {
         StatusCode::OK
     } else {
         StatusCode::UNAUTHORIZED
     }
 }
 
-async fn ws(State(e): State<Estado>, h: HeaderMap, up: WebSocketUpgrade) -> Response {
+async fn ws(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>, up: WebSocketUpgrade) -> Response {
     if !origen_movil(&h) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Some(id) = movil_actual(&e, &h) else { return StatusCode::UNAUTHORIZED.into_response() };
+    let Some(id) = movil_actual(&e, &h, &q) else { return StatusCode::UNAUTHORIZED.into_response() };
     up.max_message_size(64 * 1024).on_upgrade(move |s| cliente(s, e, id))
 }
 
