@@ -180,7 +180,7 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
 pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
     let c = almacen.leer();
     let lista: Vec<_> = c.botones.iter().map(|b| {
-            let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() });
+            let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz(), "sitio": b.sitio });
             // «Cambiar salida»: el botón enseña el nombre y el dibujo de la salida que suena ahora
             if let crate::acciones::Accion::Salida { salidas } = &b.accion {
                 t["salidas"] = json!(salidas);
@@ -209,7 +209,7 @@ async fn apps() -> impl IntoResponse {
     Json(json!({ "apps": v.into_iter().map(|(nombre, id)| json!({ "nombre": nombre, "id": id })).collect::<Vec<_>>() }))
 }
 
-async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) -> Response {
+async fn guardar_botones(State(e): State<Estado>, Json(mut b): Json<CambioBotones>) -> Response {
     if !(2..=3).contains(&b.filas) || b.lista.len() > 60 {
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Demasiados botones (máximo 60)" }))).into_response();
     }
@@ -223,6 +223,11 @@ async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) 
         }
     }
     e.almacen.cambiar(|c| {
+        // dónde está cada botón lo decides en el móvil (manteniéndolo pulsado): la página del PC no lo toca, así no
+        // deshace lo que hayas colocado si la tenías abierta de antes
+        for x in &mut b.lista {
+            x.sitio = c.botones.iter().find(|v| v.id == x.id).and_then(|v| v.sitio);
+        }
         c.botones = b.lista;
         c.botones_filas = b.filas;
     });

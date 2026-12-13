@@ -225,8 +225,10 @@
     <div class="botones-vista">
       <div class="tarjeta">
         <div class="titulo-fila"><h2>Tus botones</h2><button class="principal" id="b-anadir">+ Añadir botón</button></div>
-        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. Los <b>4 primeros</b> salen también en la pantalla de Inicio del móvil.</p>
+        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. Los <b>4 primeros</b> salen también en la pantalla de Inicio del móvil.
+          Para ponerlos donde quieras en el móvil (y dejar huecos), <b>mantén pulsado un botón en el móvil</b> y arrástralo.</p>
         <div class="botonera" id="botonera"></div>
+        <div class="fila" id="filas-botones"><span class="ayuda" style="margin:0">Tamaño en el móvil:</span><button data-f="2">Grandes (2 filas)</button><button data-f="3">Normales (3 filas)</button></div>
         <div class="fila"><span class="aviso" id="b-guardado"></span></div>
       </div>
       <div class="tarjeta editor">
@@ -517,6 +519,10 @@ function htmlTecla(el, t) {
 }
 let arrastrado = -1;
 function pintarBotonera() {
+  for (const b of $("filas-botones").querySelectorAll("button")) {
+    b.classList.toggle("principal", +b.dataset.f === botones.filas);
+    b.onclick = () => { botones.filas = +b.dataset.f; pintarBotonera(); guardar(); };
+  }
   const caja = $("botonera");
   caja.innerHTML = "";
   botones.lista.forEach((t, i) => {

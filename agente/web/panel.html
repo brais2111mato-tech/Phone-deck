@@ -213,21 +213,21 @@
   .musica.vacia .arriba, .musica.vacia .barra-cancion, .musica.vacia .mandos { visibility: hidden; }
 
   /* ---------- botones ----------
-     Como la pantalla de inicio del iPhone: dentro de UNA tarjeta de cristal (igual que el reproductor), cada botón es su
-     icono de color con el nombre debajo. Sin cajas alrededor: menos ruido, más grande lo que importa. */
-  .botonera { padding: clamp(8px, 1.6vw, 14px); }
-  .teclas { height: 100%; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--filas), 1fr); }
-  .tecla { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--icono) * .13);
-           min-width: 0; min-height: 0; color: var(--texto); touch-action: pan-x; }
-  .tecla .ti { position: relative; width: var(--icono); height: var(--icono); border-radius: 23%; display: grid; place-items: center; color: #fff; flex: none;
+     Cada botón es su propia tarjeta de cristal con el icono de color y el nombre. Van en una rejilla con huecos: los
+     colocas donde quieras manteniendo pulsado uno (como en la pantalla de inicio del iPhone). */
+  .teclas { height: 100%; display: grid; gap: var(--hueco); grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--filas), 1fr); }
+  .tecla { padding: 4px; align-items: center; justify-content: center; gap: calc(var(--icono) * .16); cursor: pointer; color: var(--texto); font: inherit; touch-action: pan-x;
+           transition: transform .28s cubic-bezier(.3,1.6,.5,1); }
+  .tecla .ti { position: relative; width: var(--icono); height: var(--icono); border-radius: 26%; display: grid; place-items: center; color: #fff; flex: none;
                background: linear-gradient(160deg, color-mix(in srgb, var(--color) 72%, white) 0%, var(--color) 55%, color-mix(in srgb, var(--color) 82%, black) 100%);
-               box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.18), 0 calc(var(--icono) * .12) calc(var(--icono) * .26) calc(var(--icono) * -.12) rgba(0,0,0,.45);
-               transition: transform .28s cubic-bezier(.3,1.6,.5,1), filter .2s, background .3s; }
+               box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.18), 0 calc(var(--icono) * .1) calc(var(--icono) * .24) calc(var(--icono) * -.1) rgba(0,0,0,.4);
+               transition: filter .2s, background .3s; }
   .tecla.claro .ti { color: #1b1c22; }
-  .tecla .ti svg { width: 50%; height: 50%; }
-  .tecla .tn { font-size: clamp(10.5px, calc(var(--icono) * .19), 13px); font-weight: 600; letter-spacing: -.005em; max-width: 100%; padding: 0 2px;
+  .tecla .ti svg { width: 52%; height: 52%; }
+  .tecla .tn { font-size: clamp(10.5px, calc(var(--icono) * .22), 13.5px); font-weight: 600; letter-spacing: -.005em; max-width: 100%; padding: 0 4px;
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
-  .tecla.pulsada .ti { transform: scale(.84); filter: brightness(.82); transition-duration: .09s; }
+  .tecla.pulsada { transform: scale(.92); transition-duration: .09s; }
+  .tecla.pulsada .ti { filter: brightness(.85); }
   /* al contestar el PC: un anillo que se abre y se apaga (o tiembla en rojo si algo ha fallado) */
   .tecla .destello { position: absolute; inset: -4px; border-radius: 27%; pointer-events: none; opacity: 0; box-shadow: 0 0 0 2px var(--color), 0 0 14px var(--color); }
   .tecla.ok .destello { animation: destello .6s ease-out; }
@@ -246,6 +246,22 @@
   .tecla.luz-activa .destello { opacity: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.95); animation: none; }
   .tecla.sin-luz .ti { filter: saturate(.45) brightness(.9); opacity: .62; }
   .tecla.sin-luz .tn { opacity: .6; }
+
+  /* colocar botones: mantener pulsado uno → se menean, se arrastran a cualquier hueco (si hay otro, se cambian) y «Listo» */
+  .hueco-tecla { border-radius: var(--radio); border: 1.5px dashed rgba(255,255,255,.3); opacity: 0; transition: opacity .25s, background .15s; pointer-events: none; }
+  body.editando .hueco-tecla { opacity: 1; }
+  .hueco-tecla.destino { background: rgba(255,255,255,.14); border-style: solid; }
+  body.editando .pagina-teclas .tecla { animation: menear .3s ease-in-out infinite alternate; touch-action: none; }
+  body.editando .pagina-teclas .tecla:nth-child(3n+1) { animation-delay: -.1s; animation-duration: .34s; }
+  body.editando .pagina-teclas .tecla:nth-child(3n+2) { animation-delay: -.2s; animation-duration: .28s; }
+  @keyframes menear { from { rotate: -1.3deg; } to { rotate: 1.3deg; } }
+  .tecla.destino { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+  body.editando .pagina-teclas .tecla.arrastrando { animation: none; z-index: 6; transition: none; opacity: .92; box-shadow: 0 24px 44px -10px rgba(0,0,0,.55); }
+  .barra-editar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); z-index: 14; transform: translate(-50%, -160%); display: flex; align-items: center; gap: 12px;
+    padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(20,20,40,.6); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 30px -8px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.14); font-size: 12px; font-weight: 600; transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+  body.editando .barra-editar { transform: translate(-50%, 0); }
+  .barra-editar button { padding: 5px 14px; border-radius: 999px; background: #fff; color: #15162a; font-weight: 700; font-size: 13px; }
 
   /* ---------- pestaña Botones: los botones y, al lado, el mezclador de volumen ---------- */
   .control { height: 100%; display: flex; gap: var(--hueco); }
@@ -358,7 +374,7 @@
   .nota-cl:empty { display: none; }
 
   /* los primeros botones, en Inicio */
-  .teclas-inicio { padding: clamp(8px, 1.4vw, 12px); }
+  .teclas-inicio { min-width: 0; min-height: 0; }
   .inicio > .teclas-inicio[hidden] { display: none; }
 
   /* RAM: anillo */
@@ -445,7 +461,7 @@
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
 
-    <section class="tarjeta teclas-inicio" id="teclas-inicio" hidden><div class="teclas" id="ti-rejilla"></div></section>
+    <section class="teclas-inicio" id="teclas-inicio" hidden><div class="teclas" id="ti-rejilla"></div></section>
 
     <section class="tarjeta mini" id="mini-cpu" hidden>
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">CPU</span><span class="pastilla" id="mc-t"></span></div>
@@ -503,6 +519,7 @@
 </div>
 <div class="puntos" id="puntos"></div>
 <div class="mensaje" id="mensaje"></div>
+<div class="barra-editar" id="barra-editar"><span>Arrastra los botones a donde quieras</span><button id="b-listo">Listo</button></div>
 
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
 <div class="girar">Gira el móvil para ver el panel en horizontal</div>
@@ -1089,24 +1106,46 @@ function pintarVolumen(v) {
 // lista salen también en Inicio. El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
 let disposicion = "";
 // la mejor rejilla para n botones en un hueco de W×H: [columnas, filas, lado]
-// la mejor rejilla de iconos para n botones en W×H: [columnas, filas, tamaño del icono]. Cada hueco lleva el icono y el
-// nombre debajo; el icono nunca pasa de 84 px (más grande deja de parecer un botón).
-function rejillaIconos(n, W, H, maxFilas) {
-  let mejor = [1, 1, 0];
-  for (let filas = 1; filas <= maxFilas; filas++) {
-    const cols = Math.ceil(n / filas), cw = W / cols, ch = H / filas;
-    const icono = Math.floor(Math.min(cw * 0.6, (ch - 20) * 0.74, 84));
-    if (icono > mejor[2] + 1) mejor = [cols, filas, icono];
-  }
-  return mejor;
-}
 function interior(el) {
   const cs = getComputedStyle(el);
   return [el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)];
 }
+// columnas para que cada hueco salga más o menos cuadrado
+function columnasPara(W, H, filas, hueco) {
+  const alto = (H - hueco * (filas - 1)) / filas;
+  return Math.max(2, Math.min(12, Math.floor((W + hueco) / (alto + hueco) + 0.3)));
+}
+// reparte los botones en páginas de huecos: primero los que tienen sitio guardado (si cabe y está libre) y luego el
+// resto, por orden, en los primeros huecos libres
+function repartir(lista, dims) {
+  const libre = new Set(), sitio = new Map(), clave = (p, c, f) => p + "," + c + "," + f;
+  const ocupado = new Set();
+  for (const t of lista) {
+    const s = t.sitio;
+    if (!s) continue;
+    const [cols, filas] = dims(s[0]);
+    const k = clave(...s);
+    if (s[1] < cols && s[2] < filas && !ocupado.has(k)) { ocupado.add(k); sitio.set(t.id, s); }
+  }
+  let p = 0, c = 0, f = 0;
+  for (const t of lista) {
+    if (sitio.has(t.id)) continue;
+    for (;;) {
+      const [cols, filas] = dims(p);
+      if (c >= cols) { c = 0; f++; }
+      if (f >= filas) { f = 0; p++; continue; }
+      if (!ocupado.has(clave(p, c, f))) break;
+      c++;
+    }
+    ocupado.add(clave(p, c, f)); sitio.set(t.id, [p, c, f]);
+  }
+  let paginas = 1;
+  for (const s of sitio.values()) paginas = Math.max(paginas, s[0] + 1);
+  return [sitio, paginas];
+}
 function crearTecla(t) {
   const el = document.createElement("button");
-  el.className = "tecla" + (claroColor(t.color) ? " claro" : "");
+  el.className = "tarjeta tecla" + (claroColor(t.color) ? " claro" : "");
   el.style.setProperty("--color", t.color);
   el.dataset.id = t.id;
   if (t.luz) { el.dataset.luz = t.luz; el.dataset.icono = t.icono; el.dataset.nombre = t.nombre; }
@@ -1129,58 +1168,69 @@ function construirTeclas() {
   const clave = JSON.stringify([b, W, H, hayInicio, wi, hi, conMezclador, canalesVisibles]);
   if (clave === disposicion) return;
   disposicion = clave;
-  const lista = b.lista;
+  const lista = b.lista, filas = b.filas === 2 ? 2 : 3;
 
-  // pestaña Botones: todos los botones y, al lado, el mezclador de volumen (si está puesto en el PC)
-  for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
-  const pag = document.createElement("div");
-  pag.className = "pagina pagina-teclas";
-  const control = document.createElement("div");
-  control.className = "control";
-  pag.appendChild(control);
-  let Wt = W;
+  // el mezclador va a la derecha de la primera página de botones
+  let anchoMz = 0, icono = 0, ancho = 0;
   if (conMezclador) {
-    // columnas estrechas: icono de la app (~38 px) y un deslizador fino debajo
-    const icono = Math.round(Math.max(30, Math.min(42, H * 0.105))), ancho = icono + 16;
+    icono = Math.round(Math.max(30, Math.min(42, H * 0.105))); ancho = icono + 16;
     const pad = Math.min(14, Math.max(10, innerWidth * 0.016));
-    const anchoMz = Math.max(200, Math.min(W * 0.46, canalesVisibles * ancho + (canalesVisibles - 1) * 4 + 2 * pad));
-    const mz = document.createElement("section");
-    mz.className = "tarjeta mezclador"; mz.id = "mezclador"; mz.dataset.visibles = canalesVisibles;
-    mz.style.cssText = `width:${anchoMz}px;--ancho-canal:${ancho}px;--icono-canal:${icono}px`;
-    mz.innerHTML = `<div class="mz-cabeza"><span class="icono">${svg("vol2")}</span><span class="etiqueta">Sonido</span><button class="mz-salida" id="mz-salida"></button></div>
-      <div class="canales" id="canales"></div><div class="mz-menu" id="mz-menu" hidden></div>`;
-    control.appendChild(mz);
-    Wt = W - anchoMz - hueco;
+    anchoMz = Math.max(200, Math.min(W * 0.46, canalesVisibles * ancho + (canalesVisibles - 1) * 4 + 2 * pad));
   }
-  // los botones: todos en una tarjeta de cristal
-  const tarjeta = document.createElement("section");
-  tarjeta.className = "tarjeta botonera";
-  tarjeta.style.cssText = "flex:1;min-width:0";
-  control.prepend(tarjeta);
-  if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
-  if (!lista.length) tarjeta.innerHTML = '<div class="sin-teclas">Añade botones desde la página del PC.</div>';
-  else {
-    const [wb, hb] = interior(tarjeta);
-    const [cols, filas, icono] = rejillaIconos(Math.max(lista.length, 4), wb, hb, 4);
+  const colsDe = (p) => columnasPara(p === 0 && conMezclador ? W - anchoMz - hueco : W, H, filas, hueco);
+  const [sitios, nPags] = repartir(lista, (p) => [colsDe(p), filas]);
+
+  for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
+  for (let p = 0; p < nPags; p++) {
+    const pag = document.createElement("div");
+    pag.className = "pagina pagina-teclas";
+    const control = document.createElement("div");
+    control.className = "control";
+    pag.appendChild(control);
+    const cols = colsDe(p), lado = Math.min(((p === 0 && conMezclador ? W - anchoMz - hueco : W) - hueco * (cols - 1)) / cols, (H - hueco * (filas - 1)) / filas);
     const rej = document.createElement("div");
-    rej.className = "teclas";
-    rej.style.cssText = `--cols:${cols};--filas:${filas};--icono:${icono}px`;
-    for (const t of lista) rej.appendChild(crearTecla(t));
-    tarjeta.appendChild(rej);
+    rej.className = "teclas"; rej.dataset.pagina = p;
+    rej.style.cssText = `flex:1;min-width:0;--cols:${cols};--filas:${filas};--icono:${Math.round(Math.min(lado * 0.5, 64))}px`;
+    const llenos = new Set();
+    for (const t of lista) {
+      const s = sitios.get(t.id);
+      if (s[0] !== p) continue;
+      const el = crearTecla(t);
+      ponerEn(el, s[1], s[2]);
+      rej.appendChild(el); llenos.add(s[1] + "," + s[2]);
+    }
+    // los huecos vacíos: solo se ven al colocar
+    for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++) {
+      if (llenos.has(c + "," + f)) continue;
+      const h = document.createElement("div");
+      h.className = "hueco-tecla"; ponerEn(h, c, f);
+      rej.appendChild(h);
+    }
+    if (!lista.length && p === 0) rej.innerHTML = '<div class="sin-teclas" style="grid-area:1/1/-1/-1">Añade botones desde la página del PC.</div>';
+    control.appendChild(rej);
+    if (p === 0 && conMezclador) {
+      const mz = document.createElement("section");
+      mz.className = "tarjeta mezclador"; mz.id = "mezclador"; mz.dataset.visibles = canalesVisibles;
+      mz.style.cssText = `width:${anchoMz}px;--ancho-canal:${ancho}px;--icono-canal:${icono}px`;
+      mz.innerHTML = `<div class="mz-cabeza"><span class="icono">${svg("vol2")}</span><span class="etiqueta">Sonido</span><button class="mz-salida" id="mz-salida"></button></div>
+        <div class="canales" id="canales"></div><div class="mz-menu" id="mz-menu" hidden></div>`;
+      control.appendChild(mz);
+    }
+    if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
   }
   if (conMezclador) { canalesHechos.clear(); pintarMezcla(); }
 
-  // Inicio: los 4 primeros, en su tarjeta
+  // Inicio: los 4 primeros, sueltos en su sitio
   const rejI = $("ti-rejilla");
   rejI.textContent = "";
   if (hayInicio && wi && hi && lista.length) {
-    const [w4, h4] = interior(ti);
-    const [cols, filas, icono] = rejillaIconos(4, w4, h4, 2);
-    rejI.style.cssText = `--cols:${cols};--filas:${filas};--icono:${icono}px`;
-    for (const t of lista.slice(0, cols * filas)) rejI.appendChild(crearTecla(t));
+    const vert = hi > wi * 1.15, cols = vert ? 1 : 2, fil = vert ? 4 : 2;
+    const lado = Math.min((wi - hueco * (cols - 1)) / cols, (hi - hueco * (fil - 1)) / fil);
+    rejI.style.cssText = `--cols:${cols};--filas:${fil};--icono:${Math.round(Math.min(lado * 0.5, 60))}px`;
+    for (const t of lista.slice(0, cols * fil)) rejI.appendChild(crearTecla(t));
   }
   puntos(); colocar(); pintarLuces();
-  if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(paginaActual);
+  if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(Math.min(paginaActual, paginas.children.length - 1));
 }
 // ¿Está encendido? true / false, o null si Discord u OBS no están conectados
 function encendida(luz) {
@@ -1367,17 +1417,85 @@ function claroColor(hex) {
 }
 // pulsar: se hunde al tocar, vibra, y al contestar el PC destella (o tiembla en rojo si algo ha fallado)
 const pendientes = new Map();
-paginas.addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".tecla"); if (t) { t.classList.add("pulsada"); vibrar(); } });
+let editando = false, mantener = null, arrastre = null;
+function entrarEdicion() {
+  if (editando) return;
+  editando = true; document.body.classList.add("editando"); vibrar(true);
+}
+function salirEdicion() { editando = false; document.body.classList.remove("editando"); vibrar(); }
+$("b-listo").onclick = salirEdicion;
+paginas.addEventListener("pointerdown", (ev) => {
+  const t = ev.target.closest(".tecla");
+  if (!t) return;
+  const libre = t.closest(".pagina-teclas");
+  if (editando) { if (libre) empezarArrastre(t, ev); return; }
+  t.classList.add("pulsada"); vibrar();
+  // mantener pulsado medio segundo un botón de la pestaña de botones: modo colocar
+  if (libre) mantener = { t, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { t.classList.remove("pulsada"); t.dataset.largo = "1"; mantener = null; entrarEdicion(); }, 550) };
+});
+paginas.addEventListener("pointermove", (ev) => {
+  if (mantener && Math.hypot(ev.clientX - mantener.x, ev.clientY - mantener.y) > 9) { clearTimeout(mantener.timer); mantener = null; }
+});
 for (const tipo of ["pointerup", "pointercancel", "pointerleave"])
-  paginas.addEventListener(tipo, () => { for (const t of paginas.querySelectorAll(".tecla.pulsada")) t.classList.remove("pulsada"); }, true);
+  paginas.addEventListener(tipo, () => {
+    if (mantener) { clearTimeout(mantener.timer); mantener = null; }
+    for (const t of paginas.querySelectorAll(".tecla.pulsada")) t.classList.remove("pulsada");
+  }, true);
 paginas.addEventListener("click", (ev) => {
   const t = ev.target.closest(".tecla");
   if (!t) return;
+  if (t.dataset.largo) { delete t.dataset.largo; return; }
+  if (editando) return;
   if (!ws || ws.readyState !== 1) return respuestaTecla(t.dataset.id, false, "No hay conexión con el PC");
   ws.send(JSON.stringify({ t: "tecla", id: t.dataset.id }));
   clearTimeout(pendientes.get(t.dataset.id));
   pendientes.set(t.dataset.id, setTimeout(() => respuestaTecla(t.dataset.id, false, "El PC no ha contestado"), 4000));
 });
+// el hueco de la rejilla que hay debajo del dedo
+function huecoEn(rej, x, y) {
+  const r = rej.getBoundingClientRect(), cs = getComputedStyle(rej);
+  const cols = +cs.getPropertyValue("--cols"), filas = +cs.getPropertyValue("--filas"), g = parseFloat(cs.columnGap) || 0;
+  const c = Math.floor((x - r.left + g / 2) / ((r.width + g) / cols)), f = Math.floor((y - r.top + g / 2) / ((r.height + g) / filas));
+  return c >= 0 && f >= 0 && c < cols && f < filas ? [c, f] : null;
+}
+const enHueco = (rej, c, f) => [...rej.children].find((x) => +x.dataset.c === c && +x.dataset.f === f);
+function ponerEn(el, c, f) { el.dataset.c = c; el.dataset.f = f; el.style.gridArea = `${f + 1} / ${c + 1}`; }
+function empezarArrastre(t, ev) {
+  const rej = t.parentElement;
+  t.setPointerCapture(ev.pointerId);
+  arrastre = { t, rej, x0: ev.clientX, y0: ev.clientY, destino: null };
+  t.classList.add("arrastrando"); vibrar();
+  const mover = (e) => {
+    t.style.transform = `translate(${e.clientX - arrastre.x0}px, ${e.clientY - arrastre.y0}px) scale(1.06)`;
+    const h = huecoEn(rej, e.clientX, e.clientY), d = h && enHueco(rej, ...h);
+    if (d !== arrastre.destino) {
+      arrastre.destino?.classList.remove("destino");
+      arrastre.destino = d && d !== t ? d : null;
+      arrastre.destino?.classList.add("destino");
+      if (arrastre.destino) vibrar();
+    }
+  };
+  const soltar = (e) => {
+    t.removeEventListener("pointermove", mover); t.removeEventListener("pointerup", soltar); t.removeEventListener("pointercancel", soltar);
+    t.classList.remove("arrastrando"); t.style.transform = "";
+    arrastre.destino?.classList.remove("destino");
+    const d = arrastre.destino; arrastre = null;
+    if (!d) return;
+    // se cambian de sitio: el botón va al hueco y lo que hubiera allí (otro botón o el hueco vacío) a donde estaba
+    const [c, f] = [+d.dataset.c, +d.dataset.f];
+    ponerEn(d, +t.dataset.c, +t.dataset.f); ponerEn(t, c, f);
+    guardarSitios(rej);
+  };
+  t.addEventListener("pointermove", mover); t.addEventListener("pointerup", soltar); t.addEventListener("pointercancel", soltar);
+}
+// se guarda dónde está cada botón de esa página (también los que estaban puestos solos, para que no se muevan)
+function guardarSitios(rej) {
+  if (!ws || ws.readyState !== 1) return mensaje("No hay conexión con el PC");
+  const p = +rej.dataset.pagina, teclas = [...rej.querySelectorAll(".tecla")];
+  teclas.forEach((t, i) => {
+    ws.send(JSON.stringify({ t: "colocar", id: t.dataset.id, sitio: [p, +t.dataset.c, +t.dataset.f], ultimo: i === teclas.length - 1 }));
+  });
+}
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);
   for (const t of paginas.querySelectorAll(`.tecla[data-id="${CSS.escape(id)}"]`)) {

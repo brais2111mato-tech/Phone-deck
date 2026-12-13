@@ -130,10 +130,14 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 - **El móvil tiene 3 pestañas**: **Inicio** (hora y tiempo, música, tus 4 primeros botones, CPU, RAM y Claude),
   **Botones** (todos tus botones y el mezclador de volumen) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
 - **Mezclador de volumen** (pestaña Botones): una barra por cada app que suena. Arrastra arriba o abajo para cambiar su
-  volumen; toca su icono para silenciarla. Lo de color que se mueve dentro es el sonido que está saliendo ahora. Arriba
+  volumen; toca su icono para silenciarla. Lo blanco fuerte que se mueve dentro es el sonido que está saliendo ahora. Arriba
   a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
 - **Botón «Cambiar salida»**: en «+ Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
   salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
+- **Colocar los botones a tu gusto** (pestaña Botones): mantén pulsado un botón medio segundo. Se menean y salen los
+  huecos libres: arrastra cada botón a donde quieras (si hay otro, se cambian de sitio) y pulsa **Listo**. Así puedes
+  hacer grupos, por ejemplo 3 arriba, 4 en medio y 2 abajo a la derecha. El tamaño (2 o 3 filas) se elige en la página
+  del PC, debajo de tus botones.
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
   - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,

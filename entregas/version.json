@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "sha256": "e73180f67f8c63eadd33a9fde1e213a4bcdc273a03a4d6399b5e35a36de3abf0",
-  "notas": "Iconos más gruesos, barras de volumen nuevas en las que se ve el sonido y selector de salida como el de AirPlay."
+  "version": "1.5.0",
+  "sha256": "cb60fcd0f758dda1ca1275b0ac7816b9128af2c2d35f8434fea81ed974736c3a",
+  "notas": "Botones sueltos otra vez y puedes colocarlos donde quieras: mantén pulsado uno en el móvil y arrástralo."
 }
