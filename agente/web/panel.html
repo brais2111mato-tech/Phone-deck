@@ -224,6 +224,11 @@
                transition: filter .2s, background .3s; }
   .tecla.claro .ti { color: #1b1c22; }
   .tecla .ti svg { width: 52%; height: 52%; }
+  /* «Icono de la app»: el icono de verdad sobre un cristal claro, como en el iPhone */
+  .ti { position: relative; }
+  .icono-real { position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+  .tecla .ti.con-real { background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.14)); box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 6px 14px -6px rgba(0,0,0,.45); }
+  .ti.con-real > svg { display: none; }
   .tecla .tn { font-size: clamp(10.5px, calc(var(--icono) * .22), 13.5px); font-weight: 600; letter-spacing: -.005em; max-width: 100%; padding: 0 4px;
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
   .tecla.pulsada { transform: scale(.92); transition-duration: .09s; }
@@ -1138,7 +1143,8 @@ function crearTecla(t) {
   el.dataset.id = t.id;
   if (t.luz) { el.dataset.luz = t.luz; el.dataset.icono = t.icono; el.dataset.nombre = t.nombre; }
   if (t.salidas) el.dataset.salidas = JSON.stringify(t.salidas);
-  el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}<span class="destello"></span></span><span class="tn"></span>`;
+  const dibujo = t.icono === "real" ? iconoReal(`/icono-boton/${encodeURIComponent(t.id)}?v=${t.iv || ""}${claveApp ? "&t=" + encodeURIComponent(claveApp) : ""}`) : iconoBoton(t.icono);
+  el.innerHTML = `<span class="ti">${dibujo}<span class="destello"></span></span><span class="tn"></span>`;
   el.querySelector(".tn").textContent = t.nombre;
   return el;
 }
@@ -1625,14 +1631,38 @@ addEventListener("beforeinstallprompt", (ev) => {
     instalar.prompt(); await instalar.userChoice; $("aviso").style.display = "none";
   });
 });
-if (!instalada && !enApp && !localStorage.getItem("pd-aviso-cerrado")) {
-  aviso("Toca para ver el panel a pantalla completa", "Pantalla completa", async () => {
-    try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch {}
-    $("aviso").style.display = "none";
+// En Chrome (sin instalar) la pantalla completa se pierde cada vez que sales del panel: se vuelve a poner sola
+// con el primer toque al volver (Chrome solo deja ponerla al tocar). Instalado como app ya va siempre a pantalla completa.
+async function pantallaCompleta() {
+  if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch {}
+}
+if (!instalada && !enApp) {
+  addEventListener("pointerup", pantallaCompleta, { capture: true, passive: true });
+  document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement) $("aviso").style.display = "none"; });
+  if (!localStorage.getItem("pd-aviso-cerrado")) aviso("Toca en cualquier sitio para verlo a pantalla completa", "Pantalla completa", async () => {
+    await pantallaCompleta(); $("aviso").style.display = "none";
   });
 }
 
 if (!enApp && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// Para volver a entrar sin QR si el PC cambia de dirección en la red: el móvil guarda qué PC es, en qué direcciones
+// está y su propia clave. La página «Sin conexión» lo usa para buscar el PC y entrar sola.
+async function guardarLlave() {
+  if (enApp || location.protocol !== "https:") return;
+  const vuelta = new URLSearchParams(location.hash.slice(1)).get("r");
+  if (vuelta) { localStorage.setItem("pd-clave", vuelta); history.replaceState(null, "", "/"); }
+  try {
+    const h = await (await fetch("/api/hola", { cache: "no-store" })).json();
+    localStorage.setItem("pd-pc", h.pc); localStorage.setItem("pd-ips", JSON.stringify(h.ips || []));
+    if (!localStorage.getItem("pd-clave")) {
+      const r = await fetch("/api/llave", { method: "POST" });
+      if (r.ok) localStorage.setItem("pd-clave", (await r.json()).clave);
+    }
+  } catch {}
+}
+setTimeout(guardarLlave, 1500);
 </script>
 </body>
 </html>

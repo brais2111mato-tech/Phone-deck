@@ -11,7 +11,7 @@ use crate::hub::Hub;
 use crate::movil::Emparejar;
 use crate::wifi::{Wifi, PUERTO_INSTALAR, VENTANA};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Path, Request, State};
+use axum::extract::{Path, Query, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
@@ -51,6 +51,7 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/botones", get(botones).post(guardar_botones))
         .route("/api/botones/probar", post(probar_boton))
         .route("/api/apps", get(apps))
+        .route("/api/icono", get(icono_pc))
         .route("/api/discord", get(discord).post(guardar_discord))
         .route("/api/discord/conectar", post(|| async { crate::discord::mandar(crate::discord::Orden::Permiso); StatusCode::NO_CONTENT }))
         .route("/api/obs", get(obs).post(guardar_obs))
@@ -185,6 +186,12 @@ pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
             if let crate::acciones::Accion::Salida { salidas } = &b.accion {
                 t["salidas"] = json!(salidas);
             }
+            // «Icono de la app»: una marca que cambia si cambia la app, para que el móvil no use el icono viejo
+            if b.icono == "real" {
+                if let Some(n) = crate::iconos_app::nombre_de(&b.accion) {
+                    t["iv"] = json!(crate::config::huella(&n).chars().take(8).collect::<String>());
+                }
+            }
             t
         }).collect();
     let mut m = serde_json::Map::new();
@@ -201,6 +208,27 @@ async fn botones(State(e): State<Estado>) -> impl IntoResponse {
 struct CambioBotones {
     filas: u8,
     lista: Vec<crate::acciones::Boton>,
+}
+
+#[derive(Deserialize)]
+struct PideIcono {
+    app: Option<String>,
+    ruta: Option<String>,
+}
+
+/// El icono de verdad de una app instalada (?app=) o de un programa (?ruta=), para la página del PC.
+async fn icono_pc(Query(q): Query<PideIcono>) -> Response {
+    use crate::acciones::Accion;
+    let accion = match (q.app, q.ruta) {
+        (Some(id), _) => Accion::App { id, nombre: String::new() },
+        (_, Some(ruta)) => Accion::Abrir { ruta, args: String::new() },
+        _ => return StatusCode::BAD_REQUEST.into_response(),
+    };
+    let Some(nombre) = crate::iconos_app::nombre_de(&accion) else { return StatusCode::NOT_FOUND.into_response() };
+    match tokio::task::spawn_blocking(move || crate::iconos_app::png(&nombre)).await.ok().flatten() {
+        Some(p) => ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "max-age=3600")], p.to_vec()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// Las apps instaladas (menú Inicio), para el botón «Abrir una app».

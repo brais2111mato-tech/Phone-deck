@@ -43,7 +43,11 @@
     try {
       const r = await fetch("/api/vincular", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ codigo: document.getElementById("c").value }) });
-      if (r.ok) location.replace("/");
+      if (r.ok) {
+        const j = await r.json().catch(() => ({}));
+        if (j.clave) localStorage.setItem("pd-clave", j.clave); // para volver a entrar sin QR si el PC cambia de dirección
+        location.replace("/");
+      }
       else e.textContent = (await r.json().catch(() => ({}))).error || "No se pudo emparejar";
     } catch { e.textContent = "No hay conexión con el PC"; }
   });
@@ -53,6 +57,15 @@
     history.replaceState(null, "", "/");
     document.getElementById("c").value = delQr;
     document.getElementById("f").requestSubmit();
+  }
+  // de vuelta desde la página «Sin conexión» (el PC había cambiado de dirección): se entra con la clave guardada
+  const vuelta = new URLSearchParams(location.hash.slice(1)).get("r");
+  if (vuelta) {
+    history.replaceState(null, "", "/");
+    localStorage.setItem("pd-clave", vuelta);
+    fetch("/api/reconectar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: vuelta }) })
+      .then((r) => { if (r.ok) location.replace("/"); else { localStorage.removeItem("pd-clave"); document.getElementById("e").textContent = "Este móvil ya no está emparejado: escanea el QR del PC."; } })
+      .catch(() => {});
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>

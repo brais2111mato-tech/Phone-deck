@@ -77,11 +77,15 @@ para internet.
 1. Con el panel abierto (tras escanear el QR), en Chrome pulsa **⋮ → Añadir a pantalla de inicio → Instalar**.
 2. Ya tienes el icono **Phone Deck**. Ábrelo siempre desde ahí: va a pantalla completa, en horizontal, enseña la
    batería del móvil y la pantalla no se apaga mientras está abierto.
+3. Si lo usas en Chrome sin instalar, al salir y volver basta con **tocar en cualquier sitio** para que vuelva a
+   pantalla completa.
 
 ### 4. En otra red (otro Wi-Fi, viaje, datos del móvil)
 
-El panel se abre en la dirección de tu PC en esa red. Si cambias de red (o el router le da otra dirección al PC) y el
-móvil no conecta, en el PC pulsa **Emparejar un móvil** y vuelve a escanear el QR.
+El panel se abre en la dirección de tu PC en esa red. **Si el router le da otra dirección al PC, no hace falta hacer
+nada**: el móvil sale en «Sin conexión», busca tu PC en la red de casa y entra solo en unos segundos (solo con tu PC:
+lo comprueba). Solo si cambias de casa o de router y no lo encuentra, en el PC pulsa **Emparejar un móvil** y vuelve
+a escanear el QR.
 
 - **Con los datos del móvil**: activa el **punto de acceso** del móvil, conecta el portátil a él y escanea el QR.
 - La primera vez en una red que no es la de casa, Windows suele bloquear el panel. En la página del PC, pestaña
@@ -125,7 +129,7 @@ Todo esto está en la página del PC, sección **«Conexiones»** del menú de l
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Animaciones** (al estilo iPhone): al abrir el panel las tarjetas llegan todas a la vez, como al desbloquear el iPhone; los botones se hunden al tocar y vuelven con un muelle suave; la canción nueva entra con un fundido, como en Apple Music. Casi no gastan batería. Si prefieres sin ellas, quita «Animaciones suaves» en la página del PC (también se quitan solas si en el móvil tienes activado «Quitar animaciones»).
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
-  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, Twitch, WhatsApp, Maps…), tus apps instaladas
+  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, Twitch, WhatsApp, Maps…), tus apps instaladas (con su icono de verdad)
     (Minecraft, Spotify, Steam…), juegos (guardar clip con NVIDIA o con la Game Bar de Windows), ventanas (cambiar de ventana,
     escritorio, portapapeles…), navegador (pestaña nueva, recargar…), PC (suspender, apagar en 1 minuto y cancelarlo,
     Bluetooth, Wi-Fi…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; salen en ese orden en el móvil.
@@ -155,7 +159,7 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 
 | Pasa esto | Prueba esto |
 |---|---|
-| El móvil no conecta con el PC | Has cambiado de red (o el router le cambió la dirección al PC). En el PC pulsa «Emparejar un móvil» y escanea el QR otra vez. |
+| El móvil no conecta con el PC | Espera unos segundos en «Sin conexión»: si el PC cambió de dirección, lo busca y entra solo. Si sigue sin encontrarlo (otra casa u otro router), en el PC pulsa «Emparejar un móvil» y escanea el QR otra vez. |
 | Escribo el número y no conecta | Mira que el icono azul esté junto al reloj y que los dos estén en la misma red. En la página del PC, pestaña Móvil, pulsa **Permitir en cualquier red**. |
 | La app dice «Chrome no deja buscar tu PC» | Toca el candado o ⓘ junto a la dirección → Permisos → **Red local** → Permitir. |
 | La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Pulsa **Emparejar un móvil** y escanea el QR de la izquierda. |

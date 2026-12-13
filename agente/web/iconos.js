@@ -3,6 +3,7 @@
 // La usan el panel del móvil y el editor del PC.
 "use strict";
 const ICONOS_BOTON = {
+  real: ["Icono de la app (el de verdad)", '<path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z"/>', 1],
   recorte: ["Recorte", '<path d="M244,192a12,12,0,0,1-12,12H204v28a12,12,0,0,1-24,0V204H64a12,12,0,0,1-12-12V76H24a12,12,0,0,1,0-24H52V24a12,12,0,0,1,24,0V180H232A12,12,0,0,1,244,192ZM104,76h76v76a12,12,0,0,0,24,0V64a12,12,0,0,0-12-12H104a12,12,0,0,0,0,24Z"/>', 1],
   camara: ["Cámara", '<path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z"/>', 1],
   candado: ["Candado", '<path d="M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Zm-60-52a16,16,0,1,1-16-16A16,16,0,0,1,144,152Z"/>', 1],
@@ -127,6 +128,10 @@ const ICONOS_BOTON = {
   movil: ["Móvil", '<path d="M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12ZM76,76H180V180H76Zm4-40h96a4,4,0,0,1,4,4V52H76V40A4,4,0,0,1,80,36Zm96,184H80a4,4,0,0,1-4-4V204H180v12A4,4,0,0,1,176,220Z"/>', 1],
 };
 const COLORES_BOTON = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#64748b", "#1f2937", "#f5f5f4"];
+// «Icono de la app»: el icono de verdad que da el PC encima del dibujo de siempre, que se queda si no hay icono.
+function iconoReal(src) { return `<img class="icono-real" alt="" src="${src}">` + iconoBoton("app"); }
+document.addEventListener("load", (e) => { const t = e.target; if (t.classList && t.classList.contains("icono-real")) t.parentElement.classList.add("con-real"); }, true);
+document.addEventListener("error", (e) => { const t = e.target; if (t.classList && t.classList.contains("icono-real")) t.remove(); }, true);
 function iconoBoton(nombre) {
   const i = ICONOS_BOTON[nombre] || ICONOS_BOTON.estrella;
   if (i[2]) return `<svg viewBox="0 0 256 256" fill="currentColor">${i[1]}</svg>`;

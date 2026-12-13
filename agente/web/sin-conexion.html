@@ -14,6 +14,8 @@
           border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); max-width: 420px; }
   h1 { font-size: 22px; margin: 0 0 8px; font-weight: 650; }
   p { margin: 0; opacity: .75; line-height: 1.45; }
+  .buscando { margin-top: 12px; font-size: 14px; font-weight: 600; opacity: .9; }
+  .buscando:empty { display: none; }
   .giro { width: 26px; height: 26px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2);
           border-top-color: #fff; animation: g 1s linear infinite; }
   @keyframes g { to { transform: rotate(360deg); } }
@@ -23,13 +25,51 @@
 <div class="caja">
   <div class="giro"></div>
   <h1>Sin conexión con el PC</h1>
-  <p>Comprueba que el cable está enchufado y que Phone Deck está abierto en el PC. Se reconectará solo.</p>
+  <p>Comprueba que Phone Deck está abierto en el PC y que el móvil está en tu Wi-Fi (o el cable enchufado). Se reconectará solo.</p>
+  <p id="buscando" class="buscando"></p>
 </div>
 <script>
   // cuando el PC vuelva a responder, recarga el panel
   setInterval(() => {
     fetch("/api/sesion", { cache: "no-store" }).then(() => location.replace("/")).catch(() => {});
   }, 2000);
+
+  // ¿El PC ha cambiado de dirección en la red (otro router, el router le dio otra IP…)? Se busca en tu red de casa
+  // y se vuelve a entrar con la clave que guardó el móvil, sin escanear el QR. Solo vale el mismo PC (se comprueba).
+  const clave = localStorage.getItem("pd-clave"), pc = localStorage.getItem("pd-pc");
+  const texto = document.getElementById("buscando");
+  const lista = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
+  async function esMiPc(ip) {
+    try {
+      const r = await fetch(`https://${ip}:8767/api/hola`, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+      return (await r.json()).pc === pc;
+    } catch { return false; }
+  }
+  let buscando = false;
+  async function buscar() {
+    if (buscando || !clave || !pc || location.protocol !== "https:") return;
+    buscando = true;
+    texto.textContent = "Buscando tu PC en la red…";
+    const aqui = location.hostname, vistas = new Set([aqui]), orden = [];
+    const meter = (ip) => { if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || "") && !vistas.has(ip)) { vistas.add(ip); orden.push(ip); } };
+    meter(localStorage.getItem("pd-ultima"));
+    lista("pd-ips").forEach(meter);
+    for (const red of new Set([aqui, ...lista("pd-ips")].map((ip) => ip.split(".").slice(0, 3).join("."))))
+      for (let i = 1; i < 255; i++) meter(`${red}.${i}`);
+    for (let i = 0; i < orden.length; i += 40) {
+      const lote = orden.slice(i, i + 40), si = await Promise.all(lote.map(esMiPc)), k = si.indexOf(true);
+      if (k >= 0) {
+        texto.textContent = "¡Encontrado! Entrando…";
+        localStorage.setItem("pd-ultima", lote[k]);
+        location.replace(`https://${lote[k]}:8767/#r=${encodeURIComponent(clave)}`);
+        return;
+      }
+    }
+    texto.textContent = "Todavía no lo encuentro. Si cambiaste de casa o de router y no aparece, escanea el QR del PC.";
+    buscando = false;
+  }
+  setTimeout(buscar, 1500);
+  setInterval(buscar, 45000);
 </script>
 </body>
 </html>

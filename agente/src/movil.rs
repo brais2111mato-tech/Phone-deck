@@ -125,9 +125,12 @@ pub fn rutas(estado: Estado) -> Router {
         .route("/vincular", get(vincular_enlace))
         .route("/api/vincular", post(vincular_codigo))
         .route("/api/sesion", get(sesion))
+        .route("/api/llave", post(llave))
+        .route("/api/reconectar", post(reconectar))
         .route("/api/hola", get(hola).options(hola_permiso))
         .route("/ws", get(ws))
         .route("/mezcla/icono/{id}", get(icono_app))
+        .route("/icono-boton/{id}", get(icono_boton))
         .route("/sin-conexion.html", get(|| async { Html(SIN_CONEXION) }))
         .route("/manifest.webmanifest", get(|| async { ([(header::CONTENT_TYPE, "application/manifest+json")], MANIFIESTO) }))
         .route("/sw.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript"), (header::CACHE_CONTROL, "no-cache")], SW) }))
@@ -212,7 +215,7 @@ fn movil_actual(e: &Estado, h: &HeaderMap, q: &ConClave) -> Option<String> {
 /// Guarda el móvil nuevo y devuelve la cookie con su clave (y la clave sola, para la app fija).
 fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: bool) -> (HeaderValue, String) {
     // por Wi-Fi la conexión es HTTPS: la cookie solo viaja cifrada
-    let segura = h.get(header::HOST).and_then(|v| v.to_str().ok()).is_some_and(crate::wifi::es_host_wifi);
+    let segura = es_segura(h);
     let clave = config::aleatorio(32);
     let movil = Movil { id: config::aleatorio(6), nombre: nombre.to_string(), huella: config::huella(&clave), creado: config::ahora() };
     e.almacen.cambiar(|c| {
@@ -222,9 +225,50 @@ fn emparejar(e: &Estado, h: &HeaderMap, nombre: &str, reemplazar_mismo_nombre: b
         }
         c.moviles.push(movil);
     });
-    // 10 años; HttpOnly: ni siquiera el propio panel puede leerla con JavaScript
+    (cookie_de(segura, &clave), clave)
+}
+
+/// 10 años; HttpOnly: el panel no la lee con JavaScript (la copia para reconectar va aparte, en /api/llave)
+fn cookie_de(segura: bool, clave: &str) -> HeaderValue {
     let extra = if segura { "; Secure" } else { "" };
-    (HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict{extra}")).unwrap(), clave)
+    HeaderValue::from_str(&format!("{COOKIE}={clave}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Strict{extra}")).unwrap()
+}
+
+fn es_segura(h: &HeaderMap) -> bool {
+    h.get(header::HOST).and_then(|v| v.to_str().ok()).is_some_and(crate::wifi::es_host_wifi)
+}
+
+/// Una clave nueva para este móvil que el panel guarda él mismo: si el PC cambia de dirección en la red, la página
+/// «Sin conexión» busca el PC y vuelve a entrar con ella, sin escanear otra vez el QR. La de antes deja de valer.
+async fn llave(State(e): State<Estado>, h: HeaderMap) -> Response {
+    if !origen_movil(&h) || !es_segura(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let Some(id) = movil_actual(&e, &h, &ConClave::default()) else { return StatusCode::UNAUTHORIZED.into_response() };
+    let clave = config::aleatorio(32);
+    let huella = config::huella(&clave);
+    e.almacen.cambiar(|c| {
+        if let Some(m) = c.moviles.iter_mut().find(|m| m.id == id) {
+            m.huella = huella;
+        }
+    });
+    ([(header::SET_COOKIE, cookie_de(true, &clave))], Json(serde_json::json!({ "clave": clave }))).into_response()
+}
+
+#[derive(Deserialize)]
+struct Reconectar {
+    clave: String,
+}
+
+/// El móvil vuelve con la clave que guardó (el PC ha cambiado de dirección): se le da la cookie en la dirección nueva.
+async fn reconectar(State(e): State<Estado>, h: HeaderMap, Json(r): Json<Reconectar>) -> Response {
+    if !origen_movil(&h) || !es_segura(&h) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if r.clave.len() > 100 || e.almacen.movil_de_clave(&r.clave).is_none() {
+        return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({ "error": "Este móvil ya no está emparejado" }))).into_response();
+    }
+    ([(header::SET_COOKIE, cookie_de(true, &r.clave))], Json(serde_json::json!({ "ok": true }))).into_response()
 }
 
 async fn inicio(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>) -> Response {
@@ -272,7 +316,7 @@ async fn vincular_codigo(State(e): State<Estado>, h: HeaderMap, Json(c): Json<Co
         // la app fija guarda la clave ella misma (vale para todas las redes)
         return Json(serde_json::json!({ "ok": true, "clave": clave })).into_response();
     }
-    ([(header::SET_COOKIE, cookie)], Json(serde_json::json!({ "ok": true }))).into_response()
+    ([(header::SET_COOKIE, cookie)], Json(serde_json::json!({ "ok": true, "clave": clave }))).into_response()
 }
 
 /// «¿Estás ahí?» de la app fija: qué PC es (para no confundirlo con otro) y en qué direcciones está. No da ningún dato
@@ -297,7 +341,23 @@ async fn hola_permiso(h: HeaderMap) -> Response {
     r
 }
 
+/// ¿Es el panel abierto en otra dirección de casa (https://<IP privada>:8767)? Pasa cuando el PC cambia de IP.
+fn origen_panel_antiguo(o: &str) -> bool {
+    o.strip_prefix("https://")
+        .and_then(|h| h.strip_suffix(&format!(":{}", crate::wifi::PUERTO_PANEL)))
+        .and_then(|ip| ip.parse::<std::net::Ipv4Addr>().ok())
+        .is_some_and(|ip| ip.is_private())
+}
+
 fn permisos_lanzadera(h: &HeaderMap, r: &mut HeaderMap) {
+    let origen = h.get(header::ORIGIN).and_then(|o| o.to_str().ok()).unwrap_or("");
+    if origen_panel_antiguo(origen) {
+        if let Ok(v) = HeaderValue::from_str(origen) {
+            r.insert("access-control-allow-origin", v);
+            r.insert("vary", HeaderValue::from_static("origin"));
+        }
+        return;
+    }
     if h.get(header::ORIGIN).and_then(|o| o.to_str().ok()) == Some(lanzadera()) {
         if let Ok(v) = HeaderValue::from_str(lanzadera()) {
             r.insert("access-control-allow-origin", v);
@@ -339,6 +399,19 @@ async fn icono_app(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConCla
     }
     match crate::mezcla::icono(&id).filter(|(b, _)| !b.is_empty()) {
         Some((b, tipo)) => ([(header::CONTENT_TYPE, tipo), (header::CACHE_CONTROL, "private, max-age=86400")], b.to_vec()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// El icono de verdad de la app que abre un botón (los botones con el dibujo «Icono de la app»).
+async fn icono_boton(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>, axum::extract::Path(id): axum::extract::Path<String>) -> Response {
+    if movil_actual(&e, &h, &q).is_none() {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let nombre = e.almacen.leer().botones.iter().find(|b| b.id == id).and_then(|b| crate::iconos_app::nombre_de(&b.accion));
+    let Some(nombre) = nombre else { return StatusCode::NOT_FOUND.into_response() };
+    match tokio::task::spawn_blocking(move || crate::iconos_app::png(&nombre)).await.ok().flatten() {
+        Some(p) => ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "private, max-age=3600")], p.to_vec()).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }

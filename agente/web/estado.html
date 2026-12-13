@@ -133,6 +133,10 @@
                     box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 12px -5px color-mix(in srgb, var(--color) 75%, transparent); }
   .mini-tecla.claro .ti { color: #1b1c22; }
   .mini-tecla .ti svg { width: 56%; height: 56%; }
+  .ti { position: relative; }
+  .icono-real { position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+  .ti.con-real { background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.14)) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.55) !important; }
+  .ti.con-real > svg { display: none; }
   .mini-tecla .tn { max-width: 88%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mini-tecla.elegida { border-color: rgba(255,138,92,.9); box-shadow: var(--brillo), 0 0 0 3px rgba(255,138,92,.25); }
   .mini-tecla.arrastrando { opacity: .35; }
@@ -577,10 +581,18 @@ const ACCION_NUEVA = { app: { id: "", nombre: "" }, abrir: { ruta: "", args: "" 
 async function cargarBotones() { botones = await (await fetch("/api/botones")).json(); pintarBotonera(); }
 const actual = () => botones.lista.find((t) => t.id === elegido);
 
+// la dirección del icono de verdad de una app o programa (o null si no tiene: webs, atajos…)
+function srcIcono(a) {
+  if (a.tipo === "app" && a.id) return "/api/icono?app=" + encodeURIComponent(a.id);
+  if (a.tipo === "abrir" && a.ruta && !/:\/\/|^[a-z-]+:$/i.test(a.ruta.trim())) return "/api/icono?ruta=" + encodeURIComponent(a.ruta.trim());
+  return null;
+}
+const dibujoDe = (icono, accion) => (icono === "real" && srcIcono(accion) ? iconoReal(srcIcono(accion)) : iconoBoton(icono));
 function htmlTecla(el, t) {
   el.style.setProperty("--color", t.color);
   el.classList.toggle("claro", claroColor(t.color));
-  el.querySelector(".ti").innerHTML = iconoBoton(t.icono);
+  const ti = el.querySelector(".ti"), d = dibujoDe(t.icono, t.accion);
+  if (ti.dataset.d !== d) { ti.dataset.d = d; ti.classList.remove("con-real"); ti.innerHTML = d; }
   el.querySelector(".tn").textContent = t.nombre || "Sin nombre";
 }
 let arrastrado = -1;
@@ -732,7 +744,7 @@ async function pintarApps(t) {
         cambiar((x) => {
           x.accion.id = a.id; x.accion.nombre = a.nombre;
           // si aún tenía el nombre de antes (o ninguno), se le pone el de la app y su dibujo
-          if (!x.nombre || x.nombre === viejo || NOMBRES_GALERIA.has(x.nombre)) { x.nombre = nombreCorto(a.nombre); x.icono = p.icono; x.color = p.color; }
+          if (!x.nombre || x.nombre === viejo || NOMBRES_GALERIA.has(x.nombre)) { x.nombre = nombreCorto(a.nombre); x.icono = "real"; x.color = p.color; }
         });
       };
       caja.appendChild(b);
@@ -964,7 +976,7 @@ async function pintarGaleria() {
     if (g.instaladas) {
       const lista = await cargarApps();
       instaladas = lista.filter((a) => !q || a.nombre.toLowerCase().includes(q))
-        .map((a) => ({ nombre: nombreCorto(a.nombre), ...pareceApp(a.nombre), desc: "Instalada en este PC", accion: { tipo: "app", id: a.id, nombre: a.nombre } }));
+        .map((a) => ({ nombre: nombreCorto(a.nombre), ...pareceApp(a.nombre), icono: "real", desc: "Instalada en este PC", accion: { tipo: "app", id: a.id, nombre: a.nombre } }));
       if (catActual === "todo" && !q) instaladas = instaladas.slice(0, 12);
     }
     if (!items.length && !instaladas.length) continue;
@@ -986,7 +998,7 @@ function modelo(it, ya) {
   const b = document.createElement("button");
   b.className = "modelo" + (claroColor(it.color) ? " claro" : "") + (ya.has(JSON.stringify(it.accion)) ? " ya" : "");
   b.style.setProperty("--color", it.color);
-  b.innerHTML = `<span class="ti">${iconoBoton(it.icono)}</span><span><b></b><small></small></span>`;
+  b.innerHTML = `<span class="ti">${dibujoDe(it.icono, it.accion)}</span><span><b></b><small></small></span>`;
   b.querySelector("b").textContent = it.nombre; b.querySelector("small").textContent = ya.has(JSON.stringify(it.accion)) ? "Ya lo tienes" : it.desc;
   b.onclick = () => {
     const id = "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e3);

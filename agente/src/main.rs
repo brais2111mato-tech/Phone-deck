@@ -13,6 +13,7 @@ mod claude;
 mod config;
 mod discord;
 mod hub;
+mod iconos_app;
 mod metricas;
 mod mezcla;
 mod movil;
