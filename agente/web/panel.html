@@ -37,6 +37,7 @@
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
   body { color: var(--texto); background: #0b1020; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus { outline: none; }
   /* fondo de pantalla (dos capas para pasar de uno a otro con un fundido) */
   .fondo { position: fixed; inset: 0; z-index: -10; background: #0b1020 center / cover no-repeat; transition: opacity .7s ease; }
 
@@ -116,6 +117,8 @@
   .musica { grid-area: musica; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
   .caratula-fondo { position: absolute; inset: 0; z-index: -2; overflow: hidden; opacity: 0; transition: opacity .8s ease; background: #222 var(--img) center / cover; }
   .caratula-fondo i { position: absolute; width: 170%; aspect-ratio: 1; background: var(--img) center / cover; border-radius: 50%;
+                      -webkit-mask-image: radial-gradient(closest-side, #000 35%, rgba(0,0,0,.5) 65%, transparent 100%);
+                      mask-image: radial-gradient(closest-side, #000 35%, rgba(0,0,0,.5) 65%, transparent 100%);
                       animation: girar 46s linear infinite; will-change: transform; }
   .caratula-fondo i:nth-child(1) { left: -30%; top: -75%; }
   .caratula-fondo i:nth-child(2) { right: -45%; bottom: -85%; animation-duration: 64s; animation-direction: reverse; opacity: .85; }
