@@ -128,7 +128,13 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 
 - **Encender**: enciendes el PC (Phone Deck arranca solo) y abres la app en el móvil.
 - **El móvil tiene 3 pestañas**: **Inicio** (hora y tiempo, música, tus 4 primeros botones, CPU, RAM y Claude),
-  **Botones** (todos) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
+  **Botones** (todos tus botones y el mezclador de volumen) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
+- **Mezclador de volumen** (pestaña Botones): una barra por cada app que suena. Arrastra arriba o abajo para cambiar su
+  volumen; toca su icono para silenciarla. Lo de color que se mueve dentro es el sonido que está saliendo ahora. Arriba
+  a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
+- **Botón «Cambiar salida»**: en «+ Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
+  salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
+- **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
   - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
     Spotify, Steam…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; los 4 primeros salen en Inicio.
@@ -138,12 +144,16 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 
 ## Actualizar a una versión nueva
 
-1. Clic derecho en el icono azul → **Salir**.
-2. Descarga el `phone-deck.exe` nuevo y ponlo **en lugar del viejo** (en Documentos › Phone Deck), reemplazándolo.
-3. Ábrelo.
+Desde la versión 1.2, Phone Deck mira solo si hay versión nueva (una vez al arrancar y cada 6 horas):
 
-No pierdes nada: botones, diseño, Discord, OBS y el móvil emparejado se guardan aparte. La versión sale arriba en la
-página del PC, junto a «Phone Deck».
+1. Cuando la haya, la página del PC lo dice arriba y en el menú del icono azul sale **★ Actualizar a la versión…**
+2. Pulsa **Actualizar ahora**. Se descarga de GitHub, se comprueba que llega entera y sin cambios, y se abre sola.
+
+No pierdes nada: botones, diseño, Discord, OBS y el móvil emparejado se guardan aparte. Para mirar a mano: página del
+PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
+
+> Desde la 1.1 o anteriores hay que hacerlo a mano una vez: clic derecho en el icono azul → **Salir**, descarga el
+> `phone-deck.exe` nuevo, ponlo **en lugar del viejo** y ábrelo.
 
 ---
 
@@ -159,6 +169,8 @@ página del PC, junto a «Phone Deck».
 | El botón de Discord sale en gris | Discord tiene que estar abierto en el PC. Si sigue igual, en la página del PC, apartado Discord, mira el aviso. |
 | La tarjeta de Claude dice «Abre Claude Code para actualizar» | Abre Claude Code en el PC una vez para que renueve la sesión. Se actualiza en unos minutos. |
 | La tarjeta de Claude dice «Inicia sesión en Claude Code» | En el PC, abre Claude Code y entra con tu cuenta (`/login`). |
+| El mezclador no sale | Solo aparece cuando el PC tiene sonido. Mira también que esté marcado en la página del PC → Pantalla de Inicio. |
+| No vibra | En Ajustes del móvil → Sonido y vibración, mira que esté activada la vibración al tocar. Y en la página del PC, que no esté en «Sin vibración». |
 | La música no sale | Solo sale lo que Windows ve como reproductor (lo que aparece al subir el volumen con las teclas). |
 | Doble clic en el .exe y no pasa nada | Ya estaba abierto: se abre la página del PC en el navegador. |
 
@@ -174,6 +186,9 @@ página del PC, junto a «Phone Deck».
 - Phone Deck **nunca sale a internet**: solo acepta conexiones de tu red privada (o por cable) y de móviles emparejados.
 - La app del móvil se carga desde GitHub (una página fija, sin datos tuyos); el panel y tus datos van directamente
   del móvil al PC por tu red, nunca por GitHub.
+- El volumen, la salida de sonido y los iconos de tus apps solo los ven los móviles emparejados.
+- Las actualizaciones solo se bajan de tu proyecto de GitHub y se comprueban antes de instalarse. Por eso tu cuenta de
+  GitHub es importante: ponle la **verificación en dos pasos** (GitHub → Settings → Password and authentication).
 - Las claves de Discord, la contraseña de OBS y la sesión de Claude Code **se quedan en el PC**: nunca se mandan al
   móvil ni salen en la página.
 - Lo único que sale a internet: el tiempo (Open-Meteo, solo con la zona aproximada de tu ciudad), el uso de Claude (a Anthropic, con tu propia

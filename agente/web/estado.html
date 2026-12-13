@@ -186,6 +186,12 @@
   .qr-img { width: 150px; height: 150px; flex: none; border-radius: 14px; overflow: hidden; background: #fff; }
   .qr-img svg { width: 100%; height: 100%; display: block; }
   .clave-grande { font-size: 22px; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; display: block; margin: 4px 0; }
+  .actualizacion { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding: 14px 16px 14px 20px; border-radius: 18px;
+                   background: linear-gradient(120deg, rgba(79,125,255,.35), rgba(162,75,240,.35)); border: 1px solid rgba(255,255,255,.25); }
+  .actualizacion div { flex: 1; display: grid; gap: 2px; font-size: 14px; }
+  .actualizacion span { color: var(--suave); font-size: 13px; }
+  button.enlace { background: none; border: 0; padding: 0; font-size: 13px; text-decoration: underline; color: #fff; font-weight: 600; }
+  .consumo { line-height: 1.8; }
   .consumo { margin-top: 26px; text-align: center; font-size: 13px; color: var(--suave); }
 </style>
 </head>
@@ -200,6 +206,11 @@
     </div>
     <div class="numero-chip" id="numero-chip" title="Si cambias de red, escribe este número en la app del móvil">Número del PC <b id="numero-cab">–</b></div>
   </header>
+
+  <div class="actualizacion" id="banner-act" hidden>
+    <div><b id="act-titulo"></b><span id="act-notas"></span></div>
+    <button class="principal" id="act-instalar">Actualizar ahora</button>
+  </div>
 
   <nav class="pestanas" id="pestanas">
     <button data-v="botones">Botones</button>
@@ -237,6 +248,7 @@
               <option value="atajo">Pulsar un atajo de teclado</option>
               <option value="abrir">Abrir un programa, archivo o carpeta</option>
               <option value="comando">Ejecutar una orden (avanzado)</option>
+              <option value="salida">Cambiar la salida de sonido (cascos ↔ altavoces)</option>
               <option value="nada">Nada (solo decorativo)</option>
             </select></label>
           <div id="e-campos"></div>
@@ -271,8 +283,11 @@
       </div>
       <div class="tarjeta">
         <h2>Pestañas del móvil</h2>
-        <p class="ayuda">Inicio · Botones (todos tus botones) · PC (procesador, gráfica, memoria, red y uso de Claude en grande).</p>
-        <div class="fila"><label class="check"><input type="checkbox" id="c-sistema"> Enseñar la pestaña «PC»</label></div>
+        <p class="ayuda">Inicio · Botones (todos tus botones y el mezclador de volumen) · PC (procesador, gráfica, memoria, red y Claude en grande).</p>
+        <div class="fila"><label class="check"><input type="checkbox" id="c-mezclador"> Mezclador de volumen junto a los botones</label></div>
+        <div class="fila" style="margin-top:8px"><label class="check"><input type="checkbox" id="c-sistema"> Enseñar la pestaña «PC»</label></div>
+        <h3>Vibración al tocar</h3>
+        <div class="fila" id="vibraciones" style="margin-top:0"><button data-v="no">Sin vibración</button><button data-v="suave">Suave (como el teclado)</button><button data-v="normal">Más fuerte</button></div>
       </div>
     </div>
   </section>
@@ -425,7 +440,7 @@
         </div>
       </div>
     </div>
-    <p class="consumo" id="consumo"></p>
+    <p class="consumo"><span id="consumo"></span><br>Versión {{VERSION}} · <button class="enlace" id="act-mirar">Buscar actualizaciones</button> <span id="act-aviso"></span></p>
   </section>
 </main>
 
@@ -477,6 +492,8 @@ function conectar() {
     if (d.agente) $("consumo").textContent = `Phone Deck está usando ${estado.agente.ramMb.toFixed(0)} MB de memoria y un ${estado.agente.cpu.toFixed(1)} % del procesador.`;
     if (d.discord || d.obs) pintarIntegraciones();
     if ("claude" in d) pintarClaudePc();
+    if (d.actualizacion) pintarActualizacion();
+    if (d.salidas && actual()?.accion.tipo === "salida" && !document.activeElement?.closest("#c-salidas")) pintarSalidasBoton(actual());
   };
   ws.onclose = () => {
     $("punto").className = "punto"; $("conexion").textContent = "Phone Deck no responde. Reintentando…";
@@ -488,7 +505,7 @@ conectar();
 // ==================== BOTONES ====================
 let botones = { filas: 2, lista: [] }, elegido = null, guardarTimer = 0;
 const ACCION_NUEVA = { app: { id: "", nombre: "" }, abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
-                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {}, discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
+                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {}, salida: { salidas: [] }, discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
 async function cargarBotones() { botones = await (await fetch("/api/botones")).json(); pintarBotonera(); }
 const actual = () => botones.lista.find((t) => t.id === elegido);
 
@@ -577,6 +594,8 @@ function pintarCampos(t) {
     bloquear: '<p class="ayuda">Bloquea Windows al momento (como Win+L).</p>',
     comando: campo("Orden de la consola (cmd)", '<textarea id="c-linea" placeholder="p. ej. start steam://rungameid/730"></textarea>', "Se ejecuta sin ventana, con tus permisos. Solo se cambia desde aquí."),
     nada: "",
+    salida: `<div class="campo"><span>Entre cuáles cambia</span><div class="nota">Marca las salidas por las que va pasando el botón (cada toque, la siguiente) y ponles el nombre y el dibujo que quieras: el botón del móvil enseña la que suena ahora. Sin marcar ninguna, pasa por todas.</div>
+              <ul class="lista" id="c-salidas"></ul></div>`,
     discord: campo("Qué hace", '<select id="c-que"><option value="micro">Silenciar / activar el micro</option><option value="cascos">Ensordecer / volver a oír</option></select>',
              "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (pestaña «Discord, OBS y más»)."),
     obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar el directo</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
@@ -589,6 +608,7 @@ function pintarCampos(t) {
   enlazar("c-tecla", "tecla"); enlazar("c-modo", "modo"); enlazar("c-linea", "linea"); enlazar("c-que", "que"); enlazar("c-escena", "escena");
   if (a.tipo === "obs") $("c-que").addEventListener("change", () => { $("c-escena-caja").hidden = $("c-que").value !== "escena"; });
   if (a.tipo === "app") pintarApps(t);
+  if (a.tipo === "salida") pintarSalidasBoton(t);
   const tk = $("c-teclas");
   if (tk) tk.onkeydown = (ev) => {
     if (ev.key === "Tab") return;
@@ -651,6 +671,46 @@ async function pintarApps(t) {
   };
   buscar.oninput = dibujar;
   dibujar();
+}
+
+// «Cambiar salida»: las salidas de sonido que tiene ahora el PC (llegan por la conexión en vivo) y las que lleva el botón
+const iconoSalida = (n) => /auric|cascos|headphone|headset|airpods|buds/i.test(n) ? "cascos" : /monitor|hdmi|display|nvidia|lg |samsung|tv/i.test(n) ? "escritorio" : "altavoz";
+const DIBUJOS_SALIDA = [["cascos", "Cascos"], ["altavoz", "Altavoz"], ["escritorio", "Pantalla"], ["musica", "Música"], ["mando", "Mando"], ["microfono", "Micro"]];
+function pintarSalidasBoton(t) {
+  const ul = $("c-salidas");
+  if (!ul || actual() !== t) return;
+  const ahora = estado.salidas?.lista || [];
+  // las que ya lleva el botón aunque ahora no estén enchufadas (p. ej. los cascos apagados)
+  const todas = [...ahora];
+  for (const x of t.accion.salidas) if (!todas.some((y) => y.id === x.id)) todas.push({ id: x.id, nombre: x.nombre + " (no está enchufada)" });
+  ul.innerHTML = todas.length ? "" : "<li>Esperando a que el PC diga sus salidas de sonido…</li>";
+  for (const s of todas) {
+    const mia = t.accion.salidas.find((x) => x.id === s.id);
+    const li = document.createElement("li");
+    li.style.cssText = "display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center";
+    li.innerHTML = `<input type="checkbox"><span></span><span></span><div class="fila" style="margin:0;flex-wrap:nowrap"><input type="text" maxlength="40" style="flex:1;min-width:0;width:auto" placeholder="Nombre en el botón"><select style="width:auto;flex:none"></select></div>`;
+    const [caja, nombre, , fila] = li.children;
+    nombre.textContent = s.nombre + (estado.salidas?.actual === s.id ? " · suena ahora" : "");
+    const [inp, sel] = fila.children;
+    for (const [v, n] of DIBUJOS_SALIDA) sel.add(new Option(n, v));
+    caja.checked = !!mia;
+    fila.style.visibility = mia ? "" : "hidden";
+    inp.value = mia ? mia.nombre : s.nombre.replace(/\s*\(.*\)\s*$/, "").slice(0, 40);
+    sel.value = mia ? mia.icono : iconoSalida(s.nombre);
+    const guardarSalidas = () => {
+      cambiar((x) => {
+        const resto = x.accion.salidas.filter((y) => y.id !== s.id);
+        if (caja.checked) {
+          const nueva = { id: s.id, nombre: inp.value.trim() || "Salida", icono: sel.value };
+          const i = x.accion.salidas.findIndex((y) => y.id === s.id);
+          x.accion.salidas = i >= 0 ? x.accion.salidas.map((y) => (y.id === s.id ? nueva : y)) : [...resto, nueva];
+        } else x.accion.salidas = resto;
+      }, true);
+      fila.style.visibility = caja.checked ? "" : "hidden";
+    };
+    caja.onchange = guardarSalidas; inp.oninput = guardarSalidas; sel.onchange = guardarSalidas;
+    ul.appendChild(li);
+  }
 }
 
 function cambiar(fn, sinRepintar) {
@@ -718,7 +778,8 @@ const GALERIA = [
     { nombre: "Anterior", icono: "anterior", color: "#06b6d4", desc: "Canción anterior", accion: { tipo: "multimedia", tecla: "anterior" } },
     { nombre: "Subir", icono: "volumen-mas", color: "#4f8cff", desc: "Subir el volumen", accion: { tipo: "multimedia", tecla: "subir" } },
     { nombre: "Bajar", icono: "volumen-menos", color: "#4f8cff", desc: "Bajar el volumen", accion: { tipo: "multimedia", tecla: "bajar" } },
-    { nombre: "Silenciar PC", icono: "silencio", color: "#ec4899", desc: "Quitar el sonido", accion: { tipo: "multimedia", tecla: "silencio" } } ] },
+    { nombre: "Silenciar PC", icono: "silencio", color: "#ec4899", desc: "Quitar el sonido", accion: { tipo: "multimedia", tecla: "silencio" } },
+    { nombre: "Salida", icono: "cascos", color: "#14b8a6", desc: "Cascos ↔ altavoces", accion: { tipo: "salida", salidas: [] } } ] },
   { cat: "pc", titulo: "PC", items: [
     { nombre: "Captura", icono: "recorte", color: "#4f8cff", desc: "Recortar un trozo", accion: { tipo: "captura", modo: "recorte" } },
     { nombre: "Pantallazo", icono: "imagen", color: "#8b5cf6", desc: "Pantalla entera a Imágenes", accion: { tipo: "captura", modo: "pantalla" } },
@@ -852,6 +913,11 @@ function pintarLienzo() {
     oc.appendChild(b);
   }
   $("c-sistema").checked = apariencia.sistema !== false;
+  $("c-mezclador").checked = apariencia.mezclador !== false;
+  for (const b of $("vibraciones").children) {
+    b.classList.toggle("principal", b.dataset.v === (apariencia.vibracion || "suave"));
+    b.onclick = async () => { await orden("/api/apariencia", "POST", { vibracion: b.dataset.v }); apariencia.vibracion = b.dataset.v; pintarLienzo(); };
+  }
 }
 function colocarPieza(el, [x, y, w, h]) {
   Object.assign(el.style, { left: `calc(${x / 24 * 100}% + 3px)`, top: `calc(${y / 6 * 100}% + 3px)`, width: `calc(${w / 24 * 100}% - 6px)`, height: `calc(${h / 6 * 100}% - 6px)` });
@@ -880,6 +946,7 @@ function empezar(ev, el, n, tamano) {
   };
 }
 $("d-serie").onclick = async () => { await orden("/api/apariencia", "POST", { diseno: null }); apariencia.diseno = null; pintarLienzo(); };
+$("c-mezclador").onchange = () => { orden("/api/apariencia", "POST", { mezclador: $("c-mezclador").checked }); apariencia.mezclador = $("c-mezclador").checked; };
 $("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
 function pintarMinisPc() {
   if (!apariencia) return;
@@ -1073,6 +1140,31 @@ async function cargarPlugins() {
 $("pl-abrir").onclick = () => orden("/api/plugins/abrir");
 $("pl-leer").onclick = cargarPlugins;
 cargarPlugins();
+
+// ==================== ACTUALIZACIONES ====================
+function pintarActualizacion() {
+  const a = estado.actualizacion;
+  $("banner-act").hidden = !a.nueva;
+  if (!a.nueva) return;
+  $("act-titulo").textContent = a.estado === "descargando" ? `Descargando la versión ${a.nueva}…` : `Hay una versión nueva: ${a.nueva} (tienes la ${a.actual})`;
+  $("act-notas").textContent = a.error ? "⚠ " + a.error : a.notas || "Se descarga de GitHub, se comprueba y se abre sola. No pierdes nada.";
+  $("act-instalar").disabled = a.estado === "descargando";
+}
+$("act-instalar").onclick = async () => {
+  $("act-instalar").disabled = true;
+  const r = await fetch("/api/actualizar", { method: "POST" }).catch(() => null);
+  if (r && r.ok) { $("act-titulo").textContent = "Instalada ✓ Abriendo la versión nueva…"; $("act-notas").textContent = "Esta página se recarga sola en unos segundos."; setTimeout(() => location.reload(), 6000); }
+  else $("act-instalar").disabled = false;
+};
+async function mirarActualizacion() {
+  aviso("act-aviso", "Mirando…", true);
+  const r = await fetch("/api/actualizar/mirar", { method: "POST" });
+  if (!r.ok) return aviso("act-aviso", (await r.json().catch(() => ({}))).error || "No se ha podido mirar");
+  const { nueva } = await r.json();
+  aviso("act-aviso", nueva ? "¡Hay una nueva! Mira arriba." : "Tienes la última ✓", true);
+}
+$("act-mirar").onclick = mirarActualizacion;
+if (location.hash === "#actualizar") { history.replaceState(null, "", "/"); irA("movil"); mirarActualizacion(); }
 
 // ==================== MÓVIL ====================
 function pintarWifi() {

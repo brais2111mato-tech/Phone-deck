@@ -73,11 +73,25 @@ pub struct Apariencia {
     pub diseno: Option<std::collections::BTreeMap<String, [u8; 4]>>,
     /// Enseñar la página Sistema (CPU, GPU, red… en grande).
     pub sistema: bool,
+    /// Enseñar el mezclador de volumen en la pestaña Botones.
+    pub mezclador: bool,
+    /// Vibración al tocar: "no", "suave" (como el teclado) o "normal".
+    pub vibracion: String,
 }
 
 impl Default for Apariencia {
     fn default() -> Self {
-        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "ram".into(), "claude".into()], diseno: None, sistema: true }
+        Self {
+            fondo: "aurora".into(),
+            ciudad: None,
+            acento: None,
+            cristal: "normal".into(),
+            minis: vec!["cpu".into(), "ram".into(), "claude".into()],
+            diseno: None,
+            sistema: true,
+            mezclador: true,
+            vibracion: "suave".into(),
+        }
     }
 }
 

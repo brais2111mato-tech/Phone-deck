@@ -20,12 +20,14 @@ pub fn ejecutar(puerto: u16) {
     let numero = MenuItem::new("Número para el móvil: …", false, None);
     arreglar_autoarranque();
     let inicio = CheckMenuItem::new("Iniciar con Windows", true, autoarranque_activo(), None);
+    let actualizar = MenuItem::new("Buscar actualizaciones", true, None);
     let salir = MenuItem::new("Salir", true, None);
     let _ = menu.append_items(&[
         &abrir,
         &numero,
         &PredefinedMenuItem::separator(),
         &inicio,
+        &actualizar,
         &PredefinedMenuItem::separator(),
         &salir,
     ]);
@@ -39,6 +41,7 @@ pub fn ejecutar(puerto: u16) {
         .expect("icono de la bandeja");
 
     let mut ultimo: Option<Option<String>> = None;
+    let mut nueva_vista: Option<String> = None;
     let mut msg: MSG = unsafe { std::mem::zeroed() };
     loop {
         let r = unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) };
@@ -59,6 +62,15 @@ pub fn ejecutar(puerto: u16) {
             let _ = icono_bandeja.set_tooltip(Some(format!("{NOMBRE} · {texto}")));
             ultimo = Some(ahora);
         }
+        // hay versión nueva: el menú lo dice (y al pulsarlo se abre la página del PC, donde está el botón)
+        let nueva = crate::actualizar::hay_nueva();
+        if nueva != nueva_vista {
+            actualizar.set_text(match &nueva {
+                Some(v) => format!("★ Actualizar a la versión {v}"),
+                None => "Buscar actualizaciones".to_string(),
+            });
+            nueva_vista = nueva;
+        }
         while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
                 abrir_navegador(&url);
@@ -67,6 +79,8 @@ pub fn ejecutar(puerto: u16) {
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == abrir.id() {
                 abrir_navegador(&url);
+            } else if ev.id == actualizar.id() {
+                abrir_navegador(&format!("{url}#actualizar"));
             } else if ev.id == inicio.id() {
                 let quiero = inicio.is_checked();
                 if set_autoarranque(quiero).is_err() {

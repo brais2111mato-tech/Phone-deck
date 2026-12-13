@@ -45,6 +45,8 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/ajustes", get(ajustes).post(guardar_ajustes))
         .route("/api/wifi/emparejar", post(emparejar_wifi))
         .route("/api/cortafuegos", post(cortafuegos))
+        .route("/api/actualizar/mirar", post(mirar_actualizacion))
+        .route("/api/actualizar", post(actualizar))
         .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
         .route("/api/botones", get(botones).post(guardar_botones))
         .route("/api/botones/probar", post(probar_boton))
@@ -177,7 +179,14 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
 /// Al móvil solo le llega cómo se ve cada botón (nombre, icono, color), nunca lo que hace.
 pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
     let c = almacen.leer();
-    let lista: Vec<_> = c.botones.iter().map(|b| json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() })).collect();
+    let lista: Vec<_> = c.botones.iter().map(|b| {
+            let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() });
+            // «Cambiar salida»: el botón enseña el nombre y el dibujo de la salida que suena ahora
+            if let crate::acciones::Accion::Salida { salidas } = &b.accion {
+                t["salidas"] = json!(salidas);
+            }
+            t
+        }).collect();
     let mut m = serde_json::Map::new();
     m.insert("botones".into(), json!({ "filas": c.botones_filas, "lista": lista }));
     hub.publicar(m);
@@ -260,6 +269,8 @@ struct CambioApariencia {
     #[serde(default, deserialize_with = "presente")]
     diseno: Option<Option<std::collections::BTreeMap<String, [u8; 4]>>>,
     sistema: Option<bool>,
+    mezclador: Option<bool>,
+    vibracion: Option<String>,
 }
 
 /// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
@@ -282,6 +293,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         if h.len() != 7 || !h.starts_with('#') || !h[1..].chars().all(|c| c.is_ascii_hexdigit()) {
             return StatusCode::BAD_REQUEST;
         }
+    }
+    if a.vibracion.as_deref().is_some_and(|v| !["no", "suave", "normal"].contains(&v)) {
+        return StatusCode::BAD_REQUEST;
     }
     if a.cristal.as_deref().is_some_and(|c| !["transparente", "normal", "esmerilado"].contains(&c)) {
         return StatusCode::BAD_REQUEST;
@@ -319,6 +333,12 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(v) = a.sistema {
             c.apariencia.sistema = v;
+        }
+        if let Some(v) = a.mezclador {
+            c.apariencia.mezclador = v;
+        }
+        if let Some(v) = a.vibracion {
+            c.apariencia.vibracion = v;
         }
     });
     publicar_apariencia(&e.hub, &e.almacen);
@@ -360,6 +380,24 @@ async fn emparejar_wifi(State(e): State<Estado>) -> Response {
 /// Para usarlo fuera de casa (otro Wi-Fi, o los datos del móvil compartidos con el portátil): Windows suele marcar esas
 /// redes como «públicas» y su cortafuegos corta el panel. Esto pide permiso de administrador UNA vez y deja pasar al
 /// panel en cualquier red, pero solo desde la propia red local (el programa, además, ya rechaza todo lo que no sea de casa).
+async fn mirar_actualizacion(State(e): State<Estado>) -> Response {
+    let hub = e.hub.clone();
+    match tokio::task::spawn_blocking(move || crate::actualizar::mirar(&hub)).await {
+        Ok(None) => Json(json!({ "nueva": crate::actualizar::hay_nueva() })).into_response(),
+        Ok(Some(m)) => (StatusCode::BAD_GATEWAY, Json(json!({ "error": m }))).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+async fn actualizar(State(e): State<Estado>) -> Response {
+    let hub = e.hub.clone();
+    match tokio::task::spawn_blocking(move || crate::actualizar::instalar(&hub)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Err(m)) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": m }))).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
 async fn cortafuegos() -> Response {
     #[cfg(windows)]
     {

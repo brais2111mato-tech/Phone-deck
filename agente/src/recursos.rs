@@ -68,3 +68,4 @@ async fn caratula(Path(id): Path<String>) -> Response {
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
+

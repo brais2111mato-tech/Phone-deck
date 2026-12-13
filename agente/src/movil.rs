@@ -130,6 +130,7 @@ pub fn rutas(estado: Estado) -> Router {
         .route("/api/sesion", get(sesion))
         .route("/api/hola", get(hola).options(hola_permiso))
         .route("/ws", get(ws))
+        .route("/mezcla/icono/{id}", get(icono_app))
         .route("/sin-conexion.html", get(|| async { Html(SIN_CONEXION) }))
         .route("/manifest.webmanifest", get(|| async { ([(header::CONTENT_TYPE, "application/manifest+json")], MANIFIESTO) }))
         .route("/sw.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript"), (header::CACHE_CONTROL, "no-cache")], SW) }))
@@ -334,6 +335,17 @@ async fn sesion(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>
     }
 }
 
+/// El icono de una app del mezclador: solo para móviles emparejados (diría qué programas tienen sonido).
+async fn icono_app(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>, axum::extract::Path(id): axum::extract::Path<String>) -> Response {
+    if movil_actual(&e, &h, &q).is_none() {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    match crate::mezcla::icono(&id).filter(|(b, _)| !b.is_empty()) {
+        Some((b, tipo)) => ([(header::CONTENT_TYPE, tipo), (header::CACHE_CONTROL, "private, max-age=86400")], b.to_vec()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 async fn ws(State(e): State<Estado>, h: HeaderMap, Query(q): Query<ConClave>, up: WebSocketUpgrade) -> Response {
     if !origen_movil(&h) {
         return StatusCode::FORBIDDEN.into_response();
@@ -369,6 +381,11 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                                 let resp = serde_json::json!({ "t": "pong", "n": v.get("n"), "pc": crate::musica::ahora_ms() }).to_string();
                                 if socket.send(Message::Text(resp.into())).await.is_err() { break }
                             }
+                            Some("mezcla") => {
+                                if let Some(o) = crate::mezcla::orden_de(&v) { crate::mezcla::mandar(o) }
+                            }
+                            // el panel avisa mientras el mezclador está a la vista: solo entonces se mide el sonido
+                            Some("ver") => crate::mezcla::visto(),
                             Some("musica") => {
                                 if let Some(o) = crate::musica::orden_de(&v) { crate::musica::mandar(o) }
                             }

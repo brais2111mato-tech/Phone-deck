@@ -61,7 +61,20 @@ pub enum Accion {
         #[serde(default)]
         escena: String,
     },
+    /// cambiar la salida de sonido: pasa a la siguiente de la lista (vacía: a la siguiente de todas)
+    Salida {
+        #[serde(default)]
+        salidas: Vec<SalidaBoton>,
+    },
     Nada,
+}
+
+/// Una salida de sonido en un botón «Cambiar salida», con el nombre y el dibujo que quieras.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct SalidaBoton {
+    pub id: String,
+    pub nombre: String,
+    pub icono: String,
 }
 
 impl Accion {
@@ -71,6 +84,7 @@ impl Accion {
             Accion::Discord { que } => Some(format!("discord:{que}")),
             Accion::Obs { que, escena } if que == "escena" => Some(format!("obs:escena:{escena}")),
             Accion::Obs { que, .. } => Some(format!("obs:{que}")),
+            Accion::Salida { .. } => Some("salida".into()),
             _ => None,
         }
     }
@@ -131,7 +145,7 @@ pub fn validar(b: &Boton) -> Result<(), String> {
     if !corto(&b.nombre, 40) {
         return Err(format!("«{}»: el nombre es demasiado largo", b.nombre));
     }
-    if b.icono.is_empty() || !corto(&b.icono, 30) || !b.icono.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+    if !icono_valido(&b.icono) {
         return Err("icono no válido".into());
     }
     if b.color.len() != 7 || !b.color.starts_with('#') || !b.color[1..].chars().all(|c| c.is_ascii_hexdigit()) {
@@ -156,8 +170,18 @@ pub fn validar(b: &Boton) -> Result<(), String> {
         Accion::Obs { que, escena } if que == "escena" && (escena.trim().is_empty() || !corto(escena, 200)) => {
             Err(format!("«{}»: elige a qué escena cambiar", b.nombre))
         }
+        Accion::Salida { salidas } if salidas.len() > 8 => Err(format!("«{}»: como mucho 8 salidas", b.nombre)),
+        Accion::Salida { salidas }
+            if salidas.iter().any(|x| x.id.is_empty() || !corto(&x.id, 200) || !corto(&x.nombre, 40) || !icono_valido(&x.icono)) =>
+        {
+            Err(format!("«{}»: alguna salida no vale", b.nombre))
+        }
         _ => Ok(()),
     }
+}
+
+fn icono_valido(i: &str) -> bool {
+    !i.is_empty() && i.chars().count() <= 30 && i.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 /// "Ctrl+Shift+Esc" → códigos de tecla de Windows (los modificadores primero). `None` si algo no se entiende.
@@ -224,6 +248,10 @@ pub fn ejecutar(a: &Accion) -> Result<(), String> {
                 "pausa" => Orden::Pausa,
                 _ => Orden::Escena(escena.clone()),
             });
+            Ok(())
+        }
+        Accion::Salida { salidas } => {
+            crate::mezcla::mandar(crate::mezcla::Orden::SiguienteSalida(salidas.iter().map(|x| x.id.clone()).collect()));
             Ok(())
         }
         _ => sistema::ejecutar(a),

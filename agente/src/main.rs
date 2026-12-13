@@ -7,12 +7,14 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod acciones;
+mod actualizar;
 mod adb;
 mod claude;
 mod config;
 mod discord;
 mod hub;
 mod metricas;
+mod mezcla;
 mod movil;
 mod musica;
 mod obs;
@@ -29,6 +31,8 @@ mod gpu_windows;
 mod temperatura_windows;
 #[cfg(windows)]
 mod musica_windows;
+#[cfg(windows)]
+mod mezcla_windows;
 
 use std::sync::Arc;
 
@@ -40,6 +44,15 @@ pub fn puerto() -> u16 {
 
 fn main() {
     // Una sola copia en marcha: si el puerto ya está ocupado, ya hay otra (abrimos su página y salimos).
+    // Recién actualizado: la versión anterior tarda un momento en cerrarse y soltar el puerto.
+    if std::env::args().any(|a| a == "--tras-actualizar") {
+        for _ in 0..40 {
+            if std::net::TcpListener::bind(("127.0.0.1", puerto())).is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    }
     let listener = match std::net::TcpListener::bind(("127.0.0.1", puerto())) {
         Ok(l) => l,
         Err(e) => {
@@ -67,6 +80,8 @@ fn main() {
     servidor::publicar_apariencia(&hub, &almacen);
     servidor::publicar_botones(&hub, &almacen);
     musica::iniciar(hub.clone());
+    mezcla::iniciar(hub.clone());
+    actualizar::iniciar(hub.clone());
     discord::iniciar(hub.clone(), almacen.clone());
     obs::iniciar(hub.clone(), almacen.clone());
     claude::iniciar(hub.clone());

@@ -1,6 +1,6 @@
 // La app guarda su propia «carcasa» en el móvil: se abre aunque no haya internet (o GitHub no cargue, p. ej. en China).
 // Siempre enseña la copia guardada al momento y, de fondo, baja la nueva si la hay (se verá la próxima vez).
-const CACHE = "phone-deck-app-v1";
+const CACHE = "phone-deck-app-v2";
 const ARCHIVOS = ["./", "manifest.webmanifest", "inter.woff2", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-mascara-512.png"];
 
 self.addEventListener("install", (e) => {

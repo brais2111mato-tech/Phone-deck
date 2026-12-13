@@ -190,6 +190,18 @@ En la página del PC, tarjeta **«Diseño de Inicio»**:
   Discord, OBS y PC. Página del PC rediseñada por pestañas.
 - Las notificaciones del móvil no se pueden leer desde una web, y las de Windows piden una app firmada: descartado.
 
+## Versión 1.2: mezclador, salida de sonido y actualizaciones
+
+- **Mezclador** (`mezcla.rs`, `mezcla_windows.rs`): sesiones de sonido de WASAPI agrupadas por programa, volumen y
+  silencio (`ISimpleAudioVolume`), medidor (`IAudioMeterInformation`, ~10 veces/s solo mientras el panel avisa con
+  `{"t":"ver"}`), icono del .exe a PNG 64×64 (servido solo a móviles emparejados) y salida por defecto
+  (`IPolicyConfig`). Claves: `mezcla`, `niveles`, `salidas`.
+- **Botón `salida`**: pasa a la siguiente salida de su lista (vacía: todas); el móvil enseña la actual.
+- **Vibración**: `navigator.vibrate` en la app fija (Chrome no deja vibrar dentro de un iframe de otro origen).
+- **Actualizaciones** (`actualizar.rs`): `entregas/version.json` (`version`, `sha256`, `notas`) +
+  `entregas/phone-deck.exe` en `raw.githubusercontent.com`. Nunca a una versión más vieja. Al publicar una versión hay
+  que subir el .exe **y** regenerar `version.json` con su SHA-256.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`

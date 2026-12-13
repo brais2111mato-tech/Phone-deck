@@ -187,6 +187,8 @@ addEventListener("message", (ev) => {
   if (!actual || ev.origin !== `https://${actual}:${PUERTO}` || !ev.data || ev.data.pd !== 1) return;
   const m = ev.data;
   if (m.t === "clave") { datos.clave = m.clave; guardar(datos); }
+  // vibración al tocar (el panel no puede vibrar por sí mismo dentro de la app)
+  if (m.t === "vibrar") { try { navigator.vibrate && navigator.vibrate(Math.max(1, Math.min(60, +m.ms || 9))); } catch {} }
   if (m.t === "conectado") { $("aviso").hidden = true; clearInterval(buscandoOtra); buscandoOtra = null; mandarBateria(); }
   if (m.t === "sin-permiso") { datos.clave = null; guardar(datos); pedirNumero("El PC ya no reconoce este móvil. Empareja otra vez.", "Hay que emparejar"); }
   if (m.t === "error") pedirNumero(m.error === "Código incorrecto o caducado" ? "El código no vale o ha caducado. Pide otro en el PC." : m.error);
