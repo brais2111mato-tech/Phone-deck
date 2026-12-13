@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
-  "sha256": "99577a9cc7dc6455e451964bb4bc9b8604cb39aa51636f8c3ecd54e974e7f43a",
-  "notas": "Muchos botones nuevos en «Añadir botón»: juegos, ventanas, navegador, apagar/suspender y logos de verdad."
+  "version": "1.8.1",
+  "sha256": "081005de767ae9d4a4f90945abb88305b528638b38bdf4fe80c6c1fc34000767",
+  "notas": "Botones de NVIDIA para clips: guardar clip, grabar, captura y menú."
 }

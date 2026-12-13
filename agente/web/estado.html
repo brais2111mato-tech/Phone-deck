@@ -752,6 +752,12 @@ const GALERIA = [
     { nombre: "Directo", icono: "directo", color: "#8b5cf6", desc: "Empezar / parar", accion: { tipo: "obs", que: "emitir", escena: "" } },
     { nombre: "Pausa", icono: "pausa", color: "#f97316", desc: "Pausar la grabación", accion: { tipo: "obs", que: "pausa", escena: "" } },
     ...(estado.obs?.escenas || []).slice(0, 12).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", desc: "Escena de OBS", accion: { tipo: "obs", que: "escena", escena: e } })) ] },
+  { cat: "juegos", titulo: "NVIDIA (con la app de NVIDIA o GeForce Experience abierta)", items: [
+    K("Guardar clip", "Alt+F10", "temporizador", "#76b900", "Guarda lo último que ha pasado (Repetición instantánea)"),
+    K("Grabar", "Alt+F9", "grabar", "#76b900", "Empieza / para de grabar"),
+    K("Captura", "Alt+F1", "camara", "#76b900", "Foto del juego"),
+    K("Repetición on/off", "Alt+Shift+F10", "recargar", "#76b900", "Enciende o apaga la repetición instantánea"),
+    K("Menú NVIDIA", "Alt+Z", "controles", "#76b900", "Abre la ventana de NVIDIA") ] },
   { cat: "juegos", titulo: "Jugar y grabar (Xbox Game Bar de Windows)", items: [
     K("Grabar clip", "Win+Alt+R", "grabar", "#ef4444", "Empieza / para de grabar el juego"),
     K("Guardar jugada", "Win+Alt+G", "temporizador", "#f97316", "Guarda los últimos segundos (actívalo en la Game Bar)"),
