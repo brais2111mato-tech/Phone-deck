@@ -38,7 +38,7 @@
   .pestanas .punto-aviso { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff922b; margin-left: 6px; vertical-align: 2px; }
 
   /* ---------- piezas comunes ---------- */
-  .tarjeta { background: var(--caja); border: 1px solid var(--linea); border-radius: 22px; padding: 20px 22px; }
+  .tarjeta { background: var(--caja); border: 1px solid var(--linea); border-radius: 16px; padding: 20px 22px; }
   .tarjeta + .tarjeta { margin-top: 16px; }
   .tarjeta h2 { font-size: 17px; font-weight: 700; }
   .tarjeta h3 { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 20px 0 10px; }
@@ -84,7 +84,7 @@
   .botones-vista > .tarjeta + .tarjeta { margin-top: 0; }
   @media (max-width: 860px) { .botones-vista { grid-template-columns: 1fr; } }
   .botonera { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; margin-top: 16px; }
-  .mini-tecla { aspect-ratio: 1; border-radius: 22px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%;
+  .mini-tecla { aspect-ratio: 1; border-radius: 14px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%;
                 background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 600; position: relative; cursor: pointer; }
   .mini-tecla .ti { width: 46%; aspect-ratio: 1; border-radius: 27%; display: grid; place-items: center; color: #fff;
                     background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white), var(--color) 48%, color-mix(in srgb, var(--color) 78%, black));
@@ -145,20 +145,19 @@
   .galeria .cargando { grid-column: 1 / -1; color: var(--suave); font-size: 14px; padding: 10px 0; }
 
   /* ---------- pantalla de Inicio ---------- */
-  .lienzo { position: relative; aspect-ratio: 844 / 390; border-radius: 22px; overflow: hidden; background: #111 center / cover; touch-action: none; user-select: none;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); margin-top: 16px; }
-  .lienzo::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12;
-                    background-image: linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px);
-                    background-size: calc(100% / 24) calc(100% / 6); }
-  .pieza { position: absolute; border-radius: 14px; background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.5); cursor: grab;
-           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; place-items: center; text-align: center;
-           font-size: 13px; font-weight: 650; text-shadow: 0 1px 3px rgba(0,0,0,.5); transition: left .12s, top .12s, width .12s, height .12s; padding: 4px; }
-  .pieza.moviendo { cursor: grabbing; transition: none; z-index: 2; background: rgba(255,255,255,.3); }
-  .pieza.mal { border-color: #ff6b6b; background: rgba(255,80,80,.3); }
-  .pieza .esquina { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; cursor: nwse-resize;
-                    border-right: 3px solid #fff; border-bottom: 3px solid #fff; border-radius: 0 0 9px 0; opacity: .8; }
-  .pieza .quitar { position: absolute; top: 4px; right: 5px; width: 22px; height: 22px; padding: 0; justify-content: center; border-radius: 50%; font-size: 13px; line-height: 1;
-                   background: rgba(0,0,0,.35); border: 0; }
+  .lienzo { position: relative; aspect-ratio: 844 / 390; border-radius: 16px; overflow: hidden; background: #111 center / cover; user-select: none;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); margin-top: 16px; display: grid; grid-template-columns: repeat(24, 1fr); grid-template-rows: repeat(6, 1fr);
+            gap: 8px; padding: 10px; touch-action: none; }
+  .pieza { border-radius: 10px; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.45); display: grid; place-items: center; text-align: center;
+           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 14px; font-weight: 650; text-shadow: 0 1px 3px rgba(0,0,0,.5); padding: 4px; color: #fff; }
+  button.pieza { cursor: grab; }
+  button.pieza:hover { background: rgba(255,255,255,.26); }
+  .pieza.fija { opacity: .75; border-style: dashed; }
+  .pieza.elegida { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+  .pieza.destino { background: rgba(255,255,255,.35); }
+  .pieza.moviendo { opacity: .5; }
+  .opciones-hueco { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .opciones-hueco[hidden] { display: none; }
   .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .minis label { display: grid; gap: 6px; font-size: 13px; color: var(--suave); font-weight: 600; }
   @media (max-width: 700px) { .minis { grid-template-columns: 1fr; } }
@@ -225,8 +224,8 @@
     <div class="botones-vista">
       <div class="tarjeta">
         <div class="titulo-fila"><h2>Tus botones</h2><button class="principal" id="b-anadir">+ Añadir botón</button></div>
-        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. Los <b>4 primeros</b> salen también en la pantalla de Inicio del móvil.
-          Para ponerlos donde quieras en el móvil (y dejar huecos), <b>mantén pulsado un botón en el móvil</b> y arrástralo.</p>
+        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. En el móvil salen seguidos, en este orden (allí también
+          puedes ordenarlos: mantén pulsado uno y arrástralo encima de otro).</p>
         <div class="botonera" id="botonera"></div>
         <div class="fila" id="filas-botones"><span class="ayuda" style="margin:0">Tamaño en el móvil:</span><button data-f="2">Grandes (2 filas)</button><button data-f="3">Normales (3 filas)</button></div>
         <div class="fila"><span class="aviso" id="b-guardado"></span></div>
@@ -270,19 +269,13 @@
   <section class="vista" data-v="inicio" hidden>
     <div class="tarjeta">
       <div class="titulo-fila"><h2>Pantalla de Inicio del móvil</h2><button id="d-serie">Volver a como venía</button></div>
-      <p class="ayuda">Así se ve la primera pestaña. <b>Arrastra</b> una tarjeta para moverla, tira de su <b>esquina</b> para cambiar el tamaño y con <b>×</b> la quitas. El móvil cambia al momento.</p>
+      <p class="ayuda">La música va en medio y a los lados hay <b>6 huecos iguales</b>, como una Stream Deck. <b>Haz clic</b> en un hueco para elegir qué lleva
+        o <b>arrástralo</b> encima de otro para cambiarlos de sitio. El móvil cambia al momento.</p>
       <div class="lienzo" id="lienzo"></div>
-      <div class="fila" id="ocultas"></div>
+      <div class="opciones-hueco" id="opciones-hueco" hidden></div>
       <span class="aviso" id="d-aviso"></span>
     </div>
     <div class="rejilla2" style="margin-top:16px">
-      <div class="tarjeta">
-        <h2>Las tarjetas pequeñas</h2>
-        <p class="ayuda">Qué enseña cada una.</p>
-        <div class="minis fila" id="minis">
-          <label>Tarjeta 1<select></select></label><label>Tarjeta 2<select></select></label><label>Tarjeta 3<select></select></label>
-        </div>
-      </div>
       <div class="tarjeta">
         <h2>Pestañas del móvil</h2>
         <p class="ayuda">Inicio · Botones (todos tus botones y el mezclador de volumen) · PC (procesador, gráfica, memoria, red y Claude en grande).</p>
@@ -523,12 +516,13 @@ function pintarBotonera() {
     b.classList.toggle("principal", +b.dataset.f === botones.filas);
     b.onclick = () => { botones.filas = +b.dataset.f; pintarBotonera(); guardar(); };
   }
+  if (apariencia) pintarLienzo();
   const caja = $("botonera");
   caja.innerHTML = "";
   botones.lista.forEach((t, i) => {
     const el = document.createElement("button");
     el.className = "mini-tecla" + (t.id === elegido ? " elegida" : "");
-    el.innerHTML = (i < 4 ? '<span class="en-inicio">Inicio</span>' : "") + '<span class="ti"></span><span class="tn"></span>';
+    el.innerHTML = '<span class="ti"></span><span class="tn"></span>';
     htmlTecla(el, t);
     el.onclick = () => { elegido = t.id; pintarBotonera(); };
     el.draggable = true;
@@ -869,55 +863,45 @@ function modelo(it, ya) {
 
 // ==================== PANTALLA DE INICIO ====================
 let apariencia = null, listaPlugins = [];
-const SERIE = { reloj: [0, 0, 7, 2], s1: [0, 2, 7, 2], s2: [0, 4, 7, 2], musica: [7, 0, 10, 6], teclas: [17, 0, 7, 4], s3: [17, 4, 7, 2] };
-const MINIMO = { reloj: [4, 2], musica: [9, 4], teclas: [4, 2], s1: [4, 2], s2: [4, 2], s3: [4, 2] };
-const NOMBRE_MINI = { cpu: "CPU", gpu: "Gráfica", ram: "RAM", claude: "Uso de Claude" };
-const minisActuales = () => apariencia.minis || ["cpu", "ram", "claude"];
-function nombrePieza(n) {
-  if (n === "reloj") return "Hora y tiempo";
-  if (n === "musica") return "Música";
-  if (n === "teclas") return "Tus 4 primeros botones";
-  const m = minisActuales()[+n[1] - 1] || "";
-  return NOMBRE_MINI[m] || (listaPlugins.find((p) => "p:" + p.id === m)?.nombre ?? "Tarjeta " + n[1]);
+const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
+const SITIO_HUECO = [[0, 0], [0, 2], [0, 4], [17, 0], [17, 2], [17, 4]];
+const huecosActuales = () => [...(apariencia.huecos || HUECOS_SERIE)];
+let huecoElegido = -1;
+function opcionesHueco() {
+  return [["reloj", "Hora y tiempo"], ["cpu", "CPU"], ["ram", "RAM"], ["gpu", "Gráfica"], ["claude", "Uso de Claude"], ["botones", "2 botones"],
+          ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, p.nombre])];
 }
-const diseno = () => structuredClone(apariencia.diseno || SERIE);
-function cabe(d, n, [x, y, w, h]) {
-  if (x < 0 || y < 0 || x + w > 24 || y + h > 6 || w < MINIMO[n][0] || h < MINIMO[n][1]) return false;
-  return Object.entries(d).every(([o, [ox, oy, ow, oh]]) => o === n || x >= ox + ow || ox >= x + w || y >= oy + oh || oy >= y + h);
+const nombreHueco = (m) => opcionesHueco().find(([v]) => v === m)?.[1] || "(plugin quitado)";
+// qué botones salen en cada hueco de botones (van en el orden de tu lista)
+function textoHueco(h, i) {
+  if (h[i] !== "botones") return nombreHueco(h[i]);
+  const k = h.slice(0, i).filter((x) => x === "botones").length * 2;
+  const n = (botones.lista || []).slice(k, k + 2).map((t) => t.nombre);
+  return n.length ? n.join(" · ") : "2 botones";
 }
-async function guardarDiseno(d) {
-  const r = await enviarJson("/api/apariencia", { diseno: d });
-  if (r.ok) { apariencia.diseno = d; aviso("d-aviso", ""); } else aviso("d-aviso", "No se ha podido guardar");
+async function guardarHuecos(h) {
+  const r = await enviarJson("/api/apariencia", { huecos: h });
+  if (r.ok) { apariencia.huecos = h; aviso("d-aviso", ""); } else aviso("d-aviso", "No se ha podido guardar");
   pintarLienzo();
 }
 function pintarLienzo() {
   if (!apariencia) return;
-  const lz = $("lienzo"), d = diseno();
+  const lz = $("lienzo"), h = huecosActuales();
   lz.style.backgroundImage = `url("/fondos/${apariencia.fondo}.jpg")`;
   lz.innerHTML = "";
-  for (const [n, r] of Object.entries(d)) {
-    if (!MINIMO[n]) continue;
-    const el = document.createElement("div");
-    el.className = "pieza"; el.dataset.n = n;
-    el.innerHTML = '<span></span><button class="quitar" title="Quitar">×</button><i class="esquina"></i>';
-    el.firstChild.textContent = nombrePieza(n);
-    colocarPieza(el, r);
-    el.querySelector(".quitar").onclick = (ev) => { ev.stopPropagation(); const nd = diseno(); delete nd[n]; guardarDiseno(nd); };
-    el.onpointerdown = (ev) => empezar(ev, el, n, ev.target.classList.contains("esquina"));
+  const musica = document.createElement("div");
+  musica.className = "pieza fija"; musica.textContent = "Música"; musica.style.gridArea = "1 / 8 / span 6 / span 10";
+  lz.appendChild(musica);
+  h.forEach((m, i) => {
+    const el = document.createElement("button");
+    el.className = "pieza" + (i === huecoElegido ? " elegida" : ""); el.dataset.i = i;
+    el.textContent = textoHueco(h, i);
+    const [x, y] = SITIO_HUECO[i];
+    el.style.gridArea = `${y + 1} / ${x + 1} / span 2 / span 7`;
+    el.onpointerdown = (ev) => arrastrarHueco(ev, el, i);
     lz.appendChild(el);
-  }
-  const oc = $("ocultas");
-  oc.innerHTML = "";
-  for (const n of Object.keys(SERIE).filter((n) => !d[n])) {
-    const b = document.createElement("button");
-    b.textContent = "+ " + nombrePieza(n);
-    b.onclick = () => {
-      const [w, h] = MINIMO[n], nd = diseno();
-      for (let y = 0; y + h <= 6; y++) for (let x = 0; x + w <= 24; x++) if (cabe(nd, n, [x, y, w, h])) { nd[n] = [x, y, w, h]; return guardarDiseno(nd); }
-      aviso("d-aviso", "No hay sitio: haz más pequeña otra tarjeta primero.");
-    };
-    oc.appendChild(b);
-  }
+  });
+  pintarOpcionesHueco();
   $("c-sistema").checked = apariencia.sistema !== false;
   $("c-mezclador").checked = apariencia.mezclador !== false;
   for (const b of $("vibraciones").children) {
@@ -925,48 +909,48 @@ function pintarLienzo() {
     b.onclick = async () => { await orden("/api/apariencia", "POST", { vibracion: b.dataset.v }); apariencia.vibracion = b.dataset.v; pintarLienzo(); };
   }
 }
-function colocarPieza(el, [x, y, w, h]) {
-  Object.assign(el.style, { left: `calc(${x / 24 * 100}% + 3px)`, top: `calc(${y / 6 * 100}% + 3px)`, width: `calc(${w / 24 * 100}% - 6px)`, height: `calc(${h / 6 * 100}% - 6px)` });
+// elegir qué lleva un hueco: si eso ya estaba en otro hueco, se cambian
+function pintarOpcionesHueco() {
+  const caja = $("opciones-hueco"), h = huecosActuales();
+  caja.hidden = huecoElegido < 0;
+  if (huecoElegido < 0) return;
+  caja.innerHTML = "<b>Este hueco lleva:</b>";
+  for (const [v, n] of opcionesHueco()) {
+    const b = document.createElement("button");
+    b.textContent = n; b.className = h[huecoElegido] === v ? "principal" : "";
+    b.onclick = () => {
+      const otro = v === "botones" ? -1 : h.indexOf(v);
+      if (otro >= 0) h[otro] = h[huecoElegido];
+      h[huecoElegido] = v; huecoElegido = -1; guardarHuecos(h);
+    };
+    caja.appendChild(b);
+  }
 }
-function empezar(ev, el, n, tamano) {
-  if (ev.target.classList.contains("quitar")) return;
+function arrastrarHueco(ev, el, i) {
   ev.preventDefault();
-  const lz = $("lienzo").getBoundingClientRect(), cw = lz.width / 24, ch = lz.height / 6;
-  const d = diseno(), ini = d[n], x0 = ev.clientX, y0 = ev.clientY;
-  let nuevo = ini;
-  el.setPointerCapture(ev.pointerId); el.classList.add("moviendo");
+  el.setPointerCapture(ev.pointerId);
+  let destino = null, movido = false;
+  const x0 = ev.clientX, y0 = ev.clientY;
   el.onpointermove = (e) => {
-    const dx = Math.round((e.clientX - x0) / cw), dy = Math.round((e.clientY - y0) / ch);
-    const [x, y, w, h] = ini;
-    nuevo = tamano ? [x, y, Math.max(MINIMO[n][0], Math.min(24 - x, w + dx)), Math.max(MINIMO[n][1], Math.min(6 - y, h + dy))]
-                   : [Math.max(0, Math.min(24 - w, x + dx)), Math.max(0, Math.min(6 - h, y + dy)), w, h];
-    colocarPieza(el, nuevo);
-    el.classList.toggle("mal", !cabe(d, n, nuevo));
+    if (Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { movido = true; el.classList.add("moviendo"); }
+    const d = [...$("lienzo").querySelectorAll("button.pieza")].find((o) => {
+      const r = o.getBoundingClientRect();
+      return o !== el && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    }) || null;
+    if (d !== destino) { destino?.classList.remove("destino"); destino = d; destino?.classList.add("destino"); }
   };
   el.onpointerup = el.onpointercancel = () => {
     el.onpointermove = el.onpointerup = el.onpointercancel = null;
-    el.classList.remove("moviendo", "mal");
-    if (nuevo.join() === ini.join()) return;
-    if (!cabe(d, n, nuevo)) { colocarPieza(el, ini); aviso("d-aviso", "Ahí se pisa con otra tarjeta."); return; }
-    d[n] = nuevo; guardarDiseno(d);
+    el.classList.remove("moviendo"); destino?.classList.remove("destino");
+    if (!movido) { huecoElegido = huecoElegido === i ? -1 : i; return pintarLienzo(); }
+    if (!destino) return;
+    const h = huecosActuales(), j = +destino.dataset.i;
+    [h[i], h[j]] = [h[j], h[i]]; huecoElegido = -1; guardarHuecos(h);
   };
 }
-$("d-serie").onclick = async () => { await orden("/api/apariencia", "POST", { diseno: null }); apariencia.diseno = null; pintarLienzo(); };
+$("d-serie").onclick = () => { huecoElegido = -1; guardarHuecos(null); };
 $("c-mezclador").onchange = () => { orden("/api/apariencia", "POST", { mezclador: $("c-mezclador").checked }); apariencia.mezclador = $("c-mezclador").checked; };
 $("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
-function pintarMinisPc() {
-  if (!apariencia) return;
-  const opciones = [["cpu", "CPU"], ["ram", "RAM"], ["gpu", "Gráfica"], ["claude", "Uso de Claude"],
-                    ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, "Plugin: " + p.nombre])];
-  const minis = minisActuales();
-  [...$("minis").querySelectorAll("select")].forEach((sel, i) => {
-    sel.innerHTML = "";
-    for (const [v, n] of opciones) sel.add(new Option(n, v));
-    if (![...sel.options].some((o) => o.value === minis[i])) sel.add(new Option("(plugin quitado)", minis[i]));
-    sel.value = minis[i];
-    sel.onchange = () => { const m = [...$("minis").querySelectorAll("select")].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; pintarLienzo(); };
-  });
-}
 
 // ==================== FONDO Y COLORES ====================
 async function cargarApariencia() {
@@ -992,7 +976,7 @@ async function cargarApariencia() {
   subir.className = "subir-foto"; subir.innerHTML = "<b>+</b><span>" + (r.propio ? "Cambiar tu foto" : "Subir tu foto") + "</span>";
   subir.onclick = () => $("f-foto").click();
   $("fondos").appendChild(subir);
-  pintarCiudad(); pintarColores(); pintarMinisPc(); pintarLienzo();
+  pintarCiudad(); pintarColores(); pintarLienzo();
 }
 function marcarFondo(b) { for (const x of $("fondos").children) x.classList.remove("elegido"); b.classList.add("elegido"); pintarLienzo(); }
 const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
@@ -1141,7 +1125,7 @@ async function cargarPlugins() {
   for (const p of listaPlugins) { const li = document.createElement("li"); li.textContent = p.nombre + (p.error ? " — ⚠ " + p.error : ""); ul.appendChild(li); }
   const bien = listaPlugins.filter((p) => !p.error).length;
   pill("plugins-resumen", listaPlugins.length ? bien + (bien === 1 ? " instalado" : " instalados") : "Ninguno", bien ? "bien" : "");
-  pintarMinisPc(); pintarLienzo();
+  pintarLienzo();
 }
 $("pl-abrir").onclick = () => orden("/api/plugins/abrir");
 $("pl-leer").onclick = cargarPlugins;

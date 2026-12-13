@@ -180,7 +180,7 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
 pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
     let c = almacen.leer();
     let lista: Vec<_> = c.botones.iter().map(|b| {
-            let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz(), "sitio": b.sitio });
+            let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() });
             // «Cambiar salida»: el botón enseña el nombre y el dibujo de la salida que suena ahora
             if let crate::acciones::Accion::Salida { salidas } = &b.accion {
                 t["salidas"] = json!(salidas);
@@ -209,7 +209,7 @@ async fn apps() -> impl IntoResponse {
     Json(json!({ "apps": v.into_iter().map(|(nombre, id)| json!({ "nombre": nombre, "id": id })).collect::<Vec<_>>() }))
 }
 
-async fn guardar_botones(State(e): State<Estado>, Json(mut b): Json<CambioBotones>) -> Response {
+async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) -> Response {
     if !(2..=3).contains(&b.filas) || b.lista.len() > 60 {
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Demasiados botones (máximo 60)" }))).into_response();
     }
@@ -223,11 +223,6 @@ async fn guardar_botones(State(e): State<Estado>, Json(mut b): Json<CambioBotone
         }
     }
     e.almacen.cambiar(|c| {
-        // dónde está cada botón lo decides en el móvil (manteniéndolo pulsado): la página del PC no lo toca, así no
-        // deshace lo que hayas colocado si la tenías abierta de antes
-        for x in &mut b.lista {
-            x.sitio = c.botones.iter().find(|v| v.id == x.id).and_then(|v| v.sitio);
-        }
         c.botones = b.lista;
         c.botones_filas = b.filas;
     });
@@ -273,9 +268,22 @@ struct CambioApariencia {
     /// `null` vuelve al diseño de serie
     #[serde(default, deserialize_with = "presente")]
     diseno: Option<Option<std::collections::BTreeMap<String, [u8; 4]>>>,
+    /// `null` vuelve a los huecos de serie
+    #[serde(default, deserialize_with = "presente")]
+    huecos: Option<Option<Vec<String>>>,
     sistema: Option<bool>,
     mezclador: Option<bool>,
     vibracion: Option<String>,
+}
+
+/// Los 6 huecos de Inicio: cada tarjeta una vez como mucho (los botones pueden ir en varios).
+pub fn huecos_validos(l: &[String]) -> bool {
+    let valida = |m: &String| {
+        ["reloj", "cpu", "gpu", "ram", "claude", "botones"].contains(&m.as_str())
+            || m.strip_prefix("p:").is_some_and(|id| !id.is_empty() && id.len() <= 30 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    };
+    let mut vistas = std::collections::HashSet::new();
+    l.len() == 6 && l.iter().all(|m| valida(m) && (m == "botones" || vistas.insert(m.clone())))
 }
 
 /// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
@@ -317,6 +325,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
             return StatusCode::BAD_REQUEST;
         }
     }
+    if a.huecos.as_ref().is_some_and(|h| h.as_ref().is_some_and(|l| !huecos_validos(l))) {
+        return StatusCode::BAD_REQUEST;
+    }
     e.almacen.cambiar(|c| {
         if let Some(f) = a.fondo {
             c.apariencia.fondo = f;
@@ -335,6 +346,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(d) = a.diseno {
             c.apariencia.diseno = d;
+        }
+        if let Some(h) = a.huecos {
+            c.apariencia.huecos = h;
         }
         if let Some(v) = a.sistema {
             c.apariencia.sistema = v;
@@ -621,6 +635,9 @@ async fn importar(State(e): State<Estado>, cuerpo: axum::body::Bytes) -> Respons
     }
     if a.diseno.as_ref().is_some_and(|x| validar_diseno(x).is_err()) {
         a.diseno = None;
+    }
+    if a.huecos.as_ref().is_some_and(|l| !huecos_validos(l)) {
+        a.huecos = None;
     }
     let mini_valida = |m: &String| {
         ["cpu", "gpu", "ram", "claude"].contains(&m.as_str())

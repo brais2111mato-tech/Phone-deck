@@ -71,6 +71,10 @@ pub struct Apariencia {
     /// Dónde va cada tarjeta de Inicio en una rejilla de 24×6: nombre → [x, y, ancho, alto]. Sin ella, el diseño de serie.
     /// Una tarjeta que no está en la lista no se ve.
     pub diseno: Option<std::collections::BTreeMap<String, [u8; 4]>>,
+    /// Los 6 huecos de Inicio (3 a la izquierda y 3 a la derecha de la música, de arriba abajo): "reloj", "cpu", "gpu",
+    /// "ram", "claude", "botones" (2 de tus botones) o "p:<plugin>". Sin ellos, los de serie.
+    #[serde(default)]
+    pub huecos: Option<Vec<String>>,
     /// Enseñar la página Sistema (CPU, GPU, red… en grande).
     pub sistema: bool,
     /// Enseñar el mezclador de volumen en la pestaña Botones.
@@ -88,6 +92,7 @@ impl Default for Apariencia {
             cristal: "normal".into(),
             minis: vec!["cpu".into(), "ram".into(), "claude".into()],
             diseno: None,
+            huecos: None,
             sistema: true,
             mezclador: true,
             vibracion: "suave".into(),

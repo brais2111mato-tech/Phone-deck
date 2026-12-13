@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
-  "sha256": "cb60fcd0f758dda1ca1275b0ac7816b9128af2c2d35f8434fea81ed974736c3a",
-  "notas": "Botones sueltos otra vez y puedes colocarlos donde quieras: mantén pulsado uno en el móvil y arrástralo."
+  "version": "1.6.0",
+  "sha256": "8b5c1f963e831457018baaa432132a3dfa2fdae70d779b17b3493843a60e522b",
+  "notas": "Botones seguidos y solo se cambia el orden. Inicio con 6 huecos iguales, como una Stream Deck. Esquinas más cerradas."
 }

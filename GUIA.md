@@ -127,22 +127,24 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 ## Uso diario
 
 - **Encender**: enciendes el PC (Phone Deck arranca solo) y abres la app en el móvil.
-- **El móvil tiene 3 pestañas**: **Inicio** (hora y tiempo, música, tus 4 primeros botones, CPU, RAM y Claude),
+- **El móvil tiene 3 pestañas**: **Inicio** (la música en medio y 6 huecos: hora y tiempo, CPU, RAM, tus 4 primeros botones y Claude),
   **Botones** (todos tus botones y el mezclador de volumen) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
 - **Mezclador de volumen** (pestaña Botones): una barra por cada app que suena. Arrastra arriba o abajo para cambiar su
   volumen; toca su icono para silenciarla. Lo blanco fuerte que se mueve dentro es el sonido que está saliendo ahora. Arriba
   a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
 - **Botón «Cambiar salida»**: en «+ Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
   salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
-- **Colocar los botones a tu gusto** (pestaña Botones): mantén pulsado un botón medio segundo. Se menean y salen los
-  huecos libres: arrastra cada botón a donde quieras (si hay otro, se cambian de sitio) y pulsa **Listo**. Así puedes
-  hacer grupos, por ejemplo 3 arriba, 4 en medio y 2 abajo a la derecha. El tamaño (2 o 3 filas) se elige en la página
-  del PC, debajo de tus botones.
+- **Ordenar los botones** (pestaña Botones): van seguidos, sin huecos, como en los iPhone de antes. Para cambiar el
+  orden, mantén pulsado un botón medio segundo, suelta, arrástralo encima de otro (se pone en su sitio y los demás se
+  corren) y pulsa **Listo**. También se ordenan arrastrándolos en la página del PC. El tamaño (2 o 3 filas) se elige en
+  la página del PC, debajo de tus botones.
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
   - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
     Spotify, Steam…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; los 4 primeros salen en Inicio.
-  - **Pantalla de Inicio**: arrastra las tarjetas, cámbialas de tamaño o quítalas.
+  - **Pantalla de Inicio**: la música va en medio y hay 6 huecos iguales a los lados, como una Stream Deck. Clic en un
+    hueco para elegir qué lleva (hora, CPU, RAM, gráfica, Claude o 2 de tus botones) o arrástralo encima de otro para
+    cambiarlos de sitio.
   - **Fondo y colores**: elige un fondo o sube tu foto.
 - **Copia de seguridad**: pestaña **Móvil → Guardar copia** guarda tus botones, tu Inicio y tu aspecto en un archivo.
 

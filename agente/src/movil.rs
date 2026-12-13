@@ -386,21 +386,22 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                             }
                             // el panel avisa mientras el mezclador está a la vista: solo entonces se mide el sonido
                             Some("ver") => crate::mezcla::visto(),
-                            // colocar un botón en otro hueco (modo editar del móvil): solo cambia dónde está, nunca qué hace
-                            Some("colocar") => {
+                            // cambiar el orden de un botón desde el móvil (mantenerlo pulsado y arrastrarlo): solo el orden
+                            Some("mover") => {
                                 let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
-                                let sitio = v.get("sitio").and_then(|x| serde_json::from_value::<[u8; 3]>(x.clone()).ok());
-                                if sitio.is_some_and(crate::acciones::sitio_valido) {
-                                    let mut cambiado = false;
-                                    e.almacen.cambiar(|c| {
-                                        if let Some(b) = c.botones.iter_mut().find(|b| b.id == id) {
-                                            b.sitio = sitio;
+                                let a = v.get("a").and_then(|x| x.as_u64()).unwrap_or(u64::MAX) as usize;
+                                let mut cambiado = false;
+                                e.almacen.cambiar(|c| {
+                                    if let Some(de) = c.botones.iter().position(|b| b.id == id) {
+                                        if a < c.botones.len() && a != de {
+                                            let b = c.botones.remove(de);
+                                            c.botones.insert(a, b);
                                             cambiado = true;
                                         }
-                                    });
-                                    if cambiado && v.get("ultimo").and_then(|x| x.as_bool()).unwrap_or(true) {
-                                        crate::servidor::publicar_botones(&e.hub, &e.almacen);
                                     }
+                                });
+                                if cambiado {
+                                    crate::servidor::publicar_botones(&e.hub, &e.almacen);
                                 }
                             }
                             Some("musica") => {

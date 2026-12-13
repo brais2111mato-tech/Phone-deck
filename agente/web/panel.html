@@ -15,7 +15,7 @@
     font-family: Inter, -apple-system, "SF Pro Display", Roboto, system-ui, sans-serif;
     font-feature-settings: "cv11", "ss03";
     --hueco: clamp(8px, 1.5vw, 12px);
-    --radio: clamp(20px, 3.2vw, 30px);
+    --radio: clamp(14px, 2vw, 18px);
     --texto: #fff;
     --suave: rgba(255,255,255,.66);
     --pista: rgba(255,255,255,.16);
@@ -218,7 +218,7 @@
   .teclas { height: 100%; display: grid; gap: var(--hueco); grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--filas), 1fr); }
   .tecla { padding: 4px; align-items: center; justify-content: center; gap: calc(var(--icono) * .16); cursor: pointer; color: var(--texto); font: inherit; touch-action: pan-x;
            transition: transform .28s cubic-bezier(.3,1.6,.5,1); }
-  .tecla .ti { position: relative; width: var(--icono); height: var(--icono); border-radius: 26%; display: grid; place-items: center; color: #fff; flex: none;
+  .tecla .ti { position: relative; width: var(--icono); height: var(--icono); border-radius: 22%; display: grid; place-items: center; color: #fff; flex: none;
                background: linear-gradient(160deg, color-mix(in srgb, var(--color) 72%, white) 0%, var(--color) 55%, color-mix(in srgb, var(--color) 82%, black) 100%);
                box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.18), 0 calc(var(--icono) * .1) calc(var(--icono) * .24) calc(var(--icono) * -.1) rgba(0,0,0,.4);
                transition: filter .2s, background .3s; }
@@ -247,15 +247,12 @@
   .tecla.sin-luz .ti { filter: saturate(.45) brightness(.9); opacity: .62; }
   .tecla.sin-luz .tn { opacity: .6; }
 
-  /* colocar botones: mantener pulsado uno → se menean, se arrastran a cualquier hueco (si hay otro, se cambian) y «Listo» */
-  .hueco-tecla { border-radius: var(--radio); border: 1.5px dashed rgba(255,255,255,.3); opacity: 0; transition: opacity .25s, background .15s; pointer-events: none; }
-  body.editando .hueco-tecla { opacity: 1; }
-  .hueco-tecla.destino { background: rgba(255,255,255,.14); border-style: solid; }
+  /* ordenar botones: mantener pulsado uno → se menean, se arrastran encima de otro para ponerlo en su sitio y «Listo» */
   body.editando .pagina-teclas .tecla { animation: menear .3s ease-in-out infinite alternate; touch-action: none; }
   body.editando .pagina-teclas .tecla:nth-child(3n+1) { animation-delay: -.1s; animation-duration: .34s; }
   body.editando .pagina-teclas .tecla:nth-child(3n+2) { animation-delay: -.2s; animation-duration: .28s; }
   @keyframes menear { from { rotate: -1.3deg; } to { rotate: 1.3deg; } }
-  .tecla.destino { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+  .tecla.destino { outline: 2px solid rgba(255,255,255,.8); outline-offset: 3px; }
   body.editando .pagina-teclas .tecla.arrastrando { animation: none; z-index: 6; transition: none; opacity: .92; box-shadow: 0 24px 44px -10px rgba(0,0,0,.55); }
   .barra-editar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); z-index: 14; transform: translate(-50%, -160%); display: flex; align-items: center; gap: 12px;
     padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(20,20,40,.6); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -375,7 +372,6 @@
 
   /* los primeros botones, en Inicio */
   .teclas-inicio { min-width: 0; min-height: 0; }
-  .inicio > .teclas-inicio[hidden] { display: none; }
 
   /* RAM: anillo */
   .anillo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin-top: 6px; }
@@ -461,7 +457,6 @@
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
 
-    <section class="teclas-inicio" id="teclas-inicio" hidden><div class="teclas" id="ti-rejilla"></div></section>
 
     <section class="tarjeta mini" id="mini-cpu" hidden>
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">CPU</span><span class="pastilla" id="mc-t"></span></div>
@@ -519,7 +514,7 @@
 </div>
 <div class="puntos" id="puntos"></div>
 <div class="mensaje" id="mensaje"></div>
-<div class="barra-editar" id="barra-editar"><span>Arrastra los botones a donde quieras</span><button id="b-listo">Listo</button></div>
+<div class="barra-editar" id="barra-editar"><span>Arrastra un botón encima de otro para cambiar el orden</span><button id="b-listo">Listo</button></div>
 
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
 <div class="girar">Gira el móvil para ver el panel en horizontal</div>
@@ -841,29 +836,35 @@ function pintar(d) {
 }
 const canalesHechosVisibles = () => +($("mezclador")?.dataset.visibles || 0);
 
-// ---------- tarjetas pequeñas de Inicio (se eligen en el PC: CPU, GPU, RAM, Claude o un plugin) ----------
-// De serie: hora pequeña arriba a la izquierda, CPU y RAM debajo, la música en medio, 4 botones y Claude a la derecha.
-const DISENO_SERIE = { reloj: [0, 0, 7, 2], s1: [0, 2, 7, 2], s2: [0, 4, 7, 2], musica: [7, 0, 10, 6], teclas: [17, 0, 7, 4], s3: [17, 4, 7, 2] };
+// ---------- Inicio: la música en medio y 6 huecos iguales (3 a cada lado), como una Stream Deck ----------
+// Cada hueco lleva una tarjeta (hora, CPU, RAM, gráfica, Claude, un plugin) o 2 de tus botones. Se eligen en el PC.
+const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
+const SITIO_HUECO = [[0, 0], [0, 2], [0, 4], [17, 0], [17, 2], [17, 4]];
 const zona = ([x, y, w, h]) => `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
 function pintarMinis() {
   const a = estado.apariencia || {};
-  const minis = a.minis || ["cpu", "ram", "claude"];
-  const diseno = a.diseno || DISENO_SERIE;
+  const huecos = a.huecos || HUECOS_SERIE;
   const inicio = document.querySelector(".inicio");
-  for (const el of inicio.querySelectorAll(".mini")) el.hidden = true;
-  for (const n of ["reloj", "musica", "teclas"]) {
-    const el = n === "teclas" ? $("teclas-inicio") : inicio.querySelector("." + n);
-    el.hidden = !diseno[n];
-    if (diseno[n]) el.style.gridArea = zona(diseno[n]);
-  }
-  minis.forEach((m, i) => {
-    const sitio = diseno["s" + (i + 1)];
-    if (!sitio) return;
-    let el = m.startsWith("p:") ? $("mini-p-" + m.slice(2)) : $("mini-" + m);
-    if (!el && m.startsWith("p:")) el = crearPlugin(m.slice(2));
-    if (!el) return;
-    el.hidden = false; el.style.gridArea = zona(sitio);
-    el.style.setProperty("--c", i === 1 ? "var(--a2)" : "var(--a1)");
+  for (const el of inicio.querySelectorAll(".mini, .reloj")) el.hidden = true;
+  for (const el of inicio.querySelectorAll(".ti-hueco")) el.remove();
+  inicio.querySelector(".musica").style.gridArea = zona([7, 0, 10, 6]);
+  let k = 0;
+  huecos.forEach((m, i) => {
+    const area = zona([...SITIO_HUECO[i], 7, 2]);
+    let el;
+    if (m === "botones") {
+      el = document.createElement("section");
+      el.className = "teclas-inicio ti-hueco"; el.dataset.desde = k; k += 2;
+      el.innerHTML = '<div class="teclas"></div>';
+      inicio.appendChild(el);
+    } else if (m === "reloj") el = inicio.querySelector(".reloj");
+    else {
+      el = m.startsWith("p:") ? $("mini-p-" + m.slice(2)) : $("mini-" + m);
+      if (!el && m.startsWith("p:")) el = crearPlugin(m.slice(2));
+      if (!el) return;
+      el.style.setProperty("--c", i % 2 ? "var(--a2)" : "var(--a1)");
+    }
+    el.hidden = false; el.style.gridArea = area;
   });
   // la página Sistema se puede quitar
   const conSistema = a.sistema !== false;
@@ -1110,38 +1111,10 @@ function interior(el) {
   const cs = getComputedStyle(el);
   return [el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)];
 }
-// columnas para que cada hueco salga más o menos cuadrado
+// columnas para que cada botón salga más o menos cuadrado
 function columnasPara(W, H, filas, hueco) {
   const alto = (H - hueco * (filas - 1)) / filas;
   return Math.max(2, Math.min(12, Math.floor((W + hueco) / (alto + hueco) + 0.3)));
-}
-// reparte los botones en páginas de huecos: primero los que tienen sitio guardado (si cabe y está libre) y luego el
-// resto, por orden, en los primeros huecos libres
-function repartir(lista, dims) {
-  const libre = new Set(), sitio = new Map(), clave = (p, c, f) => p + "," + c + "," + f;
-  const ocupado = new Set();
-  for (const t of lista) {
-    const s = t.sitio;
-    if (!s) continue;
-    const [cols, filas] = dims(s[0]);
-    const k = clave(...s);
-    if (s[1] < cols && s[2] < filas && !ocupado.has(k)) { ocupado.add(k); sitio.set(t.id, s); }
-  }
-  let p = 0, c = 0, f = 0;
-  for (const t of lista) {
-    if (sitio.has(t.id)) continue;
-    for (;;) {
-      const [cols, filas] = dims(p);
-      if (c >= cols) { c = 0; f++; }
-      if (f >= filas) { f = 0; p++; continue; }
-      if (!ocupado.has(clave(p, c, f))) break;
-      c++;
-    }
-    ocupado.add(clave(p, c, f)); sitio.set(t.id, [p, c, f]);
-  }
-  let paginas = 1;
-  for (const s of sitio.values()) paginas = Math.max(paginas, s[0] + 1);
-  return [sitio, paginas];
 }
 function crearTecla(t) {
   const el = document.createElement("button");
@@ -1161,11 +1134,10 @@ function construirTeclas() {
   const W = ref.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const H = ref.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const hueco = parseFloat(getComputedStyle(document.querySelector(".inicio")).columnGap) || 10;
-  const ti = $("teclas-inicio"), hayInicio = !ti.hidden;
-  const wi = ti.clientWidth, hi = ti.clientHeight;
+  const enInicio = [...document.querySelectorAll(".ti-hueco")];
   const conMezclador = estado.apariencia?.mezclador !== false;
   const canalesVisibles = Math.min(Math.max(estado.mezcla?.apps?.length || 0, 3), 5);
-  const clave = JSON.stringify([b, W, H, hayInicio, wi, hi, conMezclador, canalesVisibles]);
+  const clave = JSON.stringify([b, W, H, enInicio.map((e) => e.dataset.desde + ":" + e.clientWidth + "x" + e.clientHeight), conMezclador, canalesVisibles]);
   if (clave === disposicion) return;
   disposicion = clave;
   const lista = b.lista, filas = b.filas === 2 ? 2 : 3;
@@ -1177,36 +1149,23 @@ function construirTeclas() {
     const pad = Math.min(14, Math.max(10, innerWidth * 0.016));
     anchoMz = Math.max(200, Math.min(W * 0.46, canalesVisibles * ancho + (canalesVisibles - 1) * 4 + 2 * pad));
   }
-  const colsDe = (p) => columnasPara(p === 0 && conMezclador ? W - anchoMz - hueco : W, H, filas, hueco);
-  const [sitios, nPags] = repartir(lista, (p) => [colsDe(p), filas]);
-
+  // los botones van seguidos, en el orden de tu lista, sin huecos: cuando se llena una página, la siguiente
+  const anchoDe = (p) => (p === 0 && conMezclador ? W - anchoMz - hueco : W);
   for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
-  for (let p = 0; p < nPags; p++) {
+  let i = 0, p = 0;
+  do {
+    const cols = columnasPara(anchoDe(p), H, filas, hueco), cabe = cols * filas;
+    const lado = Math.min((anchoDe(p) - hueco * (cols - 1)) / cols, (H - hueco * (filas - 1)) / filas);
     const pag = document.createElement("div");
     pag.className = "pagina pagina-teclas";
     const control = document.createElement("div");
     control.className = "control";
     pag.appendChild(control);
-    const cols = colsDe(p), lado = Math.min(((p === 0 && conMezclador ? W - anchoMz - hueco : W) - hueco * (cols - 1)) / cols, (H - hueco * (filas - 1)) / filas);
     const rej = document.createElement("div");
-    rej.className = "teclas"; rej.dataset.pagina = p;
+    rej.className = "teclas";
     rej.style.cssText = `flex:1;min-width:0;--cols:${cols};--filas:${filas};--icono:${Math.round(Math.min(lado * 0.5, 64))}px`;
-    const llenos = new Set();
-    for (const t of lista) {
-      const s = sitios.get(t.id);
-      if (s[0] !== p) continue;
-      const el = crearTecla(t);
-      ponerEn(el, s[1], s[2]);
-      rej.appendChild(el); llenos.add(s[1] + "," + s[2]);
-    }
-    // los huecos vacíos: solo se ven al colocar
-    for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++) {
-      if (llenos.has(c + "," + f)) continue;
-      const h = document.createElement("div");
-      h.className = "hueco-tecla"; ponerEn(h, c, f);
-      rej.appendChild(h);
-    }
-    if (!lista.length && p === 0) rej.innerHTML = '<div class="sin-teclas" style="grid-area:1/1/-1/-1">Añade botones desde la página del PC.</div>';
+    for (const t of lista.slice(i, i + cabe)) { const el = crearTecla(t); el.dataset.i = i++; rej.appendChild(el); }
+    if (!lista.length) rej.innerHTML = '<div class="sin-teclas" style="grid-area:1/1/-1/-1">Añade botones desde la página del PC.</div>';
     control.appendChild(rej);
     if (p === 0 && conMezclador) {
       const mz = document.createElement("section");
@@ -1217,17 +1176,17 @@ function construirTeclas() {
       control.appendChild(mz);
     }
     if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
-  }
+    p++;
+  } while (i < lista.length);
   if (conMezclador) { canalesHechos.clear(); pintarMezcla(); }
 
-  // Inicio: los 4 primeros, sueltos en su sitio
-  const rejI = $("ti-rejilla");
-  rejI.textContent = "";
-  if (hayInicio && wi && hi && lista.length) {
-    const vert = hi > wi * 1.15, cols = vert ? 1 : 2, fil = vert ? 4 : 2;
-    const lado = Math.min((wi - hueco * (cols - 1)) / cols, (hi - hueco * (fil - 1)) / fil);
-    rejI.style.cssText = `--cols:${cols};--filas:${fil};--icono:${Math.round(Math.min(lado * 0.5, 60))}px`;
-    for (const t of lista.slice(0, cols * fil)) rejI.appendChild(crearTecla(t));
+  // Inicio: cada hueco de botones lleva los 2 siguientes de tu lista
+  for (const h of enInicio) {
+    const rej = h.firstChild, desde = +h.dataset.desde;
+    rej.textContent = "";
+    const lado = Math.min((h.clientWidth - hueco) / 2, h.clientHeight);
+    rej.style.cssText = `--cols:2;--filas:1;--icono:${Math.round(Math.min(lado * 0.46, 56))}px`;
+    for (const t of lista.slice(desde, desde + 2)) rej.appendChild(crearTecla(t));
   }
   puntos(); colocar(); pintarLuces();
   if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(Math.min(paginaActual, paginas.children.length - 1));
@@ -1417,7 +1376,7 @@ function claroColor(hex) {
 }
 // pulsar: se hunde al tocar, vibra, y al contestar el PC destella (o tiembla en rojo si algo ha fallado)
 const pendientes = new Map();
-let editando = false, mantener = null, arrastre = null;
+let editando = false, mantener = null;
 function entrarEdicion() {
   if (editando) return;
   editando = true; document.body.classList.add("editando"); vibrar(true);
@@ -1451,50 +1410,33 @@ paginas.addEventListener("click", (ev) => {
   clearTimeout(pendientes.get(t.dataset.id));
   pendientes.set(t.dataset.id, setTimeout(() => respuestaTecla(t.dataset.id, false, "El PC no ha contestado"), 4000));
 });
-// el hueco de la rejilla que hay debajo del dedo
-function huecoEn(rej, x, y) {
-  const r = rej.getBoundingClientRect(), cs = getComputedStyle(rej);
-  const cols = +cs.getPropertyValue("--cols"), filas = +cs.getPropertyValue("--filas"), g = parseFloat(cs.columnGap) || 0;
-  const c = Math.floor((x - r.left + g / 2) / ((r.width + g) / cols)), f = Math.floor((y - r.top + g / 2) / ((r.height + g) / filas));
-  return c >= 0 && f >= 0 && c < cols && f < filas ? [c, f] : null;
-}
-const enHueco = (rej, c, f) => [...rej.children].find((x) => +x.dataset.c === c && +x.dataset.f === f);
-function ponerEn(el, c, f) { el.dataset.c = c; el.dataset.f = f; el.style.gridArea = `${f + 1} / ${c + 1}`; }
 function empezarArrastre(t, ev) {
-  const rej = t.parentElement;
   t.setPointerCapture(ev.pointerId);
-  arrastre = { t, rej, x0: ev.clientX, y0: ev.clientY, destino: null };
+  const x0 = ev.clientX, y0 = ev.clientY;
+  let destino = null;
   t.classList.add("arrastrando"); vibrar();
   const mover = (e) => {
-    t.style.transform = `translate(${e.clientX - arrastre.x0}px, ${e.clientY - arrastre.y0}px) scale(1.06)`;
-    const h = huecoEn(rej, e.clientX, e.clientY), d = h && enHueco(rej, ...h);
-    if (d !== arrastre.destino) {
-      arrastre.destino?.classList.remove("destino");
-      arrastre.destino = d && d !== t ? d : null;
-      arrastre.destino?.classList.add("destino");
-      if (arrastre.destino) vibrar();
-    }
+    t.style.transform = `translate(${e.clientX - x0}px, ${e.clientY - y0}px) scale(1.06)`;
+    const d = [...t.parentElement.querySelectorAll(".tecla")].find((o) => {
+      if (o === t) return false;
+      const r = o.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    }) || null;
+    if (d !== destino) { destino?.classList.remove("destino"); destino = d; destino?.classList.add("destino"); if (d) vibrar(); }
   };
-  const soltar = (e) => {
+  const soltar = () => {
     t.removeEventListener("pointermove", mover); t.removeEventListener("pointerup", soltar); t.removeEventListener("pointercancel", soltar);
     t.classList.remove("arrastrando"); t.style.transform = "";
-    arrastre.destino?.classList.remove("destino");
-    const d = arrastre.destino; arrastre = null;
-    if (!d) return;
-    // se cambian de sitio: el botón va al hueco y lo que hubiera allí (otro botón o el hueco vacío) a donde estaba
-    const [c, f] = [+d.dataset.c, +d.dataset.f];
-    ponerEn(d, +t.dataset.c, +t.dataset.f); ponerEn(t, c, f);
-    guardarSitios(rej);
+    destino?.classList.remove("destino");
+    if (!destino) return;
+    // el botón pasa al sitio del otro y los de en medio se corren uno, como en los iPhone de antes
+    const de = +t.dataset.i, a = +destino.dataset.i, l = estado.botones.lista;
+    if (!ws || ws.readyState !== 1) return mensaje("No hay conexión con el PC");
+    ws.send(JSON.stringify({ t: "mover", id: t.dataset.id, a }));
+    l.splice(a, 0, l.splice(de, 1)[0]);
+    construirTeclas();
   };
   t.addEventListener("pointermove", mover); t.addEventListener("pointerup", soltar); t.addEventListener("pointercancel", soltar);
-}
-// se guarda dónde está cada botón de esa página (también los que estaban puestos solos, para que no se muevan)
-function guardarSitios(rej) {
-  if (!ws || ws.readyState !== 1) return mensaje("No hay conexión con el PC");
-  const p = +rej.dataset.pagina, teclas = [...rej.querySelectorAll(".tecla")];
-  teclas.forEach((t, i) => {
-    ws.send(JSON.stringify({ t: "colocar", id: t.dataset.id, sitio: [p, +t.dataset.c, +t.dataset.f], ultimo: i === teclas.length - 1 }));
-  });
 }
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);

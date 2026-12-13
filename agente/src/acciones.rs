@@ -14,9 +14,6 @@ pub struct Boton {
     pub icono: String,
     pub color: String,
     pub accion: Accion,
-    /// dónde lo has dejado en el móvil: [página, columna, fila]. Sin él, va al primer hueco libre.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sitio: Option<[u8; 3]>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -103,7 +100,6 @@ pub fn de_serie() -> Vec<Boton> {
         icono: icono.into(),
         color: color.into(),
         accion,
-        sitio: None,
     };
     vec![
         b("d1", "Micro", "microfono", "#5865f2", Accion::Discord { que: "micro".into() }),
@@ -122,7 +118,6 @@ pub fn ejemplos_antiguos() -> Vec<Boton> {
         icono: icono.into(),
         color: color.into(),
         accion,
-        sitio: None,
     };
     let abrir = |r: &str| Accion::Abrir { ruta: r.into(), args: String::new() };
     vec![
@@ -142,11 +137,6 @@ pub fn ejemplos_antiguos() -> Vec<Boton> {
 }
 
 /// Comprueba un botón que llega de la página del PC. Devuelve el motivo si no vale.
-/// Un hueco de la rejilla de botones del móvil: hasta 10 páginas de 12 columnas y 4 filas.
-pub fn sitio_valido(s: [u8; 3]) -> bool {
-    s[0] < 10 && s[1] < 12 && s[2] < 4
-}
-
 pub fn validar(b: &Boton) -> Result<(), String> {
     let corto = |s: &str, n: usize| s.chars().count() <= n;
     if b.id.is_empty() || !corto(&b.id, 40) || !b.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
@@ -157,9 +147,6 @@ pub fn validar(b: &Boton) -> Result<(), String> {
     }
     if !icono_valido(&b.icono) {
         return Err("icono no válido".into());
-    }
-    if b.sitio.is_some_and(|s| !sitio_valido(s)) {
-        return Err("sitio no válido".into());
     }
     if b.color.len() != 7 || !b.color.starts_with('#') || !b.color[1..].chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("color no válido".into());
