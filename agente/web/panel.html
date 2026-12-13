@@ -318,6 +318,70 @@
   .mz-opcion.si .ok { background: var(--texto); box-shadow: none; opacity: 1; color: #15162a; }
   .mz-opcion.si .ok svg { opacity: 1; transform: none; }
   .mz-salida .flecha { width: 12px; height: 12px; opacity: .6; margin-left: -2px; }
+  /* ===== PRUEBAS DE DISEÑO (se quedará solo el elegido) ===== */
+  /* barras 1 · pastilla ancha como el Centro de control */
+  .mz1 .riel-v, .mz1 .canal.activo .riel-v { width: calc(var(--icono-canal) * .8); border-radius: calc(var(--icono-canal) * .28); background: rgba(255,255,255,.13);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .mz1 .lleno-v { border-radius: 0; opacity: .92; background: linear-gradient(#fff, #ececf4); }
+  .mz1 .canal.activo .riel-v { transform: scaleX(1.08); }
+  .mz1 .riel-v { transition: transform .2s cubic-bezier(.3,1.4,.6,1); }
+  /* barras 2 · del color de la app, con el icono dentro */
+  .mz2 .canal { position: relative; }
+  .mz2 .riel-v, .mz2 .canal.activo .riel-v { width: calc(var(--icono-canal) + 4px); border-radius: calc(var(--icono-canal) * .34); background: rgba(255,255,255,.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .mz2 .lleno-v { border-radius: 0; opacity: .9; background: linear-gradient(color-mix(in srgb, var(--tono, #fff) 80%, #fff), var(--tono, #fff)); }
+  .mz2 .canal.mudo .lleno-v { opacity: .2; filter: grayscale(1); }
+  .mz2 .cara { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: calc(var(--icono-canal) - 6px); height: calc(var(--icono-canal) - 6px); z-index: 1; }
+  .mz2 .cara:active { transform: translateX(-50%) scale(.86); }
+  .mz2 .cara img { filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+  .mz2 .cara.general { background: rgba(0,0,0,.18); }
+  .mz2 .pc-v { order: -1; margin: 0 0 8px; }
+  .mz2 .eq { order: -2; margin: 0 0 7px; }
+  /* barras 3 · pista fina con mando redondo */
+  .mz3 .riel-v, .mz3 .canal.activo .riel-v { width: 5px; overflow: visible; margin: 10px 0; }
+  .mz3 .lleno-v { opacity: 1; }
+  .mz3 .riel-v::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--v, 0) * 100%); width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    transform: translate(-50%, 50%); box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.1); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .mz3 .canal.activo .riel-v::after { transform: translate(-50%, 50%) scale(1.22); }
+  .mz3 .canal.mudo .riel-v::after { background: #c9c9d2; }
+
+  /* selector 1 · mosaico de tarjetas grandes */
+  .sel1 .mz-menu { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); grid-template-rows: auto; grid-auto-rows: 1fr; gap: 8px; }
+  .sel1 .mz-menu .mz-cabeza { grid-column: 1 / -1; margin-bottom: 0; }
+  .sel1 .mz-opcion { position: relative; flex-direction: column; justify-content: center; text-align: center; gap: 10px; padding: 12px 6px; border-radius: 20px;
+    background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .sel1 .mz-opcion.si { background: rgba(255,255,255,.94); color: #15162a; }
+  .sel1 .mz-opcion.si .tx small { color: rgba(21,22,42,.55); }
+  .sel1 .mz-opcion .ic { width: 50px; height: 50px; }
+  .sel1 .mz-opcion .tx { flex: none; width: 100%; align-items: center; }
+  .sel1 .mz-opcion .tx small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .sel1 .mz-opcion .ok { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; }
+  .sel1 .mz-opcion:not(.si) .ok { display: none; }
+  .sel1 .mz-opcion.si .ok { background: #15162a; color: #fff; }
+  /* selector 2 · botones de icono siempre a la vista en la cabecera */
+  .mz-seg { margin-left: auto; position: relative; display: flex; padding: 3px; border-radius: 999px; background: var(--pista); flex: none; }
+  .mz-seg button { position: relative; z-index: 1; width: 38px; height: 28px; display: grid; place-items: center; color: var(--texto); transition: color .25s; }
+  .mz-seg button svg { width: 17px; height: 17px; }
+  .mz-seg button.si { color: #15162a; }
+  .mz-seg .luz { position: absolute; top: 3px; left: 3px; width: 38px; height: 28px; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    transform: translateX(calc(var(--i, 0) * 38px)); transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+  /* selector 3 · lista agrupada como AirPlay, con ondas en la que suena */
+  .sel3 .mz-menu { gap: 0; }
+  .sel3 .mz-opcion { border-radius: 0; background: rgba(255,255,255,.09); padding: 9px 12px 9px 9px; }
+  .sel3 .mz-opcion.si { background: rgba(255,255,255,.09); }
+  .sel3 .mz-opcion + .mz-opcion { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+  .sel3 .mz-cabeza + .mz-opcion { border-radius: 18px 18px 0 0; }
+  .sel3 .mz-opcion:last-child { border-radius: 0 0 18px 18px; }
+  .sel3 .mz-cabeza + .mz-opcion:last-child { border-radius: 18px; }
+  .sel3 .mz-opcion .ic { border-radius: 50%; width: 32px; height: 32px; background: var(--pista); box-shadow: none; }
+  .sel3 .mz-opcion.si .ic { background: #fff; color: #15162a; }
+  .sel3 .mz-opcion .ok { box-shadow: none; background: none !important; width: 22px; }
+  .sel3 .mz-opcion .ok svg { display: none; }
+  .ondas { display: none; align-items: flex-end; gap: 2.5px; height: 14px; }
+  .ondas i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: onda 1s ease-in-out infinite; }
+  .ondas i:nth-child(2) { animation-delay: -.35s; } .ondas i:nth-child(3) { animation-delay: -.7s; }
+  @keyframes onda { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+  .sel3 .mz-opcion.si .ondas { display: flex; }
   .mz-vacio { flex: 1; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 13px; }
   .sin-teclas { height: 100%; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 15px; }
   .mensaje { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -250%); z-index: 15; visibility: hidden;
@@ -1230,12 +1294,30 @@ function pintarMezcla() {
   }
   pintarSalida();
 }
+// el color que más destaca en el icono de una app (para pintar su barra)
+function tonoDe(img) {
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 20;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 20, 20);
+    const d = g.getImageData(0, 0, 20, 20).data;
+    let r = 0, v = 0, a = 0, peso = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      const w = (mx - mn) / 255 + 0.02;   // los colores vivos pesan más que blancos y grises
+      r += d[i] * w; v += d[i + 1] * w; a += d[i + 2] * w; peso += w;
+    }
+    return peso ? `rgb(${Math.round(r / peso)},${Math.round(v / peso)},${Math.round(a / peso)})` : null;
+  } catch { return null; }
+}
 function crearCanal(a) {
   const el = document.createElement("div");
   el.className = "canal"; el.dataset.id = a.id;
   const cara = a.id === "general" ? `<button class="cara general">${svg("vol2")}<span class="tachado">${svg("vol0")}</span></button>`
     : `<button class="cara">${a.icono ? `<img alt="" src="/mezcla/icono/${encodeURIComponent(a.id)}${claveApp ? "?t=" + encodeURIComponent(claveApp) : ""}">` : `<span class="letra"></span>`}<span class="tachado">${svg("vol0")}</span></button>`;
   el.innerHTML = cara + '<div class="eq"><i></i><i></i><i></i></div><div class="riel-v"><div class="lleno-v"></div></div><span class="pc-v"></span>';
+  const img = el.querySelector("img");
+  if (img) img.onload = () => { const t = tonoDe(img); if (t) el.style.setProperty("--tono", t); };
   const letra = el.querySelector(".letra");
   if (letra) letra.textContent = a.nombre.slice(0, 1).toUpperCase();
   el.querySelector(".cara").setAttribute("aria-label", a.nombre);
@@ -1292,11 +1374,34 @@ function pintarNiveles() {
 }
 function enviarMezcla(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "mezcla", ...o })); }
 // la salida de sonido (altavoces, cascos…): arriba a la derecha del mezclador; al tocarla, la lista para elegir
+function pintarSegmentos(s) {
+  const cab = $("mezclador")?.querySelector(".mz-cabeza");
+  let seg = cab.querySelector(".mz-seg");
+  const clave = s.lista.map((x) => x.id).join("|");
+  if (!seg || seg.dataset.clave !== clave) {
+    seg?.remove();
+    seg = document.createElement("div"); seg.className = "mz-seg"; seg.dataset.clave = clave;
+    seg.innerHTML = '<span class="luz"></span>';
+    for (const x of s.lista) {
+      const el = document.createElement("button");
+      el.innerHTML = iconoBoton(iconoSalida(x.nombre)); el.setAttribute("aria-label", x.nombre); el.dataset.id = x.id;
+      el.onclick = () => { if (x.id === s.actual) return; vibrar(); enviarMezcla({ a: "salida", id: x.id }); s.actual = x.id; pintarSalida(); };
+      seg.appendChild(el);
+    }
+    cab.appendChild(seg);
+  }
+  const i = s.lista.findIndex((x) => x.id === s.actual);
+  seg.style.setProperty("--i", i);
+  seg.querySelectorAll("button").forEach((b, j) => b.classList.toggle("si", j === i));
+  cab.querySelector(".etiqueta").textContent = nombreCorto(s.lista[i]?.nombre || "Sonido");
+}
 function pintarSalida() {
   const b = $("mz-salida"), s = estado.salidas;
   if (!b) return;
   const actual = s?.lista.find((x) => x.id === s.actual);
   if (!actual) { b.innerHTML = ""; return; }
+  if (document.body.classList.contains("sel2") && s.lista.length <= 4) { b.hidden = true; pintarSegmentos(s); return; }
+  b.hidden = false;
   b.innerHTML = iconoBoton(iconoSalida(actual.nombre)) + "<span></span>" + svg("abajo").replace("<svg", '<svg class="flecha"');
   b.querySelector("span").textContent = nombreCorto(actual.nombre);
   b.onclick = () => abrirSalidas();
@@ -1317,7 +1422,7 @@ function abrirSalidas() {
   for (const x of s.lista) {
     const el = document.createElement("button"), tipo = iconoSalida(x.nombre);
     el.className = "mz-opcion" + (x.id === s.actual ? " si" : "");
-    el.innerHTML = `<span class="ic ${tipo}">${iconoBoton(tipo)}</span><span class="tx"><b></b><small></small></span><span class="ok">${svg("hecho")}</span>`;
+    el.innerHTML = `<span class="ic ${tipo}">${iconoBoton(tipo)}</span><span class="tx"><b></b><small></small></span><span class="ok">${svg("hecho")}<span class="ondas"><i></i><i></i><i></i></span></span>`;
     // «Auriculares (HyperX Cloud II)» → «Auriculares» en grande y el aparato debajo
     const detalle = (x.nombre.match(/\(([^)]*)\)\s*$/) || [])[1] || "";
     el.querySelector("b").textContent = nombreCorto(x.nombre);
@@ -1332,6 +1437,7 @@ function abrirSalidas() {
     };
     menu.appendChild(el);
   }
+  menu.style.setProperty("--n", Math.min(s.lista.length, 3));
   menu.hidden = false; $("mezclador")?.classList.add("eligiendo");
 }
 // botón «Cambiar salida»: enseña la salida que suena ahora, con el nombre y el dibujo que le pusiste en el PC

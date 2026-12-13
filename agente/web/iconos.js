@@ -68,5 +68,6 @@ const ICONOS_BOTON = {
 const COLORES_BOTON = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#64748b", "#1f2937", "#f5f5f4"];
 function iconoBoton(nombre) {
   const i = ICONOS_BOTON[nombre] || ICONOS_BOTON.estrella;
+  if (i[2]) return `<svg viewBox="0 0 256 256" fill="currentColor">${i[1]}</svg>`;
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${i[1]}</svg>`;
 }
