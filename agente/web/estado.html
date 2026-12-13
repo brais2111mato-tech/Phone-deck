@@ -322,22 +322,22 @@ function pintarColores() {
   const auto = document.createElement("button");
   auto.className = "auto" + (apariencia.acento ? "" : " elegido");
   auto.textContent = "Del fondo";
-  auto.onclick = () => cambiar({ acento: null });
+  auto.onclick = () => cambiarAspecto({ acento: null });
   caja.appendChild(auto);
   for (const c of COLORES) {
     const b = document.createElement("button");
     b.style.background = c;
     b.title = c;
     if (apariencia.acento === c) b.className = "elegido";
-    b.onclick = () => cambiar({ acento: c });
+    b.onclick = () => cambiarAspecto({ acento: c });
     caja.appendChild(b);
   }
   for (const b of $("cristales").children) {
     b.classList.toggle("elegido", b.dataset.c === (apariencia.cristal || "normal"));
-    b.onclick = () => cambiar({ cristal: b.dataset.c });
+    b.onclick = () => cambiarAspecto({ cristal: b.dataset.c });
   }
 }
-async function cambiar(c) {
+async function cambiarAspecto(c) {
   await orden("/api/apariencia", "POST", c);
   Object.assign(apariencia, c);
   pintarColores();
