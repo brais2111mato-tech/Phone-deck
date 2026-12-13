@@ -319,31 +319,35 @@
   .mz-opcion.si .ok svg { opacity: 1; transform: none; }
   .mz-salida .flecha { width: 12px; height: 12px; opacity: .6; margin-left: -2px; }
   /* ===== PRUEBAS DE DISEÑO (se quedará solo el elegido) ===== */
-  /* barras 1 · pastilla ancha como el Centro de control */
-  .mz1 .riel-v, .mz1 .canal.activo .riel-v { width: calc(var(--icono-canal) * .8); border-radius: calc(var(--icono-canal) * .28); background: rgba(255,255,255,.13);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-  .mz1 .lleno-v { border-radius: 0; opacity: .92; background: linear-gradient(#fff, #ececf4); }
-  .mz1 .canal.activo .riel-v { transform: scaleX(1.08); }
-  .mz1 .riel-v { transition: transform .2s cubic-bezier(.3,1.4,.6,1); }
-  /* barras 2 · del color de la app, con el icono dentro */
-  .mz2 .canal { position: relative; }
-  .mz2 .riel-v, .mz2 .canal.activo .riel-v { width: calc(var(--icono-canal) + 4px); border-radius: calc(var(--icono-canal) * .34); background: rgba(255,255,255,.12);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-  .mz2 .lleno-v { border-radius: 0; opacity: .9; background: linear-gradient(color-mix(in srgb, var(--tono, #fff) 80%, #fff), var(--tono, #fff)); }
-  .mz2 .canal.mudo .lleno-v { opacity: .2; filter: grayscale(1); }
-  .mz2 .cara { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: calc(var(--icono-canal) - 6px); height: calc(var(--icono-canal) - 6px); z-index: 1; }
+  /* base común de las tres: la pastilla ancha del Centro de control, sin los puntitos de encima */
+  .mz1 .eq, .mz2 .eq, .mz3 .eq { display: none; }
+  :is(.mz1, .mz2, .mz3) .canal { position: relative; }
+  :is(.mz1, .mz2, .mz3) .riel-v, :is(.mz1, .mz2, .mz3) .canal.activo .riel-v { width: calc(var(--icono-canal) * .86); border-radius: calc(var(--icono-canal) * .3);
+    background: rgba(255,255,255,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); margin-top: 10px; transition: transform .2s cubic-bezier(.3,1.4,.6,1), box-shadow .15s; }
+  :is(.mz1, .mz2, .mz3) .canal.activo .riel-v { transform: scaleX(1.07); }
+  :is(.mz1, .mz2, .mz3) .lleno-v { border-radius: 0; opacity: .94; background: linear-gradient(#fff, #ebebf3); transition: transform .08s linear; }
+  :is(.mz1, .mz2, .mz3) .canal.mudo .lleno-v { opacity: .3; }
+  /* 1 · el % dentro de la pastilla y un anillo de luz en el icono cuando la app suena */
+  .mz1 .pc-v { position: absolute; bottom: 9px; left: 0; right: 0; text-align: center; margin: 0; color: rgba(21,22,42,.62); font-size: 11px; z-index: 1; pointer-events: none; }
+  .mz1 .canal.activo .pc-v { color: #15162a; }
+  .mz1 .canal.bajo .pc-v { color: var(--suave); }
+  .mz1 .cara::after { content: ""; position: absolute; inset: -4px; border-radius: 27%; pointer-events: none;
+    box-shadow: 0 0 0 2px rgba(255,255,255,calc(var(--nivel, 0) * .95)), 0 0 calc(var(--nivel, 0) * 16px) rgba(255,255,255,calc(var(--nivel, 0) * .55)); transition: box-shadow .12s; }
+  .mz1 .canales { padding-top: 6px; margin-top: -6px; }
+  .mz1 .pc-v small { display: none; }
+  /* 2 · el icono dentro, abajo (como el altavoz del iPhone), y la pastilla brilla con el sonido */
+  .mz2 .cara { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); width: calc(var(--icono-canal) * .86 - 8px); height: calc(var(--icono-canal) * .86 - 8px); z-index: 1; }
   .mz2 .cara:active { transform: translateX(-50%) scale(.86); }
-  .mz2 .cara img { filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
-  .mz2 .cara.general { background: rgba(0,0,0,.18); }
-  .mz2 .pc-v { order: -1; margin: 0 0 8px; }
-  .mz2 .eq { order: -2; margin: 0 0 7px; }
-  /* barras 3 · pista fina con mando redondo */
-  .mz3 .riel-v, .mz3 .canal.activo .riel-v { width: 5px; overflow: visible; margin: 10px 0; }
-  .mz3 .lleno-v { opacity: 1; }
-  .mz3 .riel-v::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--v, 0) * 100%); width: 22px; height: 22px; border-radius: 50%; background: #fff;
-    transform: translate(-50%, 50%); box-shadow: 0 3px 10px rgba(0,0,0,.35), 0 0 0 .5px rgba(0,0,0,.1); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
-  .mz3 .canal.activo .riel-v::after { transform: translate(-50%, 50%) scale(1.22); }
-  .mz3 .canal.mudo .riel-v::after { background: #c9c9d2; }
+  .mz2 .cara.general { background: rgba(21,22,42,.22); }
+  .mz2 .canal.bajo .cara.general { background: var(--pista); }
+  .mz2 .pc-v { order: -1; margin: 0; }
+  .mz2 .riel-v { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 calc(var(--nivel, 0) * 26px) rgba(255,255,255,calc(var(--nivel, 0) * .7)) !important; }
+  /* 3 · dentro de la pastilla se ve el sonido de verdad: la parte blanca es el volumen y, encima, sube y baja lo que suena */
+  .mz3 .lleno-v { opacity: .4; }
+  .mz3 .vivo { position: absolute; inset: 0; background: linear-gradient(#fff, #ebebf3); transform-origin: bottom; transform: scaleY(calc(var(--v, 0) * var(--nivel, 0)));
+    transition: transform .12s ease-out; }
+  .vivo { display: none; }
+  .mz3 .vivo { display: block; }
 
   /* selector 1 · mosaico de tarjetas grandes */
   .sel1 .mz-menu { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); grid-template-rows: auto; grid-auto-rows: 1fr; gap: 8px; }
@@ -1315,7 +1319,7 @@ function crearCanal(a) {
   el.className = "canal"; el.dataset.id = a.id;
   const cara = a.id === "general" ? `<button class="cara general">${svg("vol2")}<span class="tachado">${svg("vol0")}</span></button>`
     : `<button class="cara">${a.icono ? `<img alt="" src="/mezcla/icono/${encodeURIComponent(a.id)}${claveApp ? "?t=" + encodeURIComponent(claveApp) : ""}">` : `<span class="letra"></span>`}<span class="tachado">${svg("vol0")}</span></button>`;
-  el.innerHTML = cara + '<div class="eq"><i></i><i></i><i></i></div><div class="riel-v"><div class="lleno-v"></div></div><span class="pc-v"></span>';
+  el.innerHTML = cara + '<div class="eq"><i></i><i></i><i></i></div><div class="riel-v"><div class="lleno-v"></div><div class="vivo"></div></div><span class="pc-v"></span>';
   const img = el.querySelector("img");
   if (img) img.onload = () => { const t = tonoDe(img); if (t) el.style.setProperty("--tono", t); };
   const letra = el.querySelector(".letra");
@@ -1357,7 +1361,8 @@ function crearCanal(a) {
 function verCanal(el, vol, mudo) {
   el.style.setProperty("--v", (vol / 100).toFixed(3));
   el.classList.toggle("mudo", !!mudo);
-  el.querySelector(".pc-v").textContent = mudo ? "—" : vol + " %";
+  el.classList.toggle("bajo", vol < 15);
+  el.querySelector(".pc-v").innerHTML = mudo ? "—" : `${Math.round(+vol) || 0}<small> %</small>`;
 }
 function pintarNiveles() {
   const n = estado.niveles || {};
@@ -1370,6 +1375,7 @@ function pintarNiveles() {
       b.style.transform = `scaleY(${f.toFixed(2)})`;
     });
     el.classList.toggle("sonando", v > 0.04);
+    el.style.setProperty("--nivel", v.toFixed(2));
   }
 }
 function enviarMezcla(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "mezcla", ...o })); }
