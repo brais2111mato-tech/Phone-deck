@@ -22,6 +22,19 @@
   .punto.ok { background: #40c057; }
   .destacada { border-color: rgba(120,200,255,.45); }
   .ancha { grid-column: 1 / -1; }
+  [hidden] { display: none !important; }
+  .seccion { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; opacity: .5; margin: 30px 4px 10px; }
+  .plegables { display: grid; gap: 10px; }
+  .plegable { padding: 0; }
+  .plegable > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 15px 18px; cursor: pointer; user-select: none; }
+  .plegable > summary::-webkit-details-marker { display: none; }
+  .plegable > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+                               transform: rotate(45deg); opacity: .6; margin-left: 4px; transition: transform .2s; }
+  .plegable[open] > summary::after { transform: rotate(225deg); }
+  .plegable .titulo { font-weight: 650; font-size: 16px; }
+  .plegable .resumen { margin-left: auto; font-size: 14px; opacity: .75; text-align: right; }
+  .plegable > :not(summary) { margin-left: 18px; margin-right: 18px; }
+  .plegable > :last-child { margin-bottom: 16px; }
   .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
   button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
            background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
@@ -101,12 +114,6 @@
   <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p>
 
   <div class="rejilla">
-    <div class="tarjeta"><h2>CPU</h2><div class="valor" id="cpu">–</div><canvas id="g-cpu"></canvas></div>
-    <div class="tarjeta"><h2>RAM</h2><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div></div>
-    <div class="tarjeta"><h2>GPU</h2><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div></div>
-    <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
-    <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
-    <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
     <div class="tarjeta ancha">
       <h2>Botones del panel</h2>
       <div class="nota" style="margin:0">Son los botones tipo Stream Deck del móvil (desliza a la segunda página). Haz clic en uno para cambiarlo,
@@ -145,7 +152,31 @@
       </div>
     </div>
     <div class="tarjeta ancha">
-      <h2>Discord</h2>
+      <h2>Aspecto del panel</h2>
+      <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
+      <div class="fondos" id="fondos"></div>
+      <h2 style="margin-top:18px">Color</h2>
+      <div class="colores" id="colores"></div>
+      <h2 style="margin-top:18px">Cristal</h2>
+      <div class="fila" id="cristales" style="margin-top:0">
+        <button data-c="transparente">Transparente</button><button data-c="normal">Normal</button><button data-c="esmerilado">Esmerilado</button>
+      </div>
+      <h2 style="margin-top:18px">El tiempo</h2>
+      <div class="detalle" id="ciudad-actual" style="font-size:14px;opacity:.9"></div>
+      <div class="fila">
+        <input type="text" id="ciudad" placeholder="Escribe tu ciudad (p. ej. Vigo)" autocomplete="off">
+        <button id="b-ciudad">Buscar</button>
+        <button id="b-sin-ciudad" hidden>Usar la ubicación del móvil</button>
+      </div>
+      <ul id="ciudades"></ul>
+      <div class="nota">El tiempo lo pide el propio móvil a Open-Meteo, un servicio gratuito y sin cuentas (solo se manda la posición aproximada).</div>
+    </div>
+  </div>
+
+  <h3 class="seccion">Se configura una sola vez</h3>
+  <div class="plegables">
+  <details class="tarjeta plegable" id="pl-discord">
+    <summary><span class="titulo">Discord</span><span class="resumen" id="dc-resumen"></span></summary>
       <div class="detalle" id="dc-estado" style="font-size:15px;opacity:.9">…</div>
       <details id="dc-pasos" class="pasos">
         <summary>Cómo conectarlo (solo la primera vez, 3 minutos)</summary>
@@ -167,9 +198,10 @@
         <button id="dc-olvidar">Quitar el permiso</button>
         <span id="dc-aviso" class="aviso-rojo"></span>
       </div>
-    </div>
-    <div class="tarjeta ancha">
-      <h2>OBS</h2>
+    
+  </details>
+  <details class="tarjeta plegable" id="pl-obs">
+    <summary><span class="titulo">OBS</span><span class="resumen" id="obs-resumen"></span></summary>
       <div class="detalle" id="obs-estado" style="font-size:15px;opacity:.9">…</div>
       <details class="pasos">
         <summary>Cómo conectarlo</summary>
@@ -189,29 +221,10 @@
         <button id="obs-botones">Añadir botones de OBS al panel</button>
         <span id="obs-aviso" class="aviso-rojo"></span>
       </div>
-    </div>
-    <div class="tarjeta ancha">
-      <h2>Aspecto del panel</h2>
-      <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
-      <div class="fondos" id="fondos"></div>
-      <h2 style="margin-top:18px">Color</h2>
-      <div class="colores" id="colores"></div>
-      <h2 style="margin-top:18px">Cristal</h2>
-      <div class="fila" id="cristales" style="margin-top:0">
-        <button data-c="transparente">Transparente</button><button data-c="normal">Normal</button><button data-c="esmerilado">Esmerilado</button>
-      </div>
-      <h2 style="margin-top:18px">El tiempo</h2>
-      <div class="detalle" id="ciudad-actual" style="font-size:14px;opacity:.9"></div>
-      <div class="fila">
-        <input type="text" id="ciudad" placeholder="Escribe tu ciudad (p. ej. Vigo)" autocomplete="off">
-        <button id="b-ciudad">Buscar</button>
-        <button id="b-sin-ciudad" hidden>Usar la ubicación del móvil</button>
-      </div>
-      <ul id="ciudades"></ul>
-      <div class="nota">El tiempo lo pide el propio móvil a Open-Meteo, un servicio gratuito y sin cuentas (solo se manda la posición aproximada).</div>
-    </div>
-    <div class="tarjeta ancha">
-      <h2>Conectar el móvil por Wi-Fi</h2>
+    
+  </details>
+  <details class="tarjeta plegable" id="pl-movil">
+    <summary><span class="titulo">Conectar un móvil</span><span class="resumen" id="movil-resumen"></span></summary>
       <div class="detalle" id="wifi-estado" style="font-size:15px;opacity:.9">Buscando la red…</div>
       <div class="fila"><button id="b-wifi" class="principal">Emparejar un móvil por Wi-Fi</button></div>
       <div id="wifi-pasos" hidden>
@@ -226,9 +239,14 @@
         <div class="nota">El móvil y el PC tienen que estar en el mismo Wi-Fi. Si Windows pregunta si permites que Phone Deck use
           la red, marca <b>Redes privadas</b> y pulsa <b>Permitir</b>. Si ya tenías el certificado instalado, salta directamente al paso 2.</div>
       </div>
-    </div>
-    <div class="tarjeta ancha">
-      <h2>Cable USB (opcional)</h2>
+    
+      <h2 style="margin-top:18px">Móviles emparejados</h2>
+      <ul id="moviles"><li>Ninguno todavía</li></ul>
+      <div class="nota">Solo los móviles de esta lista pueden ver el panel. «Olvidar» le quita el permiso al momento.</div>
+    
+  </details>
+  <details class="tarjeta plegable" id="pl-cable">
+    <summary><span class="titulo">Cable USB (opcional)</span><span class="resumen" id="cable-resumen"></span></summary>
       <label><input type="checkbox" id="c-cable"> Usar también el cable USB (necesita la depuración USB del móvil)</label>
       <div id="cable" hidden>
         <div id="usb-estado" class="detalle" style="font-size:15px;opacity:.9;margin-top:10px">Buscando adb…</div>
@@ -244,13 +262,20 @@
         <span id="codigo" class="codigo"></span><span id="codigo-t" class="detalle"></span>
       </div>
       <div class="nota">El código de 6 cifras sirve para emparejar un móvil que ya ve la pantalla de «Emparejar este móvil».</div>
-    </div>
-    <div class="tarjeta ancha">
-      <h2>Móviles emparejados</h2>
-      <ul id="moviles"><li>Ninguno todavía</li></ul>
-      <div class="nota">Solo los móviles de esta lista pueden ver el panel. «Olvidar» le quita el permiso al momento.</div>
-    </div>
+    
+  </details>
+  <details class="tarjeta plegable" id="pl-estado">
+    <summary><span class="titulo">Estado del PC</span><span class="resumen" id="estado-resumen"></span></summary>
+    <div class="rejilla" style="margin-top:12px">
+    <div class="tarjeta"><h2>CPU</h2><div class="valor" id="cpu">–</div><canvas id="g-cpu"></canvas></div>
+    <div class="tarjeta"><h2>RAM</h2><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div></div>
+    <div class="tarjeta"><h2>GPU</h2><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div></div>
+    <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
+    <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
+    <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
     <div class="tarjeta"><h2>Mensajes recibidos</h2><div class="valor" id="msgs">0</div><div class="detalle" id="msgs-d"></div></div>
+    </div>
+  </details>
   </div>
 </main>
 <script src="/iconos.js"></script>
@@ -325,6 +350,7 @@ async function cargarMoviles() {
   const { moviles } = await (await fetch("/api/moviles")).json();
   const ul = $("moviles");
   ul.innerHTML = moviles.length ? "" : "<li>Ninguno todavía</li>";
+  $("movil-resumen").textContent = moviles.length === 1 ? "1 móvil emparejado" : moviles.length ? moviles.length + " móviles emparejados" : "Ninguno emparejado";
   for (const m of moviles) {
     const li = document.createElement("li");
     const t = document.createElement("span");
@@ -433,9 +459,10 @@ $("ciudad").onkeydown = (e) => { if (e.key === "Enter") buscarCiudad(); };
 $("b-sin-ciudad").onclick = async () => { await orden("/api/apariencia", "POST", { ciudad: null }); apariencia.ciudad = null; pintarCiudad(); };
 cargarApariencia();
 
-fetch("/api/ajustes").then((r) => r.json()).then((a) => { $("c-abrir").checked = a.abrirAlConectar; $("c-cable").checked = a.usarCable; });
+fetch("/api/ajustes").then((r) => r.json()).then((a) => { $("c-abrir").checked = a.abrirAlConectar; $("c-cable").checked = a.usarCable; resumenCable(); });
+const resumenCable = () => ($("cable-resumen").textContent = $("c-cable").checked ? "Activado" : "Apagado");
 $("c-cable").onchange = async () => {
-  await orden("/api/ajustes", "POST", { usarCable: $("c-cable").checked });
+  await orden("/api/ajustes", "POST", { usarCable: $("c-cable").checked }); resumenCable();
   if (!$("c-cable").checked) alert("El cable se dejará de usar la próxima vez que abras Phone Deck.");
 };
 let cuentaWifi = null;
@@ -485,6 +512,7 @@ function conectar() {
     if (d.cpu) { historia.push(d.cpu.uso); if (historia.length > 60) historia.shift(); }
     pintar();
     if (d.discord || d.obs) pintarIntegraciones();
+    if (d.cpu || d.ram) $("estado-resumen").textContent = `CPU ${$("cpu").textContent} · RAM ${$("ram").textContent}`;
   };
   // si se corta (por ejemplo, cierras el agente), vuelve a intentarlo solo, cada vez un poco más tarde
   ws.onclose = () => {
@@ -674,11 +702,16 @@ function pintarIntegraciones() {
     if (d.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · micro ${d.micro ? '<span class="luz-roja">silenciado</span>' : "activo"} · cascos ${d.cascos ? '<span class="luz-roja">ensordecidos</span>' : "activos"}`;
     else el.textContent = [TEXTO_DISCORD[d.estado], d.mensaje].filter(Boolean).join(" ");
     if (d.estado === "conectado" || d.estado === "sin-discord") $("dc-pasos").open = false;
+    if (d.estado === "esperando-permiso" || d.estado === "error") $("pl-discord").open = true;
+    $("dc-resumen").innerHTML = { conectado: '<span class="luz-verde">Conectado ✓</span>', "sin-discord": "Discord cerrado", "esperando-permiso": "Esperando permiso…",
+                                  error: '<span class="luz-roja">Hay un problema</span>' }[d.estado] || "Sin conectar";
   }
   if (o) {
     const el = $("obs-estado");
     if (o.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · ${o.grabando ? '<span class="luz-roja">● grabando' + (o.pausado ? " (en pausa)" : "") + "</span>" : "sin grabar"} · ${o.emitiendo ? '<span class="luz-roja">en directo</span>' : "sin emitir"}${o.escena ? " · escena «" + o.escena.replace(/</g, "&lt;") + "»" : ""}`;
     else el.textContent = TEXTO_OBS[o.estado] || o.mensaje || "";
+    $("obs-resumen").innerHTML = { conectado: '<span class="luz-verde">Conectado ✓</span>', "sin-obs": "OBS cerrado", apagado: "Apagado",
+                                   error: '<span class="luz-roja">Hay un problema</span>' }[o.estado] || "";
     let dl = $("lista-escenas");
     if (!dl) { dl = document.createElement("datalist"); dl.id = "lista-escenas"; document.body.appendChild(dl); }
     dl.innerHTML = ""; for (const e of o.escenas || []) { const op = document.createElement("option"); op.value = e; dl.appendChild(op); }

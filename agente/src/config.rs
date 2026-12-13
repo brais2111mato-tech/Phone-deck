@@ -33,6 +33,8 @@ pub struct Config {
     pub botones_filas: u8,
     /// Conexión con Discord (silenciar micro y cascos).
     pub discord: Discord,
+    /// Para arreglos de una sola vez al actualizar (2: se quitaron los botones de ejemplo).
+    pub version: u32,
     /// Conexión con OBS (grabar, emitir, escenas).
     pub obs: Obs,
 }
@@ -45,8 +47,9 @@ impl Default for Config {
             usar_cable: false,
             apariencia: Apariencia::default(),
             botones: crate::acciones::de_serie(),
-            botones_filas: 3,
+            botones_filas: 2,
             discord: Discord::default(),
+            version: 0,
             obs: Obs::default(),
         }
     }
@@ -119,7 +122,11 @@ impl Almacen {
     pub fn cargar() -> Self {
         let ruta = carpeta().join("config.json");
         let datos = std::fs::read(&ruta).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { ruta, datos: Mutex::new(datos) }
+        let a = Self { ruta, datos: Mutex::new(datos) };
+        if a.leer().version < 2 {
+            a.cambiar(poner_al_dia);
+        }
+        a
     }
 
     pub fn leer(&self) -> Config {
@@ -144,6 +151,26 @@ impl Almacen {
         let h = huella(clave);
         self.datos.lock().unwrap().moviles.iter().find(|m| m.huella == h).map(|m| m.id.clone())
     }
+}
+
+/// Versión 2: fuera los 12 botones de ejemplo que no hayas cambiado; entran los 5 útiles (y se quedan los tuyos).
+fn poner_al_dia(c: &mut Config) {
+    use crate::acciones::{de_serie, ejemplos_antiguos};
+    let clave = |b: &crate::acciones::Boton| serde_json::to_string(&b.accion).unwrap_or_default();
+    let viejos: Vec<String> = ejemplos_antiguos().iter().map(clave).collect();
+    let nuevos = de_serie();
+    let mut lista = nuevos.clone();
+    for b in std::mem::take(&mut c.botones) {
+        let k = clave(&b);
+        if !viejos.contains(&k) && !nuevos.iter().any(|n| clave(n) == k) {
+            lista.push(b);
+        }
+    }
+    if lista.len() <= 8 {
+        c.botones_filas = 2;
+    }
+    c.botones = lista;
+    c.version = 2;
 }
 
 pub fn carpeta() -> PathBuf {

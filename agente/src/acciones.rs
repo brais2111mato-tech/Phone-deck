@@ -72,8 +72,26 @@ impl Accion {
 
 pub const MULTIMEDIA: &[&str] = &["play", "siguiente", "anterior", "subir", "bajar", "silencio"];
 
-/// Botones con los que empieza el panel (se pueden cambiar todos en el PC).
+/// Botones con los que empieza el panel: pocos y de los que se usan siempre (se pueden cambiar todos en el PC).
 pub fn de_serie() -> Vec<Boton> {
+    let b = |id: &str, nombre: &str, icono: &str, color: &str, accion: Accion| Boton {
+        id: id.into(),
+        nombre: nombre.into(),
+        icono: icono.into(),
+        color: color.into(),
+        accion,
+    };
+    vec![
+        b("d1", "Micro", "microfono", "#5865f2", Accion::Discord { que: "micro".into() }),
+        b("d2", "Cascos", "cascos", "#5865f2", Accion::Discord { que: "cascos".into() }),
+        b("d3", "Silenciar PC", "silencio", "#ec4899", Accion::Multimedia { tecla: "silencio".into() }),
+        b("d4", "Captura", "recorte", "#4f8cff", Accion::Captura { modo: "recorte".into() }),
+        b("d5", "Bloquear", "candado", "#64748b", Accion::Bloquear),
+    ]
+}
+
+/// Los 12 de ejemplo de la primera versión: solo para quitarlos al actualizar (los que hayas cambiado se quedan).
+pub fn ejemplos_antiguos() -> Vec<Boton> {
     let b = |id: &str, nombre: &str, icono: &str, color: &str, accion: Accion| Boton {
         id: id.into(),
         nombre: nombre.into(),
