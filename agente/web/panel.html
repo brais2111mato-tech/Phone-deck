@@ -287,14 +287,37 @@
   .canal.mudo .lleno-v { opacity: .25; }
   .pc-v { margin-top: 8px; font-size: clamp(10px, 1.3vw, 11px); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--suave); line-height: 1; flex: none; }
   .canal.activo .pc-v { color: var(--texto); }
-  .mz-menu { position: absolute; inset: 0; z-index: 2; padding: clamp(10px, 1.7vw, 15px); display: flex; flex-direction: column; gap: 6px;
-             background: rgba(14,16,30,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: inherit; overflow-y: auto; }
+  /* elegir la salida: la misma tarjeta de cristal cambia su contenido por la lista (sin capa oscura encima) */
+  .mezclador > .mz-cabeza, .mezclador > .canales { transition: opacity .22s, transform .3s cubic-bezier(.3,1.2,.5,1); }
+  .mezclador.eligiendo > .mz-cabeza, .mezclador.eligiendo > .canales { opacity: 0; transform: scale(.96); pointer-events: none; }
+  .mz-menu { position: absolute; inset: 0; z-index: 2; padding: inherit; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; scrollbar-width: none;
+             animation: entrar-menu .3s cubic-bezier(.3,1.2,.5,1); }
+  .mz-menu::-webkit-scrollbar { display: none; }
   .mz-menu[hidden] { display: none; }
-  .mz-menu b { font-size: 13px; margin-bottom: 4px; color: #fff; }
-  .mz-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08);
-                    font-size: 13px; font-weight: 550; color: #fff; }
-  .mz-menu button.si { background: #fff; color: #111; }
-  .mz-menu button svg { width: 18px; height: 18px; flex: none; }
+  @keyframes entrar-menu { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  .mz-menu .mz-cabeza { margin-bottom: 6px; }
+  .mz-cerrar { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--pista); display: grid; place-items: center; flex: none; transition: transform .15s; }
+  .mz-cerrar:active { transform: scale(.88); }
+  .mz-cerrar svg { width: 14px; height: 14px; }
+  .mz-opcion { display: flex; align-items: center; gap: 11px; text-align: left; padding: 7px 10px 7px 7px; border-radius: 16px; color: var(--texto);
+               transition: background .2s, transform .15s; flex: none; }
+  .mz-opcion:active { transform: scale(.97); }
+  .mz-opcion.si { background: var(--pista); }
+  .mz-opcion .ic { width: 34px; height: 34px; border-radius: 23%; display: grid; place-items: center; flex: none; color: #fff;
+                   background: var(--c1); background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 4px 10px -3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3); }
+  .mz-opcion .ic svg { width: 54%; height: 54%; }
+  .mz-opcion .ic.cascos { --c1: #3ddbc3; --c2: #0f9f8b; }
+  .mz-opcion .ic.altavoz { --c1: #6aa8ff; --c2: #2f63f0; }
+  .mz-opcion .ic.escritorio { --c1: #b58cff; --c2: #7444f0; }
+  .mz-opcion .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .mz-opcion .tx b { font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mz-opcion .tx small { font-size: 11.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mz-opcion .ok { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; box-shadow: inset 0 0 0 1.6px var(--suave); opacity: .7;
+                   transition: background .2s, box-shadow .2s, opacity .2s; }
+  .mz-opcion .ok svg { width: 14px; height: 14px; stroke-width: 2.6; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .3s cubic-bezier(.3,1.8,.5,1); }
+  .mz-opcion.si .ok { background: var(--texto); box-shadow: none; opacity: 1; color: #15162a; }
+  .mz-opcion.si .ok svg { opacity: 1; transform: none; }
+  .mz-salida .flecha { width: 12px; height: 12px; opacity: .6; margin-left: -2px; }
   .mz-vacio { flex: 1; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 13px; }
   .sin-teclas { height: 100%; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 15px; }
   .mensaje { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -250%); z-index: 15; visibility: hidden;
@@ -501,6 +524,9 @@ const ICONOS = {
   pausa: '<rect x="5.2" y="4.2" width="4.6" height="15.6" rx="1.4" fill="currentColor" stroke="none"/><rect x="14.2" y="4.2" width="4.6" height="15.6" rx="1.4" fill="currentColor" stroke="none"/>',
   repetir: '<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/>',
   volmin: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>',
+  hecho: '<path d="M5.5 12.5l4 4L18.5 7.5"/>',
+  cerrar: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  abajo: '<path d="M7 10l5 5 5-5"/>',
   vol0: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   vol1: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>',
   vol2: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18.5 6.5a8 8 0 0 1 0 11"/>',
@@ -1271,26 +1297,42 @@ function pintarSalida() {
   if (!b) return;
   const actual = s?.lista.find((x) => x.id === s.actual);
   if (!actual) { b.innerHTML = ""; return; }
-  b.innerHTML = iconoBoton(iconoSalida(actual.nombre)) + "<span></span>";
+  b.innerHTML = iconoBoton(iconoSalida(actual.nombre)) + "<span></span>" + svg("abajo").replace("<svg", '<svg class="flecha"');
   b.querySelector("span").textContent = nombreCorto(actual.nombre);
   b.onclick = () => abrirSalidas();
   if (!$("mz-menu").hidden) abrirSalidas();
 }
+function cerrarSalidas() {
+  const menu = $("mz-menu");
+  if (!menu || menu.hidden) return;
+  menu.hidden = true; $("mezclador")?.classList.remove("eligiendo");
+}
 function abrirSalidas() {
   const menu = $("mz-menu"), s = estado.salidas;
   if (!s) return;
-  vibrar();
-  menu.innerHTML = "<b>Salida de sonido</b>";
+  if (menu.hidden) vibrar();
+  menu.innerHTML = `<div class="mz-cabeza"><span class="icono">${svg("vol2")}</span><span class="etiqueta">Salida de sonido</span>
+    <button class="mz-cerrar" aria-label="Cerrar">${svg("cerrar")}</button></div>`;
+  menu.querySelector(".mz-cerrar").onclick = () => { vibrar(); cerrarSalidas(); };
   for (const x of s.lista) {
-    const el = document.createElement("button");
-    el.className = x.id === s.actual ? "si" : "";
-    el.innerHTML = iconoBoton(iconoSalida(x.nombre)) + "<span></span>";
-    el.querySelector("span").textContent = x.nombre;
-    el.onclick = (ev) => { ev.stopPropagation(); vibrar(); enviarMezcla({ a: "salida", id: x.id }); s.actual = x.id; menu.hidden = true; pintarSalida(); };
+    const el = document.createElement("button"), tipo = iconoSalida(x.nombre);
+    el.className = "mz-opcion" + (x.id === s.actual ? " si" : "");
+    el.innerHTML = `<span class="ic ${tipo}">${iconoBoton(tipo)}</span><span class="tx"><b></b><small></small></span><span class="ok">${svg("hecho")}</span>`;
+    // «Auriculares (HyperX Cloud II)» → «Auriculares» en grande y el aparato debajo
+    const detalle = (x.nombre.match(/\(([^)]*)\)\s*$/) || [])[1] || "";
+    el.querySelector("b").textContent = nombreCorto(x.nombre);
+    el.querySelector("small").textContent = detalle;
+    if (!detalle) el.querySelector("small").remove();
+    el.onclick = () => {
+      if (x.id === s.actual) { cerrarSalidas(); return; }
+      vibrar(); enviarMezcla({ a: "salida", id: x.id }); s.actual = x.id;
+      for (const o of menu.querySelectorAll(".mz-opcion")) o.classList.toggle("si", o === el);
+      // se ve la marca un momento y se vuelve al mezclador
+      setTimeout(() => { cerrarSalidas(); pintarSalida(); }, 420);
+    };
     menu.appendChild(el);
   }
-  menu.hidden = false;
-  menu.onclick = () => (menu.hidden = true);
+  menu.hidden = false; $("mezclador")?.classList.add("eligiendo");
 }
 // botón «Cambiar salida»: enseña la salida que suena ahora, con el nombre y el dibujo que le pusiste en el PC
 function pintarTeclaSalida(el) {

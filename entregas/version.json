@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
-  "sha256": "4e8264775e20e4efc10e3233d00ae5f9f5453792c0e336df72b08d5f5255e4e2",
-  "notas": "Diseño nuevo: botones como iconos de iPhone en una tarjeta de cristal y mezclador con deslizadores finos como los del reproductor."
+  "version": "1.3.1",
+  "sha256": "80ac3e07beddbc16638878a7ddaafb40d93afb298a9f38b5a051ffa482498f68",
+  "notas": "Selector de salida de sonido nuevo (cascos, altavoces, monitor) a juego con el resto del panel."
 }
