@@ -55,6 +55,15 @@ const ICONOS_BOTON = {
   pincel: ["Diseño", '<path d="M9.1 11.5 18.4 2.2a2 2 0 0 1 2.9 2.9L12 14.4"/><path d="M7 14.5c-1.7 0-3 1.3-3 3 0 1.3-1.5 2-1.5 2 .9 1 2.4 1.5 3.5 1.5 2.5 0 4.5-2 4.5-4.5 0-1.7-1.3-2-3.5-2z"/>'],
   usuario: ["Persona", '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21.5a8.5 8.5 0 0 1 17 0"/>'],
   bandera: ["Bandera", '<path d="M4.5 22V3.5M4.5 15s1.2-1 4.5-1 5.2 2 8.5 2 3-.6 3-.6V3.6s-.3.9-3 .9-5.2-2-8.5-2-4.5 1-4.5 1"/>'],
+  "pantalla-play": ["Vídeos", '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9.2v5.6c0 .4.4.6.7.4l4.4-2.8a.5.5 0 0 0 0-.8l-4.4-2.8c-.3-.2-.7 0-.7.4z" fill="currentColor"/>'],
+  cubo: ["Cubo", '<path d="M12 2.5 3.5 7v10l8.5 4.5 8.5-4.5V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/>'],
+  equis: ["Equis", '<path d="M4.5 4h4.2l10.8 16h-4.2zM19 4l-5.8 6.6M5 20l5.8-6.6"/>'],
+  app: ["App", '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'],
+  chispa: ["Chispa", '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>'],
+  "volumen-mas": ["Subir volumen", '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 12h6M18.5 9v6"/>'],
+  "volumen-menos": ["Bajar volumen", '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 12h6"/>'],
+  ventanas: ["Escritorio", '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],
+  pausa: ["Pausa", '<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/>'],
 };
 const COLORES_BOTON = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#64748b", "#1f2937", "#f5f5f4"];
 function iconoBoton(nombre) {

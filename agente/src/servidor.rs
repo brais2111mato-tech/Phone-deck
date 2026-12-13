@@ -48,6 +48,7 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
         .route("/api/botones", get(botones).post(guardar_botones))
         .route("/api/botones/probar", post(probar_boton))
+        .route("/api/apps", get(apps))
         .route("/api/discord", get(discord).post(guardar_discord))
         .route("/api/discord/conectar", post(|| async { crate::discord::mandar(crate::discord::Orden::Permiso); StatusCode::NO_CONTENT }))
         .route("/api/obs", get(obs).post(guardar_obs))
@@ -191,6 +192,12 @@ async fn botones(State(e): State<Estado>) -> impl IntoResponse {
 struct CambioBotones {
     filas: u8,
     lista: Vec<crate::acciones::Boton>,
+}
+
+/// Las apps instaladas (menú Inicio), para el botón «Abrir una app».
+async fn apps() -> impl IntoResponse {
+    let v = tokio::task::spawn_blocking(crate::acciones::apps).await.unwrap_or_default();
+    Json(json!({ "apps": v.into_iter().map(|(nombre, id)| json!({ "nombre": nombre, "id": id })).collect::<Vec<_>>() }))
 }
 
 async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) -> Response {

@@ -5,663 +5,537 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone Deck</title>
 <style>
-  :root { color-scheme: dark; font-family: -apple-system, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 10%, #3b5bdb 0, transparent 45%),
-         radial-gradient(circle at 85% 80%, #9c36b5 0, transparent 50%), #0b1020; color: #f1f3f9; }
-  main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
-  h1 { font-weight: 650; letter-spacing: -.02em; margin: 0 0 4px; }
-  .sub { opacity: .7; margin: 0 0 24px; }
-  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-  .tarjeta { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 16px 18px;
-             backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
-  .tarjeta h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; opacity: .65; margin: 0 0 8px; }
-  .valor { font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .detalle { font-size: 13px; opacity: .7; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  canvas { width: 100%; height: 40px; display: block; margin-top: 8px; }
-  .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #f03e3e; margin-right: 6px; }
-  .punto.ok { background: #40c057; }
-  .destacada { border-color: rgba(120,200,255,.45); }
-  .ancha { grid-column: 1 / -1; }
+  @font-face { font-family: "Inter"; src: url(/fuentes/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { color-scheme: dark; font-family: Inter, -apple-system, "Segoe UI", system-ui, sans-serif; font-feature-settings: "cv11", "ss03";
+          --linea: rgba(255,255,255,.12); --suave: rgba(241,243,249,.62); --caja: rgba(255,255,255,.06); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: #f1f3f9;
+                 background: radial-gradient(circle at 15% 0%, rgba(59,91,219,.55) 0, transparent 45%), radial-gradient(circle at 90% 95%, rgba(156,54,181,.45) 0, transparent 50%), #0b1020; background-attachment: fixed; }
   [hidden] { display: none !important; }
-  .seccion { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; opacity: .5; margin: 30px 4px 10px; }
-  .plegables { display: grid; gap: 10px; }
-  .plegable { padding: 0; }
-  .plegable > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 15px 18px; cursor: pointer; user-select: none; }
-  .plegable > summary::-webkit-details-marker { display: none; }
-  .plegable > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-                               transform: rotate(45deg); opacity: .6; margin-left: 4px; transition: transform .2s; }
-  .plegable[open] > summary::after { transform: rotate(225deg); }
-  .plegable .titulo { font-weight: 650; font-size: 16px; }
-  .plegable .resumen { margin-left: auto; font-size: 14px; opacity: .75; text-align: right; }
-  .plegable > :not(summary) { margin-left: 18px; margin-right: 18px; }
-  .plegable > :last-child { margin-bottom: 16px; }
-  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
-  button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
-           background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
-  h1 .version { font-size: 13px; font-weight: 600; opacity: .5; vertical-align: middle; margin-left: 6px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 22px 24px 60px; }
+  h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
+  a { color: inherit; }
+
+  /* ---------- cabecera ---------- */
+  .cabecera { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .marca { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .marca svg { width: 44px; height: 44px; flex: none; }
+  .marca h1 { font-size: 22px; font-weight: 700; }
+  .version { font-size: 12px; font-weight: 600; opacity: .45; margin-left: 4px; }
+  .sub { margin: 2px 0 0; font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: #f03e3e; }
+  .punto.ok { background: #40c057; box-shadow: 0 0 0 3px rgba(64,192,87,.2); }
+  .numero-chip { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--caja);
+                 border: 1px solid var(--linea); font-size: 13px; color: var(--suave); cursor: pointer; }
+  .numero-chip b { font-size: 18px; color: #fff; letter-spacing: .06em; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.1); padding: 4px 12px; border-radius: 999px; }
+
+  /* ---------- pestañas ---------- */
+  .pestanas { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; padding: 5px; margin: 18px 0 20px; border-radius: 16px;
+              background: rgba(16,20,38,.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--linea); overflow-x: auto; }
+  .pestanas button { flex: 1; justify-content: center; white-space: nowrap; border: 0; background: none; padding: 10px 14px; border-radius: 12px; color: var(--suave); font-size: 14px; }
+  .pestanas button:hover { color: #fff; filter: none; background: rgba(255,255,255,.05); }
+  .pestanas button.si { background: #fff; color: #0b1020; }
+  .pestanas .punto-aviso { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff922b; margin-left: 6px; vertical-align: 2px; }
+
+  /* ---------- piezas comunes ---------- */
+  .tarjeta { background: var(--caja); border: 1px solid var(--linea); border-radius: 22px; padding: 20px 22px; }
+  .tarjeta + .tarjeta { margin-top: 16px; }
+  .tarjeta h2 { font-size: 17px; font-weight: 700; }
+  .tarjeta h3 { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 20px 0 10px; }
+  .ayuda { font-size: 14px; color: var(--suave); line-height: 1.5; margin: 6px 0 0; }
+  .ayuda b { color: #fff; font-weight: 600; }
+  .titulo-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .titulo-fila h2 { margin-right: auto; }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .rejilla2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .rejilla2 > .tarjeta + .tarjeta { margin-top: 0; }
+  @media (max-width: 820px) { .rejilla2 { grid-template-columns: 1fr; } }
+  button, .boton-enlace { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2);
+           background: rgba(255,255,255,.1); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover, .boton-enlace:hover { filter: brightness(1.18); }
   button.principal { background: #fff; color: #0b1020; border-color: #fff; }
-  button:hover { filter: brightness(1.15); }
-  .codigo { font-size: 34px; font-weight: 700; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
-  ul { list-style: none; margin: 8px 0 0; padding: 0; }
-  li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 14px; }
-  li:first-child { border-top: 0; }
-  .nota { font-size: 13px; opacity: .7; margin-top: 6px; line-height: 1.45; }
-  label { font-size: 14px; display: flex; gap: 8px; align-items: center; }
-  .numero-pc { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 6px; }
-  .numero-pc span { font-size: 14px; opacity: .7; }
-  .numero-pc b { font-size: 34px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-  .qrs { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
-  .qr { flex: 1 1 240px; text-align: center; font-size: 14px; line-height: 1.5; padding: 14px; border-radius: 18px; background: rgba(0,0,0,.18); position: relative; }
-  .qr-img { width: 200px; height: 200px; margin: 6px auto 10px; border-radius: 14px; overflow: hidden; background: #fff; }
-  .qr-img svg { width: 100%; height: 100%; display: block; }
-  .paso-n { position: absolute; top: 12px; left: 14px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #0b1020; font-weight: 700; display: grid; place-items: center; }
-  .huella { font-weight: 700; letter-spacing: .1em; }
-  .fondos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 4px; }
-  .fondos button { padding: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 2.2; position: relative; border: 2px solid transparent; background: #111; }
-  .fondos button img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .fondos button span { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
-  .fondos .subir-foto { display: grid; place-items: center; background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.35); }
-  .fondos .subir-foto b { font-size: 26px; font-weight: 400; margin-top: -12px; }
-  .fondos button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
-  input[type=text] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
-                     background: rgba(0,0,0,.2); color: #fff; min-width: 220px; outline: none; }
-  input[type=text]:focus { border-color: rgba(255,255,255,.6); }
-  #ciudades li button { padding: 6px 12px; }
-  .colores { display: flex; flex-wrap: wrap; gap: 10px; }
-  .colores button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
-  .colores button.auto { width: auto; padding: 0 14px; border-radius: 999px; background: conic-gradient(from 90deg, #7aa2ff, #c38bff, #ff8bb3, #ffc46b, #7be0b0, #7aa2ff); color: #111; font-size: 13px; }
-  .colores button.elegido, #cristales button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
-  .botonera { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
-  .mini-tecla { aspect-ratio: 1; border-radius: 20px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8%;
-                background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 600; position: relative; }
+  button.peligro { color: #ffa8a8; border-color: rgba(255,120,120,.35); background: rgba(255,80,80,.08); }
+  input[type=text], input[type=password], input[type=search], select, textarea {
+    font: inherit; font-size: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18);
+    background: rgba(0,0,0,.25); color: #fff; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,.55); }
+  select option { background: #1b1f33; }
+  textarea { min-height: 60px; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+  .aviso { font-size: 13px; color: #ff8787; min-height: 1em; }
+  .aviso.bien { color: #8ce99a; }
+  .estado-pill { font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--suave); white-space: nowrap; }
+  .estado-pill.bien { background: rgba(64,192,87,.16); color: #8ce99a; }
+  .estado-pill.mal { background: rgba(255,90,90,.15); color: #ffa8a8; }
+  .estado-pill.espera { background: rgba(255,170,60,.16); color: #ffc078; }
+  ul.lista { list-style: none; margin: 10px 0 0; padding: 0; }
+  ul.lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+  ul.lista li:first-child { border-top: 0; }
+  details.mas { margin-top: 14px; }
+  details.mas > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--suave); list-style: none; }
+  details.mas > summary::before { content: "▸ "; }
+  details.mas[open] > summary::before { content: "▾ "; }
+  .pasos { margin: 10px 0 0; padding-left: 22px; font-size: 14px; line-height: 1.55; }
+  .pasos li { margin: 5px 0; }
+  .pasos code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; user-select: all; }
+
+  /* ---------- botones ---------- */
+  .botones-vista { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+  .botones-vista > .tarjeta + .tarjeta { margin-top: 0; }
+  @media (max-width: 860px) { .botones-vista { grid-template-columns: 1fr; } }
+  .botonera { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; margin-top: 16px; }
+  .mini-tecla { aspect-ratio: 1; border-radius: 22px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%;
+                background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 600; position: relative; cursor: pointer; }
   .mini-tecla .ti { width: 46%; aspect-ratio: 1; border-radius: 27%; display: grid; place-items: center; color: #fff;
                     background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white), var(--color) 48%, color-mix(in srgb, var(--color) 78%, black));
                     box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 12px -5px color-mix(in srgb, var(--color) 75%, transparent); }
   .mini-tecla.claro .ti { color: #1b1c22; }
   .mini-tecla .ti svg { width: 56%; height: 56%; }
-  .mini-tecla span:last-child { max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mini-tecla.elegida { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
-  .mini-tecla.nueva { border-style: dashed; font-size: 30px; font-weight: 300; opacity: .8; }
-  .mini-tecla.arrastrando { opacity: .4; }
-  .edicion { margin-top: 16px; padding: 16px; border-radius: 18px; background: rgba(0,0,0,.2); display: grid; gap: 14px; }
-  .edicion label.campo { display: grid; gap: 6px; font-size: 13px; opacity: .95; }
-  .edicion label.campo > span { font-weight: 600; opacity: .75; }
-  .edicion input[type=text], .edicion select, .edicion textarea { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25);
-                     background: rgba(0,0,0,.25); color: #fff; outline: none; width: 100%; box-sizing: border-box; }
-  .edicion textarea { min-height: 60px; font-family: ui-monospace, Consolas, monospace; }
-  .edicion select option { background: #1b1f33; }
-  .rejilla-iconos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; padding: 4px; }
-  .rejilla-iconos button { width: 40px; height: 40px; padding: 0; border-radius: 11px; display: grid; place-items: center; }
+  .mini-tecla .tn { max-width: 88%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-tecla.elegida { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.28); }
+  .mini-tecla.arrastrando { opacity: .35; }
+  .mini-tecla.encima { outline: 2px dashed #fff; outline-offset: 3px; }
+  .mini-tecla .en-inicio { position: absolute; top: 7px; left: 8px; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .55; }
+  .mini-tecla.nueva { border-style: dashed; color: var(--suave); font-size: 13px; }
+  .mini-tecla.nueva b { font-size: 30px; font-weight: 300; line-height: 1; }
+  .editor .vacio { min-height: 260px; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 15px; line-height: 1.6; }
+  .ed-cabeza { display: flex; gap: 16px; align-items: center; }
+  .ed-cabeza .mini-tecla { width: 92px; flex: none; cursor: default; }
+  .ed-cabeza label { flex: 1; }
+  .campo { display: grid; gap: 6px; margin-top: 16px; font-size: 13px; }
+  .campo > span { font-weight: 650; color: var(--suave); }
+  .campo input, .campo select, .campo textarea { width: 100%; }
+  .campo .nota { font-size: 12.5px; color: var(--suave); line-height: 1.45; }
+  .muestras { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muestras button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); }
+  .muestras button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .muestras input[type=color] { width: 38px; height: 32px; border: 0; background: none; padding: 0; cursor: pointer; }
+  .rejilla-iconos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 170px; overflow-y: auto; padding: 6px 2px 2px; }
+  .rejilla-iconos button { width: 40px; height: 40px; padding: 0; border-radius: 11px; justify-content: center; }
   .rejilla-iconos button svg { width: 22px; height: 22px; }
   .rejilla-iconos button.elegido { background: #fff; color: #0b1020; }
-  .muestras { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .muestras button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
-  .muestras button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
-  .muestras input[type=color] { width: 40px; height: 34px; border: 0; background: none; padding: 0; cursor: pointer; }
-  .aviso-rojo { color: #ff8787; font-size: 13px; min-height: 1em; }
-  .aviso-verde { color: #8ce99a; }
-  .pasos { margin-top: 10px; font-size: 14px; line-height: 1.5; }
-  .pasos summary { cursor: pointer; font-weight: 600; opacity: .85; }
-  .pasos ol { margin: 8px 0 4px; padding-left: 22px; }
-  .pasos li { margin: 4px 0; opacity: .9; }
-  .pasos code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; user-select: all; }
-  input[type=password] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
-                         background: rgba(0,0,0,.2); color: inherit; outline: none; }
-  input.corto { width: 90px !important; flex: none !important; }
-  .lienzo { position: relative; aspect-ratio: 844 / 390; border-radius: 18px; overflow: hidden; background: #111 center / cover; touch-action: none; user-select: none;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
-  .lienzo::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14;
+  .lista-apps { max-height: 220px; overflow-y: auto; border: 1px solid var(--linea); border-radius: 12px; margin-top: 6px; }
+  .lista-apps button { width: 100%; border: 0; border-radius: 0; background: none; justify-content: flex-start; padding: 9px 14px; font-weight: 500; }
+  .lista-apps button:hover, .lista-apps button.elegido { background: rgba(255,255,255,.1); }
+  .lista-apps .vacia { padding: 12px 14px; font-size: 13px; color: var(--suave); }
+
+  /* galería para añadir */
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(5,8,20,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+           display: grid; place-items: center; padding: 24px; }
+  .modal-caja { width: min(900px, 100%); max-height: min(720px, 92vh); display: flex; flex-direction: column; border-radius: 26px; overflow: hidden;
+                background: #151a2e; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); }
+  .modal-cabeza { display: flex; align-items: center; gap: 12px; padding: 18px 20px 12px; }
+  .modal-cabeza h2 { font-size: 19px; margin-right: auto; }
+  .modal-cabeza input { width: 240px; }
+  .cerrar { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 50%; }
+  .chips { display: flex; gap: 6px; padding: 0 20px 12px; overflow-x: auto; flex: none; }
+  .chips button { white-space: nowrap; padding: 7px 14px; font-size: 13px; }
+  .chips button.si { background: #fff; color: #0b1020; }
+  .galeria { padding: 6px 20px 22px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
+  .galeria h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+  .modelo { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+  .modelo .ti { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff;
+                background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white), var(--color) 48%, color-mix(in srgb, var(--color) 78%, black)); }
+  .modelo.claro .ti { color: #1b1c22; }
+  .modelo .ti svg { width: 22px; height: 22px; }
+  .modelo span { display: grid; min-width: 0; }
+  .modelo b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modelo small { font-size: 12px; color: var(--suave); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modelo.ya { opacity: .45; }
+  .galeria .cargando { grid-column: 1 / -1; color: var(--suave); font-size: 14px; padding: 10px 0; }
+
+  /* ---------- pantalla de Inicio ---------- */
+  .lienzo { position: relative; aspect-ratio: 844 / 390; border-radius: 22px; overflow: hidden; background: #111 center / cover; touch-action: none; user-select: none;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); margin-top: 16px; }
+  .lienzo::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12;
                     background-image: linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px);
                     background-size: calc(100% / 24) calc(100% / 6); }
-  .pieza { position: absolute; border-radius: 12px; background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.5); cursor: grab;
+  .pieza { position: absolute; border-radius: 14px; background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.5); cursor: grab;
            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; place-items: center; text-align: center;
            font-size: 13px; font-weight: 650; text-shadow: 0 1px 3px rgba(0,0,0,.5); transition: left .12s, top .12s, width .12s, height .12s; padding: 4px; }
   .pieza.moviendo { cursor: grabbing; transition: none; z-index: 2; background: rgba(255,255,255,.3); }
   .pieza.mal { border-color: #ff6b6b; background: rgba(255,80,80,.3); }
-  .pieza .esquina { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize;
-                    border-right: 3px solid #fff; border-bottom: 3px solid #fff; border-radius: 0 0 8px 0; opacity: .8; }
-  .pieza .quitar { position: absolute; top: 3px; right: 5px; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1;
+  .pieza .esquina { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; cursor: nwse-resize;
+                    border-right: 3px solid #fff; border-bottom: 3px solid #fff; border-radius: 0 0 9px 0; opacity: .8; }
+  .pieza .quitar { position: absolute; top: 4px; right: 5px; width: 22px; height: 22px; padding: 0; justify-content: center; border-radius: 50%; font-size: 13px; line-height: 1;
                    background: rgba(0,0,0,.35); border: 0; }
-  .boton-enlace { font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
-                  background: rgba(255,255,255,.12); color: #fff; text-decoration: none; }
-  #minis select { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25);
-                  background: rgba(0,0,0,.25); color: inherit; min-width: 150px; }
-  .check { display: flex; gap: 6px; align-items: center; font-size: 14px; }
-  .luz-verde { color: #8ce99a; } .luz-roja { color: #ff8787; }
-  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 700px) { .dos { grid-template-columns: 1fr; } }
+  .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .minis label { display: grid; gap: 6px; font-size: 13px; color: var(--suave); font-weight: 600; }
+  @media (max-width: 700px) { .minis { grid-template-columns: 1fr; } }
+
+  /* ---------- aspecto ---------- */
+  .fondos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .fondos button { padding: 0; border-radius: 16px; overflow: hidden; aspect-ratio: 2.2; position: relative; border: 2px solid transparent; background: #111; display: block; }
+  .fondos button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fondos button span { position: absolute; left: 10px; bottom: 7px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  .fondos .subir-foto { display: grid; place-items: center; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.3); }
+  .fondos .subir-foto b { font-size: 26px; font-weight: 300; margin-top: -14px; }
+  .fondos button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .colores { display: flex; flex-wrap: wrap; gap: 10px; }
+  .colores button { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); }
+  .colores button.auto { width: auto; padding: 0 14px; background: conic-gradient(from 90deg, #7aa2ff, #c38bff, #ff8bb3, #ffc46b, #7be0b0, #7aa2ff); color: #111; font-size: 13px; }
+  .colores button.elegido, #cristales button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  #cristales button.elegido { background: rgba(255,255,255,.22); }
+  #ciudades li button { padding: 6px 12px; }
+
+  /* ---------- móvil ---------- */
+  .numero-grande { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .numero-grande b { font-size: 46px; font-weight: 750; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .qrs { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+  .qr { flex: 1 1 260px; display: flex; gap: 16px; align-items: center; font-size: 14px; line-height: 1.5; padding: 16px; border-radius: 18px; background: rgba(0,0,0,.2); }
+  .qr-img { width: 150px; height: 150px; flex: none; border-radius: 14px; overflow: hidden; background: #fff; }
+  .qr-img svg { width: 100%; height: 100%; display: block; }
+  .clave-grande { font-size: 22px; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; display: block; margin: 4px 0; }
+  .consumo { margin-top: 26px; text-align: center; font-size: 13px; color: var(--suave); }
 </style>
 </head>
 <body>
 <main>
-  <h1>Phone Deck <span class="version">{{VERSION}}</span></h1>
-  <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p>
+  <header class="cabecera">
+    <div class="marca">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#a24bf0"/></linearGradient></defs>
+        <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg)"/><rect x="10" y="15" width="8" height="18" rx="3" fill="#fff"/><rect x="20" y="15" width="8" height="18" rx="3" fill="#fff" opacity=".85"/><rect x="30" y="15" width="8" height="18" rx="3" fill="#fff" opacity=".7"/></svg>
+      <div><h1>Phone Deck<span class="version">{{VERSION}}</span></h1>
+        <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p></div>
+    </div>
+    <div class="numero-chip" id="numero-chip" title="Si cambias de red, escribe este número en la app del móvil">Número del PC <b id="numero-cab">–</b></div>
+  </header>
 
-  <div class="rejilla">
-    <div class="tarjeta ancha">
-      <h2>Botones del panel</h2>
-      <div class="nota" style="margin:0">Son los botones tipo Stream Deck del móvil (desliza a la segunda página). Haz clic en uno para cambiarlo,
-        arrástralo para cambiarlo de sitio, o pulsa «+» para añadir otro. Los cambios llegan al móvil al momento.</div>
-      <div class="fila">
-        <span style="font-size:14px;opacity:.8">Tamaño:</span>
-        <span id="filas"><button data-f="2">Grandes (2 filas)</button> <button data-f="3">Normales (3 filas)</button></span>
+  <nav class="pestanas" id="pestanas">
+    <button data-v="botones">Botones</button>
+    <button data-v="inicio">Pantalla de Inicio</button>
+    <button data-v="aspecto">Fondo y colores</button>
+    <button data-v="conexiones">Discord, OBS y más</button>
+    <button data-v="movil">Móvil</button>
+  </nav>
+
+  <!-- ==================== BOTONES ==================== -->
+  <section class="vista" data-v="botones">
+    <div class="botones-vista">
+      <div class="tarjeta">
+        <div class="titulo-fila"><h2>Tus botones</h2><button class="principal" id="b-anadir">+ Añadir botón</button></div>
+        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. Los <b>4 primeros</b> salen también en la pantalla de Inicio del móvil.</p>
+        <div class="botonera" id="botonera"></div>
+        <div class="fila"><span class="aviso" id="b-guardado"></span></div>
       </div>
-      <div class="botonera" id="botonera"></div>
-      <div class="edicion" id="edicion" hidden>
-        <div class="dos">
-          <label class="campo"><span>Nombre</span><input type="text" id="e-nombre" maxlength="40"></label>
+      <div class="tarjeta editor">
+        <div class="vacio" id="ed-vacio"><p>Elige un botón de la izquierda para cambiarlo,<br>o pulsa <b>«+ Añadir botón»</b>.</p></div>
+        <div id="ed" hidden>
+          <div class="ed-cabeza">
+            <div class="mini-tecla" id="ed-muestra"><span class="ti"></span><span class="tn"></span></div>
+            <label class="campo" style="margin:0"><span>Nombre</span><input type="text" id="e-nombre" maxlength="40"></label>
+          </div>
           <label class="campo"><span>Qué hace</span>
             <select id="e-tipo">
-              <option value="abrir">Abrir un programa, archivo o carpeta</option>
+              <option value="app">Abrir una app (Spotify, Minecraft, Steam…)</option>
               <option value="web">Abrir una página web</option>
-              <option value="atajo">Pulsar un atajo de teclado</option>
-              <option value="multimedia">Tecla multimedia (música / volumen)</option>
+              <option value="multimedia">Música y volumen</option>
+              <option value="discord">Discord: micro o cascos</option>
+              <option value="obs">OBS: grabar, directo o escena</option>
               <option value="captura">Captura de pantalla</option>
               <option value="bloquear">Bloquear el PC</option>
-              <option value="discord">Discord: micro o cascos</option>
-              <option value="obs">OBS: grabar, emitir o escena</option>
+              <option value="atajo">Pulsar un atajo de teclado</option>
+              <option value="abrir">Abrir un programa, archivo o carpeta</option>
               <option value="comando">Ejecutar una orden (avanzado)</option>
               <option value="nada">Nada (solo decorativo)</option>
             </select></label>
-        </div>
-        <div id="e-campos"></div>
-        <div class="campo"><span style="font-size:13px;font-weight:600;opacity:.75">Color</span><div class="muestras" id="e-colores"></div></div>
-        <div class="campo"><span style="font-size:13px;font-weight:600;opacity:.75">Icono</span><div class="rejilla-iconos" id="e-iconos"></div></div>
-        <div class="fila" style="margin-top:0">
-          <button class="principal" id="e-probar">Probar en el PC</button>
-          <button id="e-izq">← Mover</button><button id="e-der">Mover →</button>
-          <button id="e-borrar">Borrar</button>
-          <span id="e-estado" class="aviso-rojo"></span>
+          <div id="e-campos"></div>
+          <div class="campo"><span>Color</span><div class="muestras" id="e-colores"></div></div>
+          <details class="mas"><summary>Cambiar el dibujo</summary><div class="rejilla-iconos" id="e-iconos"></div></details>
+          <div class="fila" style="margin-top:20px">
+            <button class="principal" id="e-probar">Probar en el PC</button>
+            <button class="peligro" id="e-borrar">Borrar</button>
+            <span class="aviso" id="e-estado"></span>
+          </div>
         </div>
       </div>
     </div>
-    <div class="tarjeta ancha">
-      <h2>Diseño de Inicio</h2>
-      <div class="nota" style="margin:0 0 10px">Así se ve la primera página del móvil. Arrastra una tarjeta para moverla y tira de su esquina
-        para cambiar el tamaño (el reloj crece con su tarjeta). Con <b>×</b> la quitas. El móvil cambia al momento.</div>
+  </section>
+
+  <!-- ==================== PANTALLA DE INICIO ==================== -->
+  <section class="vista" data-v="inicio" hidden>
+    <div class="tarjeta">
+      <div class="titulo-fila"><h2>Pantalla de Inicio del móvil</h2><button id="d-serie">Volver a como venía</button></div>
+      <p class="ayuda">Así se ve la primera pestaña. <b>Arrastra</b> una tarjeta para moverla, tira de su <b>esquina</b> para cambiar el tamaño y con <b>×</b> la quitas. El móvil cambia al momento.</p>
       <div class="lienzo" id="lienzo"></div>
       <div class="fila" id="ocultas"></div>
-      <div class="fila">
-        <label class="check"><input type="checkbox" id="c-sistema"> Página Sistema (CPU, GPU y red en grande)</label>
-        <button id="d-serie">Volver al diseño de serie</button>
-        <span id="d-aviso" class="aviso-rojo"></span>
-      </div>
-      <h2 style="margin-top:18px">Las tarjetas pequeñas</h2>
-      <div class="fila" style="margin-top:0" id="minis"><select></select><select></select><select></select></div>
-      <div class="detalle" id="claude-estado" style="margin-top:8px"></div>
+      <span class="aviso" id="d-aviso"></span>
     </div>
-    <div class="tarjeta ancha">
-      <h2>Aspecto del panel</h2>
-      <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
-      <div class="fondos" id="fondos"></div>
-      <h2 style="margin-top:18px">Color</h2>
-      <div class="colores" id="colores"></div>
-      <h2 style="margin-top:18px">Cristal</h2>
-      <div class="fila" id="cristales" style="margin-top:0">
-        <button data-c="transparente">Transparente</button><button data-c="normal">Normal</button><button data-c="esmerilado">Esmerilado</button>
+    <div class="rejilla2" style="margin-top:16px">
+      <div class="tarjeta">
+        <h2>Las tarjetas pequeñas</h2>
+        <p class="ayuda">Qué enseña cada una.</p>
+        <div class="minis fila" id="minis">
+          <label>Tarjeta 1<select></select></label><label>Tarjeta 2<select></select></label><label>Tarjeta 3<select></select></label>
+        </div>
       </div>
-      <h2 style="margin-top:18px">El tiempo</h2>
-      <div class="detalle" id="ciudad-actual" style="font-size:14px;opacity:.9"></div>
-      <div class="fila">
-        <input type="text" id="ciudad" placeholder="Escribe tu ciudad (p. ej. Vigo)" autocomplete="off">
-        <button id="b-ciudad">Buscar</button>
-        <button id="b-sin-ciudad" hidden>Usar la ubicación del móvil</button>
+      <div class="tarjeta">
+        <h2>Pestañas del móvil</h2>
+        <p class="ayuda">Inicio · Botones (todos tus botones) · PC (procesador, gráfica, memoria, red y uso de Claude en grande).</p>
+        <div class="fila"><label class="check"><input type="checkbox" id="c-sistema"> Enseñar la pestaña «PC»</label></div>
       </div>
-      <ul id="ciudades"></ul>
-      <div class="nota">El tiempo lo pide el propio móvil a Open-Meteo, un servicio gratuito y sin cuentas (solo se manda la posición aproximada).</div>
-      <h2 style="margin-top:18px">Copia de tu diseño</h2>
-      <div class="fila" style="margin-top:0">
-        <a class="boton-enlace" href="/api/diseno" download="phone-deck-diseno.json">Guardar en un archivo</a>
-        <button id="d-cargar">Cargar un archivo</button>
-        <input type="file" id="d-archivo" accept=".json,application/json" hidden>
-        <input type="file" id="f-foto" accept="image/*" hidden>
-        <span id="d-copia" class="aviso-rojo"></span>
-      </div>
-      <div class="nota">Guarda el aspecto, las tarjetas y los botones (tu foto de fondo no va en el archivo). Sirve para tener una copia o pasarlo a otro PC.</div>
     </div>
-  </div>
+  </section>
 
-  <h3 class="seccion">Se configura una sola vez</h3>
-  <div class="plegables">
-  <details class="tarjeta plegable" id="pl-discord">
-    <summary><span class="titulo">Discord</span><span class="resumen" id="dc-resumen"></span></summary>
-      <div class="detalle" id="dc-estado" style="font-size:15px;opacity:.9">…</div>
-      <details id="dc-pasos" class="pasos">
-        <summary>Cómo conectarlo (solo la primera vez, 3 minutos)</summary>
-        <ol>
-          <li>Entra en <b>discord.com/developers/applications</b> con tu cuenta de Discord y pulsa <b>New Application</b>. Ponle de nombre «Phone Deck» y acepta.</li>
-          <li>A la izquierda, entra en <b>OAuth2</b>. Copia el <b>Client ID</b> y pégalo abajo. Pulsa <b>Reset Secret</b>, copia el <b>Client Secret</b> y pégalo abajo.</li>
-          <li>En esa misma página, en <b>Redirects</b>, pulsa <b>Add Redirect</b>, escribe <code id="dc-redir">http://localhost</code> y pulsa <b>Save Changes</b>.</li>
-          <li>Con Discord abierto en este PC, pulsa <b>Conectar con Discord</b>. Discord te enseñará una ventana pidiendo permiso: pulsa <b>Autorizar</b>.</li>
-        </ol>
-        <div class="nota">Es tu propia «aplicación»: nadie más la usa y no tiene que publicarse. Todo se queda en este PC.</div>
-      </details>
-      <div class="fila">
-        <input type="text" id="dc-id" placeholder="Client ID" autocomplete="off" style="width:220px">
-        <input type="password" id="dc-secreto" placeholder="Client Secret" autocomplete="off" style="width:260px">
-        <button class="principal" id="dc-conectar">Conectar con Discord</button>
+  <!-- ==================== FONDO Y COLORES ==================== -->
+  <section class="vista" data-v="aspecto" hidden>
+    <div class="tarjeta">
+      <h2>Fondo</h2>
+      <p class="ayuda">El cristal de las tarjetas y los colores se adaptan solos al fondo que elijas.</p>
+      <div class="fondos" id="fondos"></div>
+      <input type="file" id="f-foto" accept="image/*" hidden>
+    </div>
+    <div class="rejilla2" style="margin-top:16px">
+      <div class="tarjeta">
+        <h2>Color</h2>
+        <div class="colores fila" id="colores"></div>
+        <h3>Cristal</h3>
+        <div class="fila" id="cristales" style="margin-top:0">
+          <button data-c="transparente">Transparente</button><button data-c="normal">Normal</button><button data-c="esmerilado">Esmerilado</button>
+        </div>
       </div>
-      <div class="fila">
-        <button id="dc-botones">Añadir botones de micro y cascos al panel</button>
-        <button id="dc-olvidar">Quitar el permiso</button>
-        <span id="dc-aviso" class="aviso-rojo"></span>
+      <div class="tarjeta">
+        <h2>El tiempo</h2>
+        <p class="ayuda" id="ciudad-actual"></p>
+        <div class="fila">
+          <input type="text" id="ciudad" placeholder="Tu ciudad (p. ej. Vigo)" autocomplete="off" style="flex:1;min-width:160px">
+          <button id="b-ciudad">Buscar</button>
+        </div>
+        <ul class="lista" id="ciudades"></ul>
+        <div class="fila"><button id="b-sin-ciudad" hidden>Usar la ubicación del móvil</button></div>
       </div>
-    
-  </details>
-  <details class="tarjeta plegable" id="pl-obs">
-    <summary><span class="titulo">OBS</span><span class="resumen" id="obs-resumen"></span></summary>
-      <div class="detalle" id="obs-estado" style="font-size:15px;opacity:.9">…</div>
-      <details class="pasos">
-        <summary>Cómo conectarlo</summary>
-        <ol>
-          <li>En OBS (versión 28 o más nueva): <b>Herramientas → Ajustes del servidor WebSocket</b>.</li>
-          <li>Marca <b>Activar servidor WebSocket</b>. Pulsa <b>Mostrar información de conexión</b> y copia la <b>contraseña</b>.</li>
-          <li>Pégala abajo, marca «Usar OBS» y pulsa Guardar.</li>
-        </ol>
-      </details>
-      <div class="fila">
-        <label class="check"><input type="checkbox" id="obs-activo"> Usar OBS</label>
-        <input type="password" id="obs-clave" placeholder="Contraseña del servidor WebSocket" autocomplete="off" style="width:280px">
-        <input type="text" id="obs-puerto" placeholder="4455" class="corto" inputmode="numeric">
-        <button class="principal" id="obs-guardar">Guardar</button>
+    </div>
+  </section>
+
+  <!-- ==================== CONEXIONES ==================== -->
+  <section class="vista" data-v="conexiones" hidden>
+    <div class="rejilla2">
+      <div class="tarjeta" id="t-discord">
+        <div class="titulo-fila"><h2>Discord</h2><span class="estado-pill" id="dc-resumen">…</span></div>
+        <p class="ayuda" id="dc-estado">Para los botones de micro y cascos (se ponen en rojo cuando estás silenciado).</p>
+        <details class="mas" id="dc-pasos"><summary>Cómo conectarlo (una sola vez, 3 minutos)</summary>
+          <ol class="pasos">
+            <li>Entra en <b>discord.com/developers/applications</b> con tu cuenta y pulsa <b>New Application</b>. Llámala «Phone Deck».</li>
+            <li>A la izquierda, <b>OAuth2</b>. Copia el <b>Client ID</b> y pégalo abajo. Pulsa <b>Reset Secret</b>, copia el <b>Client Secret</b> y pégalo abajo.</li>
+            <li>En esa página, en <b>Redirects</b>: <b>Add Redirect</b>, escribe <code id="dc-redir">http://localhost</code> y <b>Save Changes</b>.</li>
+            <li>Con Discord abierto en este PC, pulsa <b>Conectar</b> y en Discord pulsa <b>Autorizar</b>.</li>
+          </ol>
+          <p class="ayuda">Es tu propia «aplicación»: nadie más la usa. Las claves se quedan en este PC.</p>
+          <div class="fila">
+            <input type="text" id="dc-id" placeholder="Client ID" autocomplete="off" style="flex:1;min-width:150px">
+            <input type="password" id="dc-secreto" placeholder="Client Secret" autocomplete="off" style="flex:1;min-width:150px">
+          </div>
+        </details>
+        <div class="fila">
+          <button class="principal" id="dc-conectar">Conectar</button>
+          <button id="dc-olvidar">Quitar el permiso</button>
+        </div>
+        <span class="aviso" id="dc-aviso"></span>
       </div>
-      <div class="fila">
-        <button id="obs-botones">Añadir botones de OBS al panel</button>
-        <span id="obs-aviso" class="aviso-rojo"></span>
+
+      <div class="tarjeta" id="t-obs">
+        <div class="titulo-fila"><h2>OBS</h2><span class="estado-pill" id="obs-resumen">…</span></div>
+        <p class="ayuda" id="obs-estado">Para grabar, emitir y cambiar de escena desde el móvil.</p>
+        <details class="mas"><summary>Cómo conectarlo</summary>
+          <ol class="pasos">
+            <li>En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>.</li>
+            <li>Marca <b>Activar servidor WebSocket</b>, pulsa <b>Mostrar información de conexión</b> y copia la <b>contraseña</b>.</li>
+            <li>Pégala abajo y marca «Usar OBS».</li>
+          </ol>
+          <div class="fila">
+            <input type="password" id="obs-clave" placeholder="Contraseña" autocomplete="off" style="flex:1;min-width:150px">
+            <input type="text" id="obs-puerto" placeholder="4455" inputmode="numeric" style="width:90px">
+            <button id="obs-guardar">Guardar</button>
+          </div>
+        </details>
+        <div class="fila"><label class="check"><input type="checkbox" id="obs-activo"> Usar OBS</label></div>
+        <span class="aviso" id="obs-aviso"></span>
       </div>
-    
-  </details>
-  <details class="tarjeta plegable" id="pl-plugins">
-    <summary><span class="titulo">Plugins (tus propios widgets)</span><span class="resumen" id="plugins-resumen"></span></summary>
-    <div class="nota" style="margin-top:0">Cada plugin es una carpeta con un archivo <code>plugin.json</code> que dice qué comando ejecutar en el PC y cada cuánto.
-      Lo que escriba ese comando sale en una tarjeta de Inicio. En la carpeta hay un <b>LEEME.txt</b> con un ejemplo. Después, elígelo arriba en «Tarjetas de Inicio».</div>
-    <ul id="plugins-lista"></ul>
-    <div class="fila"><button id="pl-abrir">Abrir la carpeta de plugins</button><button id="pl-leer">Volver a leer</button></div>
-  </details>
-  <details class="tarjeta plegable" id="pl-movil">
-    <summary><span class="titulo">Conectar un móvil</span><span class="resumen" id="movil-resumen"></span></summary>
-      <div class="numero-pc"><span>Número de este PC</span><b id="numero-pc">–</b></div>
-      <div class="detalle" id="wifi-estado" style="font-size:14px;opacity:.75">Buscando la red…</div>
-      <div class="nota">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil), abre la app del móvil y
-        escribe este número. También lo ves al pasar el ratón por el icono azul, junto al reloj.</div>
-      <div class="fila"><button id="b-wifi" class="principal">Emparejar un móvil</button>
-        <button id="b-fuera">Permitir fuera de casa</button></div>
-      <div class="detalle" id="fuera-estado" hidden></div>
+
+      <div class="tarjeta">
+        <div class="titulo-fila"><h2>Uso de Claude</h2><span class="estado-pill" id="claude-resumen">…</span></div>
+        <p class="ayuda" id="claude-estado">Sale solo si tienes Claude Code con tu cuenta en este PC. No hay que configurar nada.</p>
+      </div>
+
+      <div class="tarjeta">
+        <div class="titulo-fila"><h2>Plugins</h2><span class="estado-pill" id="plugins-resumen">…</span></div>
+        <p class="ayuda">Tus propias tarjetas: un comando del PC cuyo resultado sale en Inicio. En la carpeta hay un <b>LEEME.txt</b> con un ejemplo. Luego elígelo en «Pantalla de Inicio».</p>
+        <ul class="lista" id="plugins-lista"></ul>
+        <div class="fila"><button id="pl-abrir">Abrir la carpeta</button><button id="pl-leer">Volver a leer</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÓVIL ==================== -->
+  <section class="vista" data-v="movil" hidden>
+    <div class="tarjeta">
+      <div class="numero-grande">
+        <div><h3 style="margin:0 0 8px">Número de este PC</h3><b id="numero-pc">–</b></div>
+        <p class="ayuda" style="flex:1;min-width:240px;margin:0">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil), abre la app del móvil y escribe este número.
+          También sale al pasar el ratón por el icono azul, junto al reloj de Windows.<br><span id="wifi-estado"></span></p>
+      </div>
+      <div class="fila"><button class="principal" id="b-wifi">Emparejar un móvil</button><span class="aviso" id="wifi-aviso"></span></div>
       <div id="wifi-pasos" hidden>
         <div class="qrs">
           <div class="qr"><div class="qr-img" id="qr-app"></div>
-            <b>Escanéalo con la cámara del móvil.</b><br>Se abre la app ya emparejada; instálala con el botón de arriba.<br>
-            O en la app escribe: <span class="huella" id="numero-codigo"></span><br>
-            <span class="detalle" id="wifi-caduca"></span></div>
-          <div class="qr"><div class="paso-n">!</div><div class="qr-img" id="qr-cert"></div>
-            <b>Solo la primera vez en un móvil nuevo:</b><br>escanea este antes e instala el certificado del PC.<br>
-            Código de comprobación: <span class="huella" id="huella"></span></div>
+            <div><b>Escanéalo con la cámara del móvil.</b><br>Se abre la app ya emparejada. Allí pulsa «Instalar» para tenerla como icono.
+              <br>O escribe en la app:<span class="clave-grande" id="numero-codigo"></span><span class="ayuda" id="wifi-caduca"></span></div></div>
+          <div class="qr"><div class="qr-img" id="qr-cert"></div>
+            <div><b>Solo la primera vez en un móvil nuevo:</b><br>escanea este antes e instala el certificado del PC.<br>
+              Código de comprobación: <b id="huella"></b></div></div>
         </div>
       </div>
-    
-      <h2 style="margin-top:18px">Móviles emparejados</h2>
-      <ul id="moviles"><li>Ninguno todavía</li></ul>
-      <div class="nota">Solo los móviles de esta lista pueden ver el panel. «Olvidar» le quita el permiso al momento.</div>
-    
-  </details>
-  <details class="tarjeta plegable" id="pl-cable">
-    <summary><span class="titulo">Cable USB (opcional)</span><span class="resumen" id="cable-resumen"></span></summary>
-      <label><input type="checkbox" id="c-cable"> Usar también el cable USB (necesita la depuración USB del móvil)</label>
-      <div id="cable" hidden>
-        <div id="usb-estado" class="detalle" style="font-size:15px;opacity:.9;margin-top:10px">Buscando adb…</div>
-        <ul id="usb-lista"></ul>
-        <div class="fila">
-          <button id="b-descargar" class="principal" hidden>Descargar adb (Google)</button>
-          <button id="b-abrir" hidden>Abrir el panel en el móvil</button>
-        </div>
-        <label style="margin-top:12px"><input type="checkbox" id="c-abrir"> Abrir el panel en el móvil al enchufar el cable</label>
-      </div>
-      <div class="fila">
-        <button id="b-codigo">Código para emparejar</button>
-        <span id="codigo" class="codigo"></span><span id="codigo-t" class="detalle"></span>
-      </div>
-      <div class="nota">El código de 6 cifras sirve para emparejar un móvil que ya ve la pantalla de «Emparejar este móvil».</div>
-    
-  </details>
-  <details class="tarjeta plegable" id="pl-estado">
-    <summary><span class="titulo">Estado del PC</span><span class="resumen" id="estado-resumen"></span></summary>
-    <div class="rejilla" style="margin-top:12px">
-    <div class="tarjeta"><h2>CPU</h2><div class="valor" id="cpu">–</div><canvas id="g-cpu"></canvas></div>
-    <div class="tarjeta"><h2>RAM</h2><div class="valor" id="ram">–</div><div class="detalle" id="ram-d"></div></div>
-    <div class="tarjeta"><h2>GPU</h2><div class="valor" id="gpu">–</div><div class="detalle" id="gpu-d"></div></div>
-    <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
-    <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
-    <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
-    <div class="tarjeta"><h2>Mensajes recibidos</h2><div class="valor" id="msgs">0</div><div class="detalle" id="msgs-d"></div></div>
     </div>
-  </details>
-  </div>
+
+    <div class="rejilla2" style="margin-top:16px">
+      <div class="tarjeta">
+        <h2>Móviles emparejados</h2>
+        <ul class="lista" id="moviles"><li>Ninguno todavía</li></ul>
+        <p class="ayuda">Solo estos móviles pueden ver el panel. «Olvidar» le quita el permiso al momento.</p>
+      </div>
+      <div class="tarjeta">
+        <h2>Usarlo fuera de casa</h2>
+        <p class="ayuda">En otras redes (o con los datos del móvil) Windows suele bloquear el panel. Pulsa una vez y acepta la ventana de Windows.</p>
+        <div class="fila"><button id="b-fuera">Permitir en cualquier red</button></div>
+        <span class="aviso" id="fuera-estado"></span>
+      </div>
+      <div class="tarjeta">
+        <h2>Copia de seguridad</h2>
+        <p class="ayuda">Guarda tus botones, tu Inicio y tu aspecto en un archivo (sin claves ni contraseñas). Sirve para pasarlo a otro PC.</p>
+        <div class="fila">
+          <a class="boton-enlace" href="/api/diseno" download="phone-deck-diseno.json">Guardar copia</a>
+          <button id="d-cargar">Cargar copia</button>
+          <input type="file" id="d-archivo" accept=".json,application/json" hidden>
+        </div>
+        <span class="aviso" id="d-copia"></span>
+      </div>
+      <div class="tarjeta">
+        <h2>Cable USB <span class="estado-pill" id="cable-resumen" style="margin-left:6px"></span></h2>
+        <p class="ayuda">Opcional. Necesita la depuración USB del móvil.</p>
+        <div class="fila"><label class="check"><input type="checkbox" id="c-cable"> Usar también el cable USB</label></div>
+        <div id="cable" hidden>
+          <p class="ayuda" id="usb-estado">Buscando adb…</p>
+          <ul class="lista" id="usb-lista"></ul>
+          <div class="fila">
+            <button id="b-descargar" class="principal" hidden>Descargar adb (Google)</button>
+            <button id="b-abrir" hidden>Abrir el panel en el móvil</button>
+          </div>
+          <div class="fila"><label class="check"><input type="checkbox" id="c-abrir"> Abrir el panel en el móvil al enchufar el cable</label></div>
+          <div class="fila"><button id="b-codigo">Código para emparejar</button><b id="codigo" class="clave-grande" style="display:inline"></b><span id="codigo-t" class="ayuda"></span></div>
+        </div>
+      </div>
+    </div>
+    <p class="consumo" id="consumo"></p>
+  </section>
 </main>
+
+<!-- galería para añadir botones -->
+<div class="modal" id="galeria" hidden>
+  <div class="modal-caja">
+    <div class="modal-cabeza"><h2>Añadir un botón</h2><input type="search" id="g-buscar" placeholder="Buscar (p. ej. YouTube, Minecraft…)"><button class="cerrar" id="g-cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="chips" id="g-cats"></div>
+    <div class="galeria" id="g-lista"></div>
+  </div>
+</div>
+
 <script src="/iconos.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const estado = {};
-const historia = [];
-let mensajes = 0, bytes = 0, espera = 500;
-
-const velocidad = (kbs) => kbs >= 1024 ? (kbs / 1024).toFixed(1) + " MB/s" : Math.round(kbs) + " KB/s";
-const gb = (mb) => (mb / 1024).toFixed(1) + " GB";
-
-function pintar() {
-  const e = estado;
-  if (e.cpu) $("cpu").textContent = e.cpu.uso.toFixed(0) + " %" + (e.temp && e.temp.cpu != null ? " · " + e.temp.cpu + " °C" : "");
-  if (e.ram) {
-    $("ram").textContent = Math.round(e.ram.usadaMb / e.ram.totalMb * 100) + " %";
-    $("ram-d").textContent = gb(e.ram.usadaMb) + " de " + gb(e.ram.totalMb);
-  }
-  if (e.gpu) {
-    const g = e.gpu[0];
-    $("gpu").textContent = (g && g.uso != null ? g.uso.toFixed(0) + " %" : "–") + (e.temp && e.temp.gpu != null ? " · " + e.temp.gpu + " °C" : "");
-    $("gpu-d").textContent = g ? g.nombre + (g.vramTotalMb ? " · " + gb(g.vramUsadaMb) + " de " + gb(g.vramTotalMb) : "") : "Sin datos de GPU";
-  }
-  if (e.red) { $("red").textContent = "↓ " + velocidad(e.red.bajadaKbs); $("red-d").textContent = "↑ " + velocidad(e.red.subidaKbs); }
-  if (e.disco) $("disco").textContent = "R " + velocidad(e.disco.lecturaKbs);
-  if (e.disco) $("disco-d").textContent = "E " + velocidad(e.disco.escrituraKbs) +
-    (e.unidades ? " · " + e.unidades.map(u => u.nombre + " " + Math.round(u.usadoGb / u.totalGb * 100) + " %").join(", ") : "");
-  if (e.agente) { $("agente").textContent = e.agente.ramMb.toFixed(1) + " MB"; $("agente-d").textContent = "CPU " + e.agente.cpu.toFixed(1) + " %"; }
-  if (e.usb) pintarUsb(e.usb);
-  if (e.wifi) {
-    $("numero-pc").textContent = e.wifi.numero || "–";
-    $("wifi-estado").textContent = e.wifi.error ? e.wifi.error
-      : e.wifi.principal ? "Dirección en esta red: " + e.wifi.principal : "El PC no está conectado a ninguna red.";
-  }
-  $("msgs").textContent = mensajes;
-  $("msgs-d").textContent = (bytes / 1024).toFixed(1) + " KB en total · solo llega lo que cambia";
-  grafica();
-}
-
-const ESTADOS = {
-  "conectado": "conectado",
-  "sin-autorizar": "esperando permiso: en el móvil acepta «¿Permitir depuración por USB?» (marca «Permitir siempre»)",
-  "sin-permiso": "Windows no deja usar el móvil: revisa el driver USB",
-  "desconectado": "desconectado",
-};
-let usbAnterior = "";
-function pintarUsb(u) {
-  const clave = JSON.stringify(u);
-  if (clave === usbAnterior) return;
-  usbAnterior = clave;
-  $("cable").hidden = u.herramienta === "apagado";
-  const textos = { buscando: "Buscando adb…", descargando: "Descargando adb de Google…", listo: "Listo. Enchufa el móvil con el cable." };
-  const hay = u.dispositivos.length > 0;
-  $("usb-estado").textContent = u.detalle || (u.herramienta === "listo" && hay ? "Móvil detectado:" : textos[u.herramienta] || u.herramienta);
-  $("b-descargar").hidden = !(u.puedeDescargar && (u.herramienta === "falta" || u.herramienta === "error"));
-  $("b-abrir").hidden = !u.dispositivos.some((d) => d.estado === "conectado");
-  $("usb-lista").innerHTML = "";
-  for (const d of u.dispositivos) {
-    const li = document.createElement("li");
-    li.textContent = (d.modelo || d.serie) + " — " + (ESTADOS[d.estado] || d.estado) + (d.estado === "conectado" ? (d.tunel ? " · túnel listo ✓" : " · preparando túnel…") : "");
-    $("usb-lista").appendChild(li);
-  }
-  cargarMoviles();
-}
-
-async function orden(url, metodo = "POST", cuerpo) {
+const orden = async (url, metodo = "POST", cuerpo) => {
   const r = await fetch(url, { method: metodo, headers: cuerpo ? { "Content-Type": "application/json" } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
   return r.status === 204 || r.status === 202 ? null : r.json();
-}
-
-async function cargarMoviles() {
-  const { moviles } = await (await fetch("/api/moviles")).json();
-  const ul = $("moviles");
-  ul.innerHTML = moviles.length ? "" : "<li>Ninguno todavía</li>";
-  $("movil-resumen").textContent = moviles.length === 1 ? "1 móvil emparejado" : moviles.length ? moviles.length + " móviles emparejados" : "Ninguno emparejado";
-  for (const m of moviles) {
-    const li = document.createElement("li");
-    const t = document.createElement("span");
-    t.textContent = m.nombre + " · desde el " + new Date(m.creado * 1000).toLocaleDateString("es-ES");
-    const b = document.createElement("button");
-    b.textContent = "Olvidar";
-    b.onclick = async () => { if (confirm("¿Quitar el permiso a " + m.nombre + "?")) { await orden("/api/moviles/" + m.id, "DELETE"); cargarMoviles(); } };
-    li.append(t, b);
-    ul.appendChild(li);
-  }
-}
-
-let cuenta = null;
-$("b-codigo").onclick = async () => {
-  const { codigo, segundos } = await orden("/api/codigo");
-  $("codigo").textContent = codigo;
-  let quedan = segundos;
-  clearInterval(cuenta);
-  cuenta = setInterval(() => {
-    quedan--;
-    $("codigo-t").textContent = "escríbelo en el móvil · caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
-    if (quedan % 3 === 0) cargarMoviles();
-    if (quedan <= 0) { clearInterval(cuenta); $("codigo").textContent = ""; $("codigo-t").textContent = "caducado"; }
-  }, 1000);
 };
-$("b-descargar").onclick = () => orden("/api/adb/descargar");
-$("b-abrir").onclick = () => orden("/api/abrir-en-movil");
-// ---------- aspecto ----------
-let apariencia = null;
-async function cargarApariencia() {
-  const r = await (await fetch("/api/apariencia")).json();
-  apariencia = r.actual;
-  $("fondos").innerHTML = "";
-  for (const f of r.fondos) {
-    const b = document.createElement("button");
-    b.className = f.id === apariencia.fondo ? "elegido" : "";
-    b.innerHTML = `<img src="/fondos/${f.id}.jpg" alt="" loading="lazy"><span></span>`;
-    b.querySelector("span").textContent = f.nombre;
-    b.onclick = async () => {
-      await orden("/api/apariencia", "POST", { fondo: f.id });
-      for (const x of $("fondos").children) x.classList.remove("elegido");
-      b.classList.add("elegido");
-    };
-    $("fondos").appendChild(b);
-  }
-  // tu propia foto
-  const tuya = document.createElement("button");
-  if (r.propio) {
-    tuya.className = r.propio === apariencia.fondo ? "elegido" : "";
-    tuya.innerHTML = `<img src="/fondos/${r.propio}.jpg" alt=""><span>Tu foto</span>`;
-    tuya.onclick = async () => { await orden("/api/apariencia", "POST", { fondo: r.propio }); cargarApariencia(); };
-    $("fondos").appendChild(tuya);
-  }
-  const subir = document.createElement("button");
-  subir.className = "subir-foto"; subir.innerHTML = "<b>+</b><span>" + (r.propio ? "Cambiar tu foto" : "Subir tu foto") + "</span>";
-  subir.onclick = () => $("f-foto").click();
-  $("fondos").appendChild(subir);
-  pintarCiudad();
-  pintarColores();
-  pintarMinisPc();
-  pintarLienzo();
-}
-const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
-function pintarColores() {
-  const caja = $("colores");
-  caja.innerHTML = "";
-  const auto = document.createElement("button");
-  auto.className = "auto" + (apariencia.acento ? "" : " elegido");
-  auto.textContent = "Del fondo";
-  auto.onclick = () => cambiarAspecto({ acento: null });
-  caja.appendChild(auto);
-  for (const c of COLORES) {
-    const b = document.createElement("button");
-    b.style.background = c;
-    b.title = c;
-    if (apariencia.acento === c) b.className = "elegido";
-    b.onclick = () => cambiarAspecto({ acento: c });
-    caja.appendChild(b);
-  }
-  for (const b of $("cristales").children) {
-    b.classList.toggle("elegido", b.dataset.c === (apariencia.cristal || "normal"));
-    b.onclick = () => cambiarAspecto({ cristal: b.dataset.c });
-  }
-}
-async function cambiarAspecto(c) {
-  await orden("/api/apariencia", "POST", c);
-  Object.assign(apariencia, c);
-  pintarColores();
-}
-function pintarCiudad() {
-  const c = apariencia.ciudad;
-  $("ciudad-actual").textContent = c ? `Ciudad: ${c.nombre}` : "Sin ciudad: el móvil usará su ubicación (te pedirá permiso la primera vez).";
-  $("b-sin-ciudad").hidden = !c;
-}
-async function buscarCiudad() {
-  const q = $("ciudad").value.trim();
-  if (!q) return;
-  const lista = $("ciudades");
-  lista.innerHTML = "<li>Buscando…</li>";
-  try {
-    const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=es&format=json`, { referrerPolicy: "no-referrer" })).json();
-    lista.innerHTML = "";
-    if (!r.results || !r.results.length) { lista.innerHTML = "<li>No he encontrado ninguna ciudad con ese nombre.</li>"; return; }
-    for (const c of r.results) {
-      const li = document.createElement("li");
-      const texto = [c.name, c.admin1, c.country].filter(Boolean).join(", ");
-      li.innerHTML = "<span></span><button>Elegir</button>";
-      li.querySelector("span").textContent = texto;
-      li.querySelector("button").onclick = async () => {
-        const ciudad = { nombre: c.name, lat: c.latitude, lon: c.longitude };
-        await orden("/api/apariencia", "POST", { ciudad });
-        apariencia.ciudad = ciudad; lista.innerHTML = ""; $("ciudad").value = ""; pintarCiudad();
-      };
-      lista.appendChild(li);
-    }
-  } catch { lista.innerHTML = "<li>No se pudo buscar (¿hay internet en el PC?).</li>"; }
-}
-$("b-ciudad").onclick = buscarCiudad;
-$("ciudad").onkeydown = (e) => { if (e.key === "Enter") buscarCiudad(); };
-$("b-sin-ciudad").onclick = async () => { await orden("/api/apariencia", "POST", { ciudad: null }); apariencia.ciudad = null; pintarCiudad(); };
-cargarApariencia();
+const enviarJson = (url, cuerpo) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+const claroColor = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190; };
+function aviso(id, texto, bien) { const e = $(id); e.textContent = texto || ""; e.className = "aviso" + (bien ? " bien" : ""); }
+async function avisoDe(id, r, bien) { if (r.ok) aviso(id, bien, true); else aviso(id, (await r.json().catch(() => ({}))).error || "No se ha podido"); }
 
-fetch("/api/ajustes").then((r) => r.json()).then((a) => { $("c-abrir").checked = a.abrirAlConectar; $("c-cable").checked = a.usarCable; resumenCable(); });
-const resumenCable = () => ($("cable-resumen").textContent = $("c-cable").checked ? "Activado" : "Apagado");
-$("c-cable").onchange = async () => {
-  await orden("/api/ajustes", "POST", { usarCable: $("c-cable").checked }); resumenCable();
-  if (!$("c-cable").checked) alert("El cable se dejará de usar la próxima vez que abras Phone Deck.");
-};
-let cuentaWifi = null;
-$("b-wifi").onclick = async () => {
-  const r = await fetch("/api/wifi/emparejar", { method: "POST" });
-  const d = await r.json();
-  if (!r.ok) { $("wifi-estado").textContent = d.error; return; }
-  $("qr-cert").innerHTML = d.qrCertificado;
-  $("qr-app").innerHTML = d.qrApp;
-  $("numero-codigo").textContent = d.numero + " " + d.codigo;
-  $("huella").textContent = d.huella;
-  $("wifi-pasos").hidden = false;
-  let quedan = d.minutos * 60;
-  clearInterval(cuentaWifi);
-  cuentaWifi = setInterval(() => {
-    quedan--;
-    $("wifi-caduca").textContent = "El código caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
-    if (quedan % 3 === 0) cargarMoviles();
-    if (quedan <= 0) { clearInterval(cuentaWifi); $("wifi-pasos").hidden = true; }
-  }, 1000);
-};
-$("b-fuera").onclick = async () => {
-  const r = await fetch("/api/cortafuegos", { method: "POST" });
-  const d = r.ok ? null : await r.json().catch(() => ({}));
-  $("fuera-estado").hidden = false;
-  $("fuera-estado").textContent = r.ok ? "Hecho. Si Windows te ha preguntado, ya puedes usarlo en cualquier red." : (d.error || "No se pudo.");
-};
-$("c-abrir").onchange = () => orden("/api/ajustes", "POST", { abrirAlConectar: $("c-abrir").checked });
-cargarMoviles();
-
-function grafica() {
-  const c = $("g-cpu"), dpr = devicePixelRatio || 1;
-  const w = c.clientWidth * dpr, h = c.clientHeight * dpr;
-  if (c.width !== w) { c.width = w; c.height = h; }
-  const x = c.getContext("2d");
-  x.clearRect(0, 0, w, h);
-  if (historia.length < 2) return;
-  x.beginPath();
-  historia.forEach((v, i) => {
-    const px = i / 59 * w, py = h - v / 100 * (h - 2) - 1;
-    i ? x.lineTo(px, py) : x.moveTo(px, py);
-  });
-  x.strokeStyle = "rgba(140,200,255,.95)"; x.lineWidth = 2 * dpr; x.lineJoin = "round"; x.stroke();
+// ==================== pestañas ====================
+function irA(v) {
+  for (const b of $("pestanas").children) b.classList.toggle("si", b.dataset.v === v);
+  for (const s of document.querySelectorAll(".vista")) s.hidden = s.dataset.v !== v;
+  localStorage.setItem("pd-vista", v);
+  if (v === "inicio") pintarLienzo();
 }
+for (const b of $("pestanas").children) b.onclick = () => irA(b.dataset.v);
+$("numero-chip").onclick = () => irA("movil");
+irA(localStorage.getItem("pd-vista") || "botones");
 
+// ==================== datos en vivo ====================
+let espera = 500;
 function conectar() {
   const ws = new WebSocket("ws://" + location.host + "/ws");
-  ws.onopen = () => { espera = 500; $("punto").className = "punto ok"; $("conexion").textContent = "Conectado al agente"; };
+  ws.onopen = () => { espera = 500; $("punto").className = "punto ok"; $("conexion").textContent = "Funcionando"; };
   ws.onmessage = (m) => {
-    mensajes++; bytes += m.data.length;
     const { t, d } = JSON.parse(m.data);
     if (t === "todo") for (const k in estado) delete estado[k];
     Object.assign(estado, d);
-    if (d.cpu) { historia.push(d.cpu.uso); if (historia.length > 60) historia.shift(); }
-    pintar();
+    if (d.wifi) pintarWifi();
+    if (d.usb) pintarUsb(d.usb);
+    if (d.agente) $("consumo").textContent = `Phone Deck está usando ${estado.agente.ramMb.toFixed(0)} MB de memoria y un ${estado.agente.cpu.toFixed(1)} % del procesador.`;
     if (d.discord || d.obs) pintarIntegraciones();
     if ("claude" in d) pintarClaudePc();
-    if (d.cpu || d.ram) $("estado-resumen").textContent = `CPU ${$("cpu").textContent} · RAM ${$("ram").textContent}`;
   };
-  // si se corta (por ejemplo, cierras el agente), vuelve a intentarlo solo, cada vez un poco más tarde
   ws.onclose = () => {
-    $("punto").className = "punto"; $("conexion").textContent = "Sin conexión con el agente. Reintentando…";
+    $("punto").className = "punto"; $("conexion").textContent = "Phone Deck no responde. Reintentando…";
     setTimeout(conectar, espera); espera = Math.min(espera * 2, 5000);
   };
 }
 conectar();
 
-// ---------- editor de botones ----------
-let botones = { filas: 3, lista: [] }, elegido = null, guardarTimer = 0;
-const ACCION_NUEVA = { abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
-                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {},
-                       discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
-const claroColor = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190; };
+// ==================== BOTONES ====================
+let botones = { filas: 2, lista: [] }, elegido = null, guardarTimer = 0;
+const ACCION_NUEVA = { app: { id: "", nombre: "" }, abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
+                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {}, discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
+async function cargarBotones() { botones = await (await fetch("/api/botones")).json(); pintarBotonera(); }
+const actual = () => botones.lista.find((t) => t.id === elegido);
 
-async function cargarBotones() {
-  botones = await (await fetch("/api/botones")).json();
-  pintarBotonera();
+function htmlTecla(el, t) {
+  el.style.setProperty("--color", t.color);
+  el.classList.toggle("claro", claroColor(t.color));
+  el.querySelector(".ti").innerHTML = iconoBoton(t.icono);
+  el.querySelector(".tn").textContent = t.nombre || "Sin nombre";
 }
+let arrastrado = -1;
 function pintarBotonera() {
-  for (const b of $("filas").children) { b.classList.toggle("principal", +b.dataset.f === botones.filas); b.onclick = () => { botones.filas = +b.dataset.f; pintarBotonera(); guardar(); }; }
   const caja = $("botonera");
   caja.innerHTML = "";
   botones.lista.forEach((t, i) => {
     const el = document.createElement("button");
-    el.className = "mini-tecla" + (claroColor(t.color) ? " claro" : "") + (t.id === elegido ? " elegida" : "");
-    el.style.setProperty("--color", t.color);
-    el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span></span>`;
-    el.lastChild.textContent = t.nombre;
+    el.className = "mini-tecla" + (t.id === elegido ? " elegida" : "");
+    el.innerHTML = (i < 4 ? '<span class="en-inicio">Inicio</span>' : "") + '<span class="ti"></span><span class="tn"></span>';
+    htmlTecla(el, t);
     el.onclick = () => { elegido = t.id; pintarBotonera(); };
-    // arrastrar para cambiar el orden
     el.draggable = true;
-    el.ondragstart = (ev) => { ev.dataTransfer.setData("text/plain", String(i)); el.classList.add("arrastrando"); };
-    el.ondragend = () => el.classList.remove("arrastrando");
-    el.ondragover = (ev) => ev.preventDefault();
+    el.ondragstart = (ev) => { arrastrado = i; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", String(i)); el.classList.add("arrastrando"); };
+    el.ondragend = () => { el.classList.remove("arrastrando"); arrastrado = -1; };
+    el.ondragover = (ev) => { ev.preventDefault(); el.classList.add("encima"); };
+    el.ondragleave = () => el.classList.remove("encima");
     el.ondrop = (ev) => {
-      ev.preventDefault();
-      const de = +ev.dataTransfer.getData("text/plain");
-      if (de === i || isNaN(de)) return;
-      const [m] = botones.lista.splice(de, 1);
+      ev.preventDefault(); el.classList.remove("encima");
+      if (arrastrado < 0 || arrastrado === i) return;
+      const [m] = botones.lista.splice(arrastrado, 1);
       botones.lista.splice(i, 0, m);
       pintarBotonera(); guardar();
     };
     caja.appendChild(el);
   });
   const mas = document.createElement("button");
-  mas.className = "mini-tecla nueva"; mas.textContent = "+"; mas.title = "Añadir un botón";
-  mas.onclick = () => {
-    const id = "b" + Date.now().toString(36);
-    botones.lista.push({ id, nombre: "Nuevo", icono: "estrella", color: COLORES_BOTON[botones.lista.length % 9], accion: { tipo: "nada" } });
-    elegido = id; pintarBotonera(); guardar();
-    $("e-nombre").focus(); $("e-nombre").select();
-  };
+  mas.className = "mini-tecla nueva"; mas.innerHTML = "<b>+</b><span>Añadir</span>";
+  mas.onclick = abrirGaleria;
   caja.appendChild(mas);
   pintarEdicion();
 }
 
-function actual() { return botones.lista.find((t) => t.id === elegido); }
 function pintarEdicion() {
   const t = actual();
-  $("edicion").hidden = !t;
+  $("ed").hidden = !t; $("ed-vacio").hidden = !!t;
   if (!t) return;
+  htmlTecla($("ed-muestra"), t);
   if (document.activeElement !== $("e-nombre")) $("e-nombre").value = t.nombre;
   $("e-tipo").value = t.accion.tipo;
-  // colores
   const col = $("e-colores");
   col.innerHTML = "";
   for (const c of COLORES_BOTON) {
@@ -674,45 +548,39 @@ function pintarEdicion() {
   libre.type = "color"; libre.value = t.color; libre.title = "Otro color";
   libre.oninput = () => cambiar((x) => (x.color = libre.value), true);
   col.appendChild(libre);
-  // iconos
   const ic = $("e-iconos");
-  if (!ic.children.length) {
-    for (const [n, [nombre]] of Object.entries(ICONOS_BOTON)) {
-      const b = document.createElement("button");
-      b.dataset.n = n; b.title = nombre; b.innerHTML = iconoBoton(n);
-      b.onclick = () => cambiar((x) => (x.icono = n));
-      ic.appendChild(b);
-    }
+  if (!ic.children.length) for (const [n, [nombre]] of Object.entries(ICONOS_BOTON)) {
+    const b = document.createElement("button");
+    b.dataset.n = n; b.title = nombre; b.innerHTML = iconoBoton(n);
+    b.onclick = () => cambiar((x) => (x.icono = n));
+    ic.appendChild(b);
   }
   for (const b of ic.children) b.classList.toggle("elegido", b.dataset.n === t.icono);
   pintarCampos(t);
 }
 
-function campo(etiqueta, html, nota) {
-  return `<label class="campo"><span>${etiqueta}</span>${html}${nota ? `<div class="nota" style="margin:0">${nota}</div>` : ""}</label>`;
-}
+const campo = (etiqueta, html, nota) => `<label class="campo"><span>${etiqueta}</span>${html}${nota ? `<div class="nota">${nota}</div>` : ""}</label>`;
 let camposDe = null;
 function pintarCampos(t) {
   const a = t.accion, caja = $("e-campos");
   if (camposDe === t.id + a.tipo) return;           // no rehacer mientras escribes
   camposDe = t.id + a.tipo;
   const html = {
-    abrir: campo("Programa, archivo o carpeta", '<input type="text" id="c-ruta" placeholder="p. ej. C:\\Program Files\\Programa\\programa.exe   ·   notepad.exe   ·   ms-settings:">',
-             "Truco: en el Explorador, haz clic derecho en el archivo con <b>Mayús</b> pulsado → «Copiar como ruta», y pégalo aquí.") +
-           campo("Argumentos (opcional)", '<input type="text" id="c-args">'),
+    app: `<div class="campo"><span>App</span><input type="search" id="c-app-buscar" placeholder="Busca entre tus apps…"><div class="lista-apps" id="c-apps"><div class="vacia">Cargando tus apps…</div></div>
+          <div class="nota" id="c-app-elegida"></div></div>`,
+    abrir: campo("Programa, archivo o carpeta", '<input type="text" id="c-ruta" placeholder="C:\\Juegos\\juego.exe   ·   notepad.exe   ·   C:\\Users\\Tú\\Descargas">',
+             "Truco: en el Explorador, clic derecho en el archivo → «Copiar como ruta», y pégalo aquí.") + campo("Argumentos (opcional)", '<input type="text" id="c-args">'),
     web: campo("Dirección web", '<input type="text" id="c-url" placeholder="https://…">'),
-    atajo: campo("Atajo", '<input type="text" id="c-teclas" placeholder="Haz clic aquí y pulsa la combinación (p. ej. Ctrl+Shift+M)">',
-             "También puedes escribirlo: Ctrl, Shift, Alt, Win, letras, números, F1-F24, Esc, Enter, Tab, Espacio, Supr, flechas (Arriba, Abajo…), ImprPant."),
-    multimedia: campo("Tecla", `<select id="c-tecla">${[["play", "Play / pausa"], ["siguiente", "Siguiente canción"], ["anterior", "Canción anterior"], ["subir", "Subir volumen"], ["bajar", "Bajar volumen"], ["silencio", "Silenciar"]].map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select>`),
-    captura: campo("Tipo", '<select id="c-modo"><option value="recorte">Recortar una parte (Win+Shift+S)</option><option value="pantalla">Pantalla completa, se guarda en Imágenes (Win+ImprPant)</option></select>'),
-    bloquear: '<div class="nota" style="margin:0">Bloquea Windows al momento (como Win+L).</div>',
-    comando: campo("Orden de la consola (cmd)", '<textarea id="c-linea" placeholder="p. ej. shutdown /s /t 0"></textarea>',
-             "Se ejecuta sin ventana, con tus permisos. Solo se puede cambiar desde aquí, desde el móvil nunca."),
+    atajo: campo("Atajo", '<input type="text" id="c-teclas" placeholder="Haz clic aquí y pulsa la combinación (p. ej. Ctrl+Shift+M)">'),
+    multimedia: campo("Qué hace", `<select id="c-tecla">${[["play", "Play / pausa"], ["siguiente", "Siguiente canción"], ["anterior", "Canción anterior"], ["subir", "Subir volumen"], ["bajar", "Bajar volumen"], ["silencio", "Silenciar el PC"]].map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select>`),
+    captura: campo("Tipo", '<select id="c-modo"><option value="recorte">Recortar un trozo (Win+Shift+S)</option><option value="pantalla">Pantalla entera, se guarda en Imágenes</option></select>'),
+    bloquear: '<p class="ayuda">Bloquea Windows al momento (como Win+L).</p>',
+    comando: campo("Orden de la consola (cmd)", '<textarea id="c-linea" placeholder="p. ej. start steam://rungameid/730"></textarea>', "Se ejecuta sin ventana, con tus permisos. Solo se cambia desde aquí."),
     nada: "",
-    discord: campo("Qué hace", '<select id="c-que"><option value="micro">Silenciar / activar el micro</option><option value="cascos">Ensordecer / volver a oír (cascos)</option></select>',
-             "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (más abajo, en «Discord»)."),
-    obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar la emisión</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
-             "Se enciende en el móvil mientras grabas, emites o con esa escena puesta. Necesita OBS conectado (más abajo, en «OBS»).") +
+    discord: campo("Qué hace", '<select id="c-que"><option value="micro">Silenciar / activar el micro</option><option value="cascos">Ensordecer / volver a oír</option></select>',
+             "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (pestaña «Discord, OBS y más»)."),
+    obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar el directo</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
+             "Necesita OBS conectado (pestaña «Discord, OBS y más»).") +
          `<div id="c-escena-caja" ${a.que === "escena" ? "" : "hidden"}>` + campo("Escena", '<input type="text" id="c-escena" list="lista-escenas" placeholder="Nombre de la escena, tal cual está en OBS">') + "</div>",
   }[a.tipo];
   caja.innerHTML = html;
@@ -720,6 +588,7 @@ function pintarCampos(t) {
   enlazar("c-ruta", "ruta"); enlazar("c-args", "args"); enlazar("c-url", "url"); enlazar("c-teclas", "teclas");
   enlazar("c-tecla", "tecla"); enlazar("c-modo", "modo"); enlazar("c-linea", "linea"); enlazar("c-que", "que"); enlazar("c-escena", "escena");
   if (a.tipo === "obs") $("c-que").addEventListener("change", () => { $("c-escena-caja").hidden = $("c-que").value !== "escena"; });
+  if (a.tipo === "app") pintarApps(t);
   const tk = $("c-teclas");
   if (tk) tk.onkeydown = (ev) => {
     if (ev.key === "Tab") return;
@@ -736,167 +605,212 @@ function pintarCampos(t) {
   };
 }
 
+// ---- apps instaladas (menú Inicio de Windows) ----
+let apps = null;
+async function cargarApps() {
+  if (!apps) apps = fetch("/api/apps").then((r) => r.json()).then((d) => d.apps).catch(() => []);
+  return apps;
+}
+// dibujo y color según el nombre de la app (si no la conocemos: dibujo de app y un color)
+function pareceApp(nombre) {
+  const n = nombre.toLowerCase();
+  const tabla = [["spotify", "musica", "#1db954"], ["minecraft", "cubo", "#62b47a"], ["steam", "mando", "#1b2838"], ["epic", "mando", "#2a2a2a"],
+    ["battle.net", "mando", "#148eff"], ["xbox", "mando", "#107c10"], ["roblox", "cubo", "#e2231a"], ["discord", "chat", "#5865f2"], ["whatsapp", "chat", "#25d366"],
+    ["telegram", "chat", "#2aabee"], ["chrome", "globo", "#4285f4"], ["edge", "globo", "#0c8ce9"], ["firefox", "globo", "#ff7139"], ["opera", "globo", "#ff1b2d"],
+    ["brave", "globo", "#fb542b"], ["obs", "grabar", "#302e31"], ["vlc", "video", "#ff8800"], ["word", "documento", "#2b579a"], ["excel", "documento", "#217346"],
+    ["powerpoint", "documento", "#d24726"], ["visual studio", "codigo", "#007acc"], ["code", "codigo", "#007acc"], ["photoshop", "pincel", "#31a8ff"],
+    ["calculadora", "calculadora", "#64748b"], ["calculator", "calculadora", "#64748b"], ["explorador", "carpeta", "#eab308"], ["terminal", "terminal", "#1f2937"],
+    ["configuración", "engranaje", "#64748b"], ["settings", "engranaje", "#64748b"], ["notepad", "documento", "#64748b"], ["bloc de notas", "documento", "#64748b"]];
+  const f = tabla.find(([k]) => n.includes(k));
+  return f ? { icono: f[1], color: f[2] } : { icono: "app", color: COLORES_BOTON[nombre.length % 9] };
+}
+const nombreCorto = (n) => n.replace(/\s+(Launcher|for Windows|para Windows)$/i, "").slice(0, 40);
+async function pintarApps(t) {
+  const lista = await cargarApps();
+  if (actual() !== t || t.accion.tipo !== "app") return;
+  const caja = $("c-apps"), buscar = $("c-app-buscar");
+  $("c-app-elegida").textContent = t.accion.nombre ? "Abre: " + t.accion.nombre : "Elige una de la lista.";
+  const dibujar = () => {
+    const q = buscar.value.trim().toLowerCase();
+    const vista = lista.filter((a) => a.nombre.toLowerCase().includes(q));
+    caja.innerHTML = vista.length ? "" : `<div class="vacia">${lista.length ? "No hay ninguna con ese nombre." : "No he podido leer tus apps. Usa «Abrir un programa, archivo o carpeta»."}</div>`;
+    for (const a of vista.slice(0, 200)) {
+      const b = document.createElement("button");
+      b.textContent = a.nombre; if (a.id === t.accion.id) b.className = "elegido";
+      b.onclick = () => {
+        const viejo = t.accion.nombre;
+        const p = pareceApp(a.nombre);
+        cambiar((x) => {
+          x.accion.id = a.id; x.accion.nombre = a.nombre;
+          // si aún tenía el nombre de antes (o ninguno), se le pone el de la app y su dibujo
+          if (!x.nombre || x.nombre === viejo || NOMBRES_GALERIA.has(x.nombre)) { x.nombre = nombreCorto(a.nombre); x.icono = p.icono; x.color = p.color; }
+        });
+      };
+      caja.appendChild(b);
+    }
+  };
+  buscar.oninput = dibujar;
+  dibujar();
+}
+
 function cambiar(fn, sinRepintar) {
   const t = actual();
   if (!t) return;
   fn(t);
-  if (sinRepintar) { const el = [...$("botonera").children][botones.lista.indexOf(t)]; if (el) { el.style.setProperty("--color", t.color); el.lastChild.textContent = t.nombre; el.className = "mini-tecla elegida" + (claroColor(t.color) ? " claro" : ""); } }
-  else pintarBotonera();
+  if (sinRepintar) {
+    htmlTecla($("ed-muestra"), t);
+    const el = $("botonera").children[botones.lista.indexOf(t)];
+    if (el) htmlTecla(el, t);
+  } else { camposDe = t.accion.tipo === "app" ? null : camposDe; pintarBotonera(); }
   guardar();
 }
 $("e-nombre").oninput = () => cambiar((x) => (x.nombre = $("e-nombre").value), true);
 $("e-tipo").onchange = () => cambiar((x) => (x.accion = { tipo: $("e-tipo").value, ...structuredClone(ACCION_NUEVA[$("e-tipo").value]) }));
 $("e-borrar").onclick = () => { botones.lista = botones.lista.filter((t) => t.id !== elegido); elegido = null; pintarBotonera(); guardar(); };
-const mover = (d) => { const i = botones.lista.indexOf(actual()), j = i + d; if (i < 0 || j < 0 || j >= botones.lista.length) return; [botones.lista[i], botones.lista[j]] = [botones.lista[j], botones.lista[i]]; pintarBotonera(); guardar(); };
-$("e-izq").onclick = () => mover(-1);
-$("e-der").onclick = () => mover(1);
 $("e-probar").onclick = async () => {
-  const r = await fetch("/api/botones/probar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(actual()) });
-  estadoEdicion(r.ok ? "Hecho ✓" : (await r.json().catch(() => ({}))).error || "No se ha podido", r.ok);
+  const r = await enviarJson("/api/botones/probar", actual());
+  aviso("e-estado", r.ok ? "Hecho ✓" : (await r.json().catch(() => ({}))).error || "No se ha podido", r.ok);
 };
-function estadoEdicion(texto, bien) { const e = $("e-estado"); e.textContent = texto; e.className = bien ? "aviso-rojo aviso-verde" : "aviso-rojo"; }
-
 // se guarda solo, medio segundo después del último cambio (y el móvil lo recibe al momento)
 function guardar() {
   clearTimeout(guardarTimer);
   guardarTimer = setTimeout(async () => {
-    const r = await fetch("/api/botones", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(botones) });
-    if (r.ok) estadoEdicion("Guardado", true);
-    else estadoEdicion((await r.json().catch(() => ({}))).error || "No se ha podido guardar", false);
+    const r = await enviarJson("/api/botones", botones);
+    if (r.ok) { aviso("b-guardado", "Guardado ✓ · ya está en el móvil", true); if (!$("e-estado").classList.contains("bien")) aviso("e-estado", ""); }
+    else { const m = (await r.json().catch(() => ({}))).error || "No se ha podido guardar"; aviso("b-guardado", m); aviso("e-estado", m); }
   }, 450);
 }
 cargarBotones();
 
-// ---------- Discord y OBS ----------
-const TEXTO_DISCORD = {
-  "sin-configurar": "Sin conectar todavía: sigue los pasos de abajo.",
-  "sin-discord": "Discord no está abierto en este PC (se conectará solo cuando lo abras).",
-  "sin-permiso": "Falta dar permiso: pulsa «Conectar con Discord».",
-  "esperando-permiso": "👉 Mira Discord: te está pidiendo permiso. Pulsa «Autorizar».",
-};
-const TEXTO_OBS = {
-  apagado: "Apagado. Marca «Usar OBS» para conectarlo.",
-  "sin-obs": "OBS no está abierto, o su servidor WebSocket está apagado (se conectará solo cuando lo abras).",
-};
-function pintarIntegraciones() {
-  const d = estado.discord, o = estado.obs;
-  if (d) {
-    const el = $("dc-estado");
-    if (d.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · micro ${d.micro ? '<span class="luz-roja">silenciado</span>' : "activo"} · cascos ${d.cascos ? '<span class="luz-roja">ensordecidos</span>' : "activos"}`;
-    else el.textContent = [TEXTO_DISCORD[d.estado], d.mensaje].filter(Boolean).join(" ");
-    if (d.estado === "conectado" || d.estado === "sin-discord") $("dc-pasos").open = false;
-    if (d.estado === "esperando-permiso" || d.estado === "error") $("pl-discord").open = true;
-    $("dc-resumen").innerHTML = { conectado: '<span class="luz-verde">Conectado ✓</span>', "sin-discord": "Discord cerrado", "esperando-permiso": "Esperando permiso…",
-                                  error: '<span class="luz-roja">Hay un problema</span>' }[d.estado] || "Sin conectar";
+// ---- galería: añadir un botón ya hecho con un clic ----
+const W = (nombre, url, icono, color, desc) => ({ nombre, icono, color, desc: desc || url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""), accion: { tipo: "web", url } });
+const GALERIA = [
+  { cat: "discord", titulo: "Discord", items: [
+    { nombre: "Micro", icono: "microfono", color: "#5865f2", desc: "Silenciarte (se pone rojo)", accion: { tipo: "discord", que: "micro" } },
+    { nombre: "Cascos", icono: "cascos", color: "#5865f2", desc: "Ensordecerte", accion: { tipo: "discord", que: "cascos" } } ] },
+  { cat: "discord", titulo: "OBS", items: () => [
+    { nombre: "Grabar", icono: "grabar", color: "#ef4444", desc: "Empezar / parar", accion: { tipo: "obs", que: "grabar", escena: "" } },
+    { nombre: "Directo", icono: "directo", color: "#8b5cf6", desc: "Empezar / parar", accion: { tipo: "obs", que: "emitir", escena: "" } },
+    { nombre: "Pausa", icono: "pausa", color: "#f97316", desc: "Pausar la grabación", accion: { tipo: "obs", que: "pausa", escena: "" } },
+    ...(estado.obs?.escenas || []).slice(0, 12).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", desc: "Escena de OBS", accion: { tipo: "obs", que: "escena", escena: e } })) ] },
+  { cat: "webs", titulo: "Webs", items: [
+    W("YouTube", "https://www.youtube.com", "pantalla-play", "#ff0000"), W("Twitch", "https://www.twitch.tv", "directo", "#9146ff"),
+    W("X (Twitter)", "https://x.com", "equis", "#111111"), W("Instagram", "https://www.instagram.com", "camara", "#e1306c"),
+    W("TikTok", "https://www.tiktok.com", "musica", "#ff0050"), W("WhatsApp", "https://web.whatsapp.com", "chat", "#25d366"),
+    W("Gmail", "https://mail.google.com", "correo", "#ea4335"), W("Google", "https://www.google.com", "buscar", "#4285f4"),
+    W("Claude", "https://claude.ai", "chispa", "#d97757"), W("ChatGPT", "https://chatgpt.com", "chispa", "#10a37f"),
+    W("Netflix", "https://www.netflix.com", "video", "#e50914"), W("Reddit", "https://www.reddit.com", "chat", "#ff4500"),
+    W("GitHub", "https://github.com", "codigo", "#24292f"), W("Amazon", "https://www.amazon.es", "carrito", "#ff9900"),
+    W("Spotify (web)", "https://open.spotify.com", "musica", "#1db954"), W("Google Drive", "https://drive.google.com", "nube", "#1a73e8") ] },
+  { cat: "apps", titulo: "Apps", items: [
+    { nombre: "Spotify", icono: "musica", color: "#1db954", desc: "Abre la app", accion: { tipo: "abrir", ruta: "spotify:", args: "" } },
+    { nombre: "Steam", icono: "mando", color: "#1b2838", desc: "Abre Steam", accion: { tipo: "abrir", ruta: "steam://open/main", args: "" } },
+    { nombre: "Discord", icono: "chat", color: "#5865f2", desc: "Abre la app", accion: { tipo: "abrir", ruta: "discord://", args: "" } },
+    { nombre: "Explorador", icono: "carpeta", color: "#eab308", desc: "Tus archivos", accion: { tipo: "abrir", ruta: "explorer.exe", args: "" } },
+    { nombre: "Descargas", icono: "descarga", color: "#22c55e", desc: "Carpeta Descargas", accion: { tipo: "abrir", ruta: "shell:Downloads", args: "" } },
+    { nombre: "Calculadora", icono: "calculadora", color: "#64748b", desc: "calc", accion: { tipo: "abrir", ruta: "calc.exe", args: "" } },
+    { nombre: "Tareas", icono: "actividad", color: "#14b8a6", desc: "Administrador de tareas", accion: { tipo: "atajo", teclas: "Ctrl+Shift+Esc" } },
+    { nombre: "Ajustes", icono: "engranaje", color: "#64748b", desc: "Configuración de Windows", accion: { tipo: "abrir", ruta: "ms-settings:", args: "" } } ],
+    instaladas: true },
+  { cat: "musica", titulo: "Música y volumen", items: [
+    { nombre: "Play / pausa", icono: "play", color: "#22c55e", desc: "La canción que suena", accion: { tipo: "multimedia", tecla: "play" } },
+    { nombre: "Siguiente", icono: "siguiente", color: "#06b6d4", desc: "Siguiente canción", accion: { tipo: "multimedia", tecla: "siguiente" } },
+    { nombre: "Anterior", icono: "anterior", color: "#06b6d4", desc: "Canción anterior", accion: { tipo: "multimedia", tecla: "anterior" } },
+    { nombre: "Subir", icono: "volumen-mas", color: "#4f8cff", desc: "Subir el volumen", accion: { tipo: "multimedia", tecla: "subir" } },
+    { nombre: "Bajar", icono: "volumen-menos", color: "#4f8cff", desc: "Bajar el volumen", accion: { tipo: "multimedia", tecla: "bajar" } },
+    { nombre: "Silenciar PC", icono: "silencio", color: "#ec4899", desc: "Quitar el sonido", accion: { tipo: "multimedia", tecla: "silencio" } } ] },
+  { cat: "pc", titulo: "PC", items: [
+    { nombre: "Captura", icono: "recorte", color: "#4f8cff", desc: "Recortar un trozo", accion: { tipo: "captura", modo: "recorte" } },
+    { nombre: "Pantallazo", icono: "imagen", color: "#8b5cf6", desc: "Pantalla entera a Imágenes", accion: { tipo: "captura", modo: "pantalla" } },
+    { nombre: "Bloquear", icono: "candado", color: "#64748b", desc: "Como Win+L", accion: { tipo: "bloquear" } },
+    { nombre: "Escritorio", icono: "escritorio", color: "#0ea5e9", desc: "Minimizar todo (Win+D)", accion: { tipo: "atajo", teclas: "Win+D" } },
+    { nombre: "Cerrar ventana", icono: "papelera", color: "#ef4444", desc: "Alt+F4", accion: { tipo: "atajo", teclas: "Alt+F4" } },
+    { nombre: "Sonido", icono: "altavoz", color: "#14b8a6", desc: "Ajustes de sonido", accion: { tipo: "abrir", ruta: "ms-settings:sound", args: "" } } ] },
+  { cat: "propio", titulo: "A tu manera", items: [
+    { nombre: "Otra web", icono: "globo", color: "#4f8cff", desc: "Escribe la dirección", accion: { tipo: "web", url: "https://" } },
+    { nombre: "Programa o archivo", icono: "documento", color: "#64748b", desc: "Cualquier .exe, archivo o carpeta", accion: { tipo: "abrir", ruta: "", args: "" } },
+    { nombre: "Atajo", icono: "teclado", color: "#8b5cf6", desc: "Una combinación de teclas", accion: { tipo: "atajo", teclas: "" } },
+    { nombre: "Orden", icono: "terminal", color: "#1f2937", desc: "Para expertos", accion: { tipo: "comando", linea: "" } } ] },
+];
+const NOMBRES_GALERIA = new Set(GALERIA.flatMap((g) => (typeof g.items === "function" ? [] : g.items).map((i) => i.nombre)));
+const CATS = [["todo", "Todo"], ["discord", "Discord y OBS"], ["webs", "Webs"], ["apps", "Apps"], ["musica", "Música y volumen"], ["pc", "PC"], ["propio", "A tu manera"]];
+let catActual = "todo";
+function abrirGaleria() {
+  $("galeria").hidden = false; $("g-buscar").value = ""; catActual = "todo";
+  pintarGaleria(); setTimeout(() => $("g-buscar").focus(), 50);
+  cargarApps().then(() => { if (!$("galeria").hidden) pintarGaleria(); });
+}
+const cerrarGaleria = () => ($("galeria").hidden = true);
+$("b-anadir").onclick = abrirGaleria;
+$("g-cerrar").onclick = cerrarGaleria;
+$("galeria").onclick = (ev) => { if (ev.target === $("galeria")) cerrarGaleria(); };
+addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("galeria").hidden) cerrarGaleria(); });
+$("g-buscar").oninput = () => pintarGaleria();
+async function pintarGaleria() {
+  $("g-cats").innerHTML = "";
+  for (const [c, n] of CATS) {
+    const b = document.createElement("button"); b.textContent = n; b.className = c === catActual ? "si" : "";
+    b.onclick = () => { catActual = c; pintarGaleria(); };
+    $("g-cats").appendChild(b);
   }
-  if (o) {
-    const el = $("obs-estado");
-    if (o.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · ${o.grabando ? '<span class="luz-roja">● grabando' + (o.pausado ? " (en pausa)" : "") + "</span>" : "sin grabar"} · ${o.emitiendo ? '<span class="luz-roja">en directo</span>' : "sin emitir"}${o.escena ? " · escena «" + o.escena.replace(/</g, "&lt;") + "»" : ""}`;
-    else el.textContent = TEXTO_OBS[o.estado] || o.mensaje || "";
-    $("obs-resumen").innerHTML = { conectado: '<span class="luz-verde">Conectado ✓</span>', "sin-obs": "OBS cerrado", apagado: "Apagado",
-                                   error: '<span class="luz-roja">Hay un problema</span>' }[o.estado] || "";
-    let dl = $("lista-escenas");
-    if (!dl) { dl = document.createElement("datalist"); dl.id = "lista-escenas"; document.body.appendChild(dl); }
-    dl.innerHTML = ""; for (const e of o.escenas || []) { const op = document.createElement("option"); op.value = e; dl.appendChild(op); }
-  }
-}
-async function avisar(id, r, bien) {
-  const e = $(id);
-  if (r.ok) { e.textContent = bien; e.className = "aviso-rojo aviso-verde"; }
-  else { e.textContent = (await r.json().catch(() => ({}))).error || "No se ha podido"; e.className = "aviso-rojo"; }
-}
-const enviarJson = (url, cuerpo) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
-async function cargarIntegraciones() {
-  const d = await (await fetch("/api/discord")).json();
-  $("dc-id").value = d.clientId; $("dc-redir").textContent = d.redireccion;
-  $("dc-secreto").placeholder = d.haySecreto ? "Client Secret (guardado ✓)" : "Client Secret";
-  if (!d.clientId) $("dc-pasos").open = true;
-  const o = await (await fetch("/api/obs")).json();
-  $("obs-activo").checked = o.activo; $("obs-puerto").value = o.puerto;
-  $("obs-clave").placeholder = o.hayContrasena ? "Contraseña (guardada ✓)" : "Contraseña del servidor WebSocket";
-}
-$("dc-conectar").onclick = async () => {
-  const cuerpo = { clientId: $("dc-id").value.trim() };
-  if ($("dc-secreto").value.trim()) cuerpo.clientSecret = $("dc-secreto").value.trim();
-  const r = await enviarJson("/api/discord", cuerpo);
-  if (!r.ok) return avisar("dc-aviso", r);
-  $("dc-secreto").value = ""; await cargarIntegraciones();
-  avisar("dc-aviso", await fetch("/api/discord/conectar", { method: "POST" }), "Pidiendo permiso a Discord…");
-};
-$("dc-olvidar").onclick = async () => avisar("dc-aviso", await enviarJson("/api/discord", { olvidar: true }), "Permiso quitado");
-$("obs-guardar").onclick = async () => {
-  const cuerpo = { activo: $("obs-activo").checked, puerto: +$("obs-puerto").value || 4455 };
-  if ($("obs-clave").value) cuerpo.contrasena = $("obs-clave").value;
-  const r = await enviarJson("/api/obs", cuerpo);
-  if (r.ok) { $("obs-clave").value = ""; cargarIntegraciones(); }
-  avisar("obs-aviso", r, "Guardado");
-};
-$("obs-activo").onchange = () => $("obs-guardar").onclick();
-// botones listos para usar (los añade al final; luego se pueden cambiar como cualquier otro)
-function anadirBotones(nuevos, aviso) {
+  const q = $("g-buscar").value.trim().toLowerCase();
   const ya = new Set(botones.lista.map((t) => JSON.stringify(t.accion)));
-  let n = 0;
-  for (const t of nuevos) if (!ya.has(JSON.stringify(t.accion))) { botones.lista.push({ id: "b" + Date.now().toString(36) + n, ...t }); n++; }
-  pintarBotonera(); guardar();
-  $(aviso).textContent = n ? `Añadidos ${n} botones al final del panel` : "Esos botones ya estaban"; $(aviso).className = "aviso-rojo aviso-verde";
-}
-$("dc-botones").onclick = () => anadirBotones([
-  { nombre: "Micro", icono: "microfono", color: "#5865f2", accion: { tipo: "discord", que: "micro" } },
-  { nombre: "Cascos", icono: "cascos", color: "#5865f2", accion: { tipo: "discord", que: "cascos" } },
-], "dc-aviso");
-$("obs-botones").onclick = () => anadirBotones([
-  { nombre: "Grabar", icono: "grabar", color: "#ef4444", accion: { tipo: "obs", que: "grabar", escena: "" } },
-  { nombre: "Directo", icono: "directo", color: "#8b5cf6", accion: { tipo: "obs", que: "emitir", escena: "" } },
-  ...(estado.obs?.escenas || []).slice(0, 6).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", accion: { tipo: "obs", que: "escena", escena: e } })),
-], "obs-aviso");
-cargarIntegraciones();
-
-// ---------- tarjetas de Inicio y plugins ----------
-let listaPlugins = [];
-async function cargarPlugins() {
-  const r = await (await fetch("/api/plugins")).json();
-  listaPlugins = r.lista;
-  const ul = $("plugins-lista");
-  ul.innerHTML = listaPlugins.length ? "" : "<li>Ninguno todavía</li>";
-  for (const p of listaPlugins) {
-    const li = document.createElement("li");
-    li.textContent = p.nombre + (p.error ? " — ⚠ " + p.error : "");
-    ul.appendChild(li);
+  const caja = $("g-lista");
+  caja.innerHTML = "";
+  for (const g of GALERIA) {
+    if (catActual !== "todo" && g.cat !== catActual) continue;
+    let items = typeof g.items === "function" ? g.items() : g.items;
+    if (g.instaladas && apps && typeof apps.then !== "function") {}  // (se rellena abajo)
+    items = items.filter((it) => !q || (it.nombre + " " + it.desc).toLowerCase().includes(q));
+    let instaladas = [];
+    if (g.instaladas) {
+      const lista = await cargarApps();
+      instaladas = lista.filter((a) => !q || a.nombre.toLowerCase().includes(q))
+        .map((a) => ({ nombre: nombreCorto(a.nombre), ...pareceApp(a.nombre), desc: "Instalada en este PC", accion: { tipo: "app", id: a.id, nombre: a.nombre } }));
+      if (catActual === "todo" && !q) instaladas = instaladas.slice(0, 12);
+    }
+    if (!items.length && !instaladas.length) continue;
+    const h = document.createElement("h4"); h.textContent = g.titulo; caja.appendChild(h);
+    for (const it of items) caja.appendChild(modelo(it, ya));
+    if (instaladas.length) {
+      const h2 = document.createElement("h4"); h2.textContent = "Tus apps instaladas"; caja.appendChild(h2);
+      for (const it of instaladas) caja.appendChild(modelo(it, ya));
+      if (catActual === "todo" && !q) {
+        const mas = document.createElement("button"); mas.className = "modelo"; mas.innerHTML = "<span><b>Ver todas tus apps →</b></span>";
+        mas.onclick = () => { catActual = "apps"; pintarGaleria(); };
+        caja.appendChild(mas);
+      }
+    }
   }
-  $("plugins-resumen").textContent = listaPlugins.length ? listaPlugins.filter((p) => !p.error).length + " instalados" : "Ninguno";
-  pintarMinisPc();
+  if (!caja.children.length) caja.innerHTML = '<div class="cargando">Nada con ese nombre. Prueba en «A tu manera».</div>';
 }
-function pintarMinisPc() {
-  if (!apariencia) return;
-  const opciones = [["cpu", "CPU"], ["gpu", "GPU"], ["ram", "RAM"], ["claude", "Uso de Claude"],
-                    ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, "Plugin: " + p.nombre])];
-  const minis = apariencia.minis || ["cpu", "gpu", "claude"];
-  [...$("minis").children].forEach((sel, i) => {
-    sel.innerHTML = "";
-    for (const [v, n] of opciones) sel.add(new Option(n, v));
-    if (![...sel.options].some((o) => o.value === minis[i])) sel.add(new Option("(plugin quitado)", minis[i]));
-    sel.value = minis[i];
-    sel.onchange = () => { const m = [...$("minis").children].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; pintarLienzo(); };
-  });
+function modelo(it, ya) {
+  const b = document.createElement("button");
+  b.className = "modelo" + (claroColor(it.color) ? " claro" : "") + (ya.has(JSON.stringify(it.accion)) ? " ya" : "");
+  b.style.setProperty("--color", it.color);
+  b.innerHTML = `<span class="ti">${iconoBoton(it.icono)}</span><span><b></b><small></small></span>`;
+  b.querySelector("b").textContent = it.nombre; b.querySelector("small").textContent = ya.has(JSON.stringify(it.accion)) ? "Ya lo tienes" : it.desc;
+  b.onclick = () => {
+    const id = "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+    botones.lista.push({ id, nombre: it.nombre, icono: it.icono, color: it.color, accion: structuredClone(it.accion) });
+    elegido = id; camposDe = null; cerrarGaleria(); pintarBotonera(); guardar();
+    // los que necesitan algo más (dirección, ruta…) ponen el cursor ahí
+    setTimeout(() => { const f = $("c-url") || $("c-ruta") || $("c-teclas") || $("c-linea"); if (f && (!f.value || f.value === "https://")) f.focus(); }, 60);
+  };
+  return b;
 }
-function pintarClaudePc() {
-  const c = estado.claude, el = $("claude-estado");
-  if (!c) { el.textContent = ""; return; }
-  el.textContent = {
-    ok: c.sesion ? `Uso de Claude: ${c.sesion.uso} % de las 5 horas · ${c.semana ? c.semana.uso + " % de la semana" : ""}` : "Uso de Claude: sin datos todavía",
-    "sin-claude-code": "Uso de Claude: no encuentro Claude Code en este PC (inicia sesión en Claude Code y se verá solo).",
-    caducado: "Uso de Claude: la sesión de Claude Code ha caducado; ábrelo un momento y se actualiza solo.",
-    "sin-internet": "Uso de Claude: sin internet.", error: "Uso de Claude: Anthropic no ha contestado; se reintenta cada 5 minutos.",
-  }[c.estado] || "";
-}
-// ---------- diseño de Inicio: rejilla de 24×6 ----------
-const SERIE = { reloj: [0, 0, 7, 6], musica: [7, 0, 12, 6], s1: [19, 0, 5, 2], s2: [19, 2, 5, 2], s3: [19, 4, 5, 2] };
-const MINIMO = { reloj: [4, 2], musica: [9, 4], s1: [4, 2], s2: [4, 2], s3: [4, 2] };
-const NOMBRE_MINI = { cpu: "CPU", gpu: "GPU", ram: "RAM", claude: "Uso de Claude" };
+
+// ==================== PANTALLA DE INICIO ====================
+let apariencia = null, listaPlugins = [];
+const SERIE = { reloj: [0, 0, 7, 2], s1: [0, 2, 7, 2], s2: [0, 4, 7, 2], musica: [7, 0, 10, 6], teclas: [17, 0, 7, 4], s3: [17, 4, 7, 2] };
+const MINIMO = { reloj: [4, 2], musica: [9, 4], teclas: [4, 2], s1: [4, 2], s2: [4, 2], s3: [4, 2] };
+const NOMBRE_MINI = { cpu: "CPU", gpu: "Gráfica", ram: "RAM", claude: "Uso de Claude" };
+const minisActuales = () => apariencia.minis || ["cpu", "ram", "claude"];
 function nombrePieza(n) {
-  if (n === "reloj") return "Reloj y tiempo";
+  if (n === "reloj") return "Hora y tiempo";
   if (n === "musica") return "Música";
-  const m = (apariencia.minis || [])[+n[1] - 1] || "";
+  if (n === "teclas") return "Tus 4 primeros botones";
+  const m = minisActuales()[+n[1] - 1] || "";
   return NOMBRE_MINI[m] || (listaPlugins.find((p) => "p:" + p.id === m)?.nombre ?? "Tarjeta " + n[1]);
 }
 const diseno = () => structuredClone(apariencia.diseno || SERIE);
@@ -905,8 +819,8 @@ function cabe(d, n, [x, y, w, h]) {
   return Object.entries(d).every(([o, [ox, oy, ow, oh]]) => o === n || x >= ox + ow || ox >= x + w || y >= oy + oh || oy >= y + h);
 }
 async function guardarDiseno(d) {
-  const r = await fetch("/api/apariencia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ diseno: d }) });
-  if (r.ok) { apariencia.diseno = d; $("d-aviso").textContent = ""; } else { $("d-aviso").textContent = "No se ha podido guardar"; }
+  const r = await enviarJson("/api/apariencia", { diseno: d });
+  if (r.ok) { apariencia.diseno = d; aviso("d-aviso", ""); } else aviso("d-aviso", "No se ha podido guardar");
   pintarLienzo();
 }
 function pintarLienzo() {
@@ -915,6 +829,7 @@ function pintarLienzo() {
   lz.style.backgroundImage = `url("/fondos/${apariencia.fondo}.jpg")`;
   lz.innerHTML = "";
   for (const [n, r] of Object.entries(d)) {
+    if (!MINIMO[n]) continue;
     const el = document.createElement("div");
     el.className = "pieza"; el.dataset.n = n;
     el.innerHTML = '<span></span><button class="quitar" title="Quitar">×</button><i class="esquina"></i>';
@@ -924,7 +839,6 @@ function pintarLienzo() {
     el.onpointerdown = (ev) => empezar(ev, el, n, ev.target.classList.contains("esquina"));
     lz.appendChild(el);
   }
-  // las que están quitadas, para volver a ponerlas
   const oc = $("ocultas");
   oc.innerHTML = "";
   for (const n of Object.keys(SERIE).filter((n) => !d[n])) {
@@ -933,7 +847,7 @@ function pintarLienzo() {
     b.onclick = () => {
       const [w, h] = MINIMO[n], nd = diseno();
       for (let y = 0; y + h <= 6; y++) for (let x = 0; x + w <= 24; x++) if (cabe(nd, n, [x, y, w, h])) { nd[n] = [x, y, w, h]; return guardarDiseno(nd); }
-      $("d-aviso").textContent = "No hay sitio: haz más pequeña otra tarjeta primero.";
+      aviso("d-aviso", "No hay sitio: haz más pequeña otra tarjeta primero.");
     };
     oc.appendChild(b);
   }
@@ -961,14 +875,105 @@ function empezar(ev, el, n, tamano) {
     el.onpointermove = el.onpointerup = el.onpointercancel = null;
     el.classList.remove("moviendo", "mal");
     if (nuevo.join() === ini.join()) return;
-    if (!cabe(d, n, nuevo)) { colocarPieza(el, ini); $("d-aviso").textContent = "Ahí se pisa con otra tarjeta."; return; }
+    if (!cabe(d, n, nuevo)) { colocarPieza(el, ini); aviso("d-aviso", "Ahí se pisa con otra tarjeta."); return; }
     d[n] = nuevo; guardarDiseno(d);
   };
 }
 $("d-serie").onclick = async () => { await orden("/api/apariencia", "POST", { diseno: null }); apariencia.diseno = null; pintarLienzo(); };
 $("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
+function pintarMinisPc() {
+  if (!apariencia) return;
+  const opciones = [["cpu", "CPU"], ["ram", "RAM"], ["gpu", "Gráfica"], ["claude", "Uso de Claude"],
+                    ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, "Plugin: " + p.nombre])];
+  const minis = minisActuales();
+  [...$("minis").querySelectorAll("select")].forEach((sel, i) => {
+    sel.innerHTML = "";
+    for (const [v, n] of opciones) sel.add(new Option(n, v));
+    if (![...sel.options].some((o) => o.value === minis[i])) sel.add(new Option("(plugin quitado)", minis[i]));
+    sel.value = minis[i];
+    sel.onchange = () => { const m = [...$("minis").querySelectorAll("select")].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; pintarLienzo(); };
+  });
+}
 
-// ---------- tu foto de fondo: se reduce aquí (máx. 2400 px) y se manda en JPEG ----------
+// ==================== FONDO Y COLORES ====================
+async function cargarApariencia() {
+  const r = await (await fetch("/api/apariencia")).json();
+  apariencia = r.actual;
+  $("fondos").innerHTML = "";
+  for (const f of r.fondos) {
+    const b = document.createElement("button");
+    b.className = f.id === apariencia.fondo ? "elegido" : "";
+    b.innerHTML = `<img src="/fondos/${f.id}.jpg" alt="" loading="lazy"><span></span>`;
+    b.querySelector("span").textContent = f.nombre;
+    b.onclick = async () => { await orden("/api/apariencia", "POST", { fondo: f.id }); apariencia.fondo = f.id; marcarFondo(b); };
+    $("fondos").appendChild(b);
+  }
+  if (r.propio) {
+    const tuya = document.createElement("button");
+    tuya.className = r.propio === apariencia.fondo ? "elegido" : "";
+    tuya.innerHTML = `<img src="/fondos/${r.propio}.jpg" alt=""><span>Tu foto</span>`;
+    tuya.onclick = async () => { await orden("/api/apariencia", "POST", { fondo: r.propio }); apariencia.fondo = r.propio; marcarFondo(tuya); };
+    $("fondos").appendChild(tuya);
+  }
+  const subir = document.createElement("button");
+  subir.className = "subir-foto"; subir.innerHTML = "<b>+</b><span>" + (r.propio ? "Cambiar tu foto" : "Subir tu foto") + "</span>";
+  subir.onclick = () => $("f-foto").click();
+  $("fondos").appendChild(subir);
+  pintarCiudad(); pintarColores(); pintarMinisPc(); pintarLienzo();
+}
+function marcarFondo(b) { for (const x of $("fondos").children) x.classList.remove("elegido"); b.classList.add("elegido"); pintarLienzo(); }
+const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
+function pintarColores() {
+  const caja = $("colores");
+  caja.innerHTML = "";
+  const auto = document.createElement("button");
+  auto.className = "auto" + (apariencia.acento ? "" : " elegido"); auto.textContent = "Del fondo";
+  auto.onclick = () => cambiarAspecto({ acento: null });
+  caja.appendChild(auto);
+  for (const c of COLORES) {
+    const b = document.createElement("button");
+    b.style.background = c; b.title = c; if (apariencia.acento === c) b.className = "elegido";
+    b.onclick = () => cambiarAspecto({ acento: c });
+    caja.appendChild(b);
+  }
+  for (const b of $("cristales").children) {
+    b.classList.toggle("elegido", b.dataset.c === (apariencia.cristal || "normal"));
+    b.onclick = () => cambiarAspecto({ cristal: b.dataset.c });
+  }
+}
+async function cambiarAspecto(c) { await orden("/api/apariencia", "POST", c); Object.assign(apariencia, c); pintarColores(); }
+function pintarCiudad() {
+  const c = apariencia.ciudad;
+  $("ciudad-actual").innerHTML = c ? `Ciudad: <b></b>` : "Sin ciudad: el móvil usará su ubicación (te pedirá permiso la primera vez).";
+  if (c) $("ciudad-actual").querySelector("b").textContent = c.nombre;
+  $("b-sin-ciudad").hidden = !c;
+}
+async function buscarCiudad() {
+  const q = $("ciudad").value.trim();
+  if (!q) return;
+  const lista = $("ciudades");
+  lista.innerHTML = "<li>Buscando…</li>";
+  try {
+    const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=es&format=json`, { referrerPolicy: "no-referrer" })).json();
+    lista.innerHTML = "";
+    if (!r.results || !r.results.length) { lista.innerHTML = "<li>No he encontrado ninguna ciudad con ese nombre.</li>"; return; }
+    for (const c of r.results) {
+      const li = document.createElement("li");
+      li.innerHTML = "<span></span><button>Elegir</button>";
+      li.querySelector("span").textContent = [c.name, c.admin1, c.country].filter(Boolean).join(", ");
+      li.querySelector("button").onclick = async () => {
+        const ciudad = { nombre: c.name, lat: c.latitude, lon: c.longitude };
+        await orden("/api/apariencia", "POST", { ciudad });
+        apariencia.ciudad = ciudad; lista.innerHTML = ""; $("ciudad").value = ""; pintarCiudad();
+      };
+      lista.appendChild(li);
+    }
+  } catch { lista.innerHTML = "<li>No se pudo buscar (¿hay internet en el PC?).</li>"; }
+}
+$("b-ciudad").onclick = buscarCiudad;
+$("ciudad").onkeydown = (e) => { if (e.key === "Enter") buscarCiudad(); };
+$("b-sin-ciudad").onclick = async () => { await orden("/api/apariencia", "POST", { ciudad: null }); apariencia.ciudad = null; pintarCiudad(); };
+// tu foto de fondo: se reduce aquí (máx. 2400 px) y se manda en JPEG
 $("f-foto").onchange = async () => {
   const f = $("f-foto").files[0];
   $("f-foto").value = "";
@@ -985,22 +990,188 @@ $("f-foto").onchange = async () => {
     cargarApariencia();
   } catch (err) { alert(err.message || "No se ha podido abrir esa imagen."); }
 };
+cargarApariencia();
 
-// ---------- copia del diseño ----------
+// ==================== DISCORD, OBS, CLAUDE, PLUGINS ====================
+function pill(id, texto, tipo) { const e = $(id); e.textContent = texto; e.className = "estado-pill" + (tipo ? " " + tipo : ""); }
+const TEXTO_DISCORD = {
+  "sin-configurar": "Sin conectar todavía: abre «Cómo conectarlo».",
+  "sin-discord": "Discord no está abierto en este PC (se conecta solo cuando lo abras).",
+  "sin-permiso": "Falta dar permiso: pulsa «Conectar».",
+  "esperando-permiso": "👉 Mira Discord: te está pidiendo permiso. Pulsa «Autorizar».",
+};
+function pintarIntegraciones() {
+  const d = estado.discord, o = estado.obs;
+  if (d) {
+    $("dc-estado").textContent = d.estado === "conectado" ? `Micro ${d.micro ? "silenciado" : "activo"} · cascos ${d.cascos ? "ensordecidos" : "activos"}.`
+      : [TEXTO_DISCORD[d.estado], d.mensaje].filter(Boolean).join(" ");
+    const [t, c] = { conectado: ["Conectado", "bien"], "sin-discord": ["Discord cerrado", ""], "esperando-permiso": ["Esperando permiso", "espera"], error: ["Problema", "mal"] }[d.estado] || ["Sin conectar", ""];
+    pill("dc-resumen", t, c);
+    if (d.estado === "sin-configurar" || d.estado === "error") $("dc-pasos").open = true;
+  }
+  if (o) {
+    $("obs-estado").textContent = o.estado === "conectado"
+      ? `${o.grabando ? "● Grabando" + (o.pausado ? " (en pausa)" : "") : "Sin grabar"} · ${o.emitiendo ? "en directo" : "sin directo"}${o.escena ? " · escena «" + o.escena + "»" : ""}.`
+      : o.estado === "apagado" ? "Apagado. Marca «Usar OBS» para conectarlo." : o.estado === "sin-obs" ? "OBS no está abierto o su servidor WebSocket está apagado." : o.mensaje || "";
+    const [t, c] = { conectado: ["Conectado", "bien"], "sin-obs": ["OBS cerrado", ""], apagado: ["Apagado", ""], error: ["Problema", "mal"] }[o.estado] || ["", ""];
+    pill("obs-resumen", t, c);
+    let dl = $("lista-escenas");
+    if (!dl) { dl = document.createElement("datalist"); dl.id = "lista-escenas"; document.body.appendChild(dl); }
+    dl.innerHTML = ""; for (const e of o.escenas || []) { const op = document.createElement("option"); op.value = e; dl.appendChild(op); }
+  }
+}
+async function cargarIntegraciones() {
+  const d = await (await fetch("/api/discord")).json();
+  $("dc-id").value = d.clientId; $("dc-redir").textContent = d.redireccion;
+  $("dc-secreto").placeholder = d.haySecreto ? "Client Secret (guardado ✓)" : "Client Secret";
+  const o = await (await fetch("/api/obs")).json();
+  $("obs-activo").checked = o.activo; $("obs-puerto").value = o.puerto;
+  $("obs-clave").placeholder = o.hayContrasena ? "Contraseña (guardada ✓)" : "Contraseña";
+}
+$("dc-conectar").onclick = async () => {
+  const cuerpo = { clientId: $("dc-id").value.trim() };
+  if (!cuerpo.clientId) { $("dc-pasos").open = true; return aviso("dc-aviso", "Primero pega el Client ID y el Client Secret (en «Cómo conectarlo»)."); }
+  if ($("dc-secreto").value.trim()) cuerpo.clientSecret = $("dc-secreto").value.trim();
+  const r = await enviarJson("/api/discord", cuerpo);
+  if (!r.ok) return avisoDe("dc-aviso", r);
+  $("dc-secreto").value = ""; await cargarIntegraciones();
+  avisoDe("dc-aviso", await fetch("/api/discord/conectar", { method: "POST" }), "Pidiendo permiso a Discord…");
+};
+$("dc-olvidar").onclick = async () => avisoDe("dc-aviso", await enviarJson("/api/discord", { olvidar: true }), "Permiso quitado");
+$("obs-guardar").onclick = async () => {
+  const cuerpo = { activo: $("obs-activo").checked, puerto: +$("obs-puerto").value || 4455 };
+  if ($("obs-clave").value) cuerpo.contrasena = $("obs-clave").value;
+  const r = await enviarJson("/api/obs", cuerpo);
+  if (r.ok) { $("obs-clave").value = ""; cargarIntegraciones(); }
+  avisoDe("obs-aviso", r, "Guardado");
+};
+$("obs-activo").onchange = () => $("obs-guardar").onclick();
+cargarIntegraciones();
+
+function pintarClaudePc() {
+  const c = estado.claude;
+  if (!c) return;
+  $("claude-estado").textContent = {
+    ok: c.sesion ? `Llevas un ${c.sesion.uso} % de la sesión de 5 horas${c.semana ? " y un " + c.semana.uso + " % de la semana" : ""}. Sale en el móvil.` : "Sin datos todavía.",
+    "sin-claude-code": "No encuentro Claude Code en este PC. Inicia sesión en Claude Code y saldrá solo.",
+    caducado: "La sesión de Claude Code ha caducado: ábrelo un momento y se actualiza solo.",
+    "sin-internet": "Sin internet en el PC.", error: "Anthropic no ha contestado; se reintenta cada 5 minutos.",
+  }[c.estado] || "";
+  const [t, k] = { ok: ["Funcionando", "bien"], "sin-claude-code": ["Sin Claude Code", ""], caducado: ["Caducado", "espera"], "sin-internet": ["Sin internet", "mal"], error: ["Problema", "mal"] }[c.estado] || ["", ""];
+  pill("claude-resumen", t, k);
+}
+async function cargarPlugins() {
+  const r = await (await fetch("/api/plugins")).json();
+  listaPlugins = r.lista;
+  const ul = $("plugins-lista");
+  ul.innerHTML = listaPlugins.length ? "" : "<li>Ninguno todavía</li>";
+  for (const p of listaPlugins) { const li = document.createElement("li"); li.textContent = p.nombre + (p.error ? " — ⚠ " + p.error : ""); ul.appendChild(li); }
+  const bien = listaPlugins.filter((p) => !p.error).length;
+  pill("plugins-resumen", listaPlugins.length ? bien + (bien === 1 ? " instalado" : " instalados") : "Ninguno", bien ? "bien" : "");
+  pintarMinisPc(); pintarLienzo();
+}
+$("pl-abrir").onclick = () => orden("/api/plugins/abrir");
+$("pl-leer").onclick = cargarPlugins;
+cargarPlugins();
+
+// ==================== MÓVIL ====================
+function pintarWifi() {
+  const w = estado.wifi;
+  $("numero-pc").textContent = $("numero-cab").textContent = w.numero || "–";
+  $("wifi-estado").textContent = w.error ? w.error : w.principal ? "" : "Ahora mismo el PC no está conectado a ninguna red.";
+}
+async function cargarMoviles() {
+  const { moviles } = await (await fetch("/api/moviles")).json();
+  const ul = $("moviles");
+  ul.innerHTML = moviles.length ? "" : "<li>Ninguno todavía</li>";
+  for (const m of moviles) {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.textContent = m.nombre + " · desde el " + new Date(m.creado * 1000).toLocaleDateString("es-ES");
+    const b = document.createElement("button");
+    b.textContent = "Olvidar";
+    b.onclick = async () => { if (confirm("¿Quitar el permiso a " + m.nombre + "?")) { await orden("/api/moviles/" + m.id, "DELETE"); cargarMoviles(); } };
+    li.append(t, b);
+    ul.appendChild(li);
+  }
+}
+let cuentaWifi = null;
+$("b-wifi").onclick = async () => {
+  const r = await fetch("/api/wifi/emparejar", { method: "POST" });
+  const d = await r.json();
+  if (!r.ok) return aviso("wifi-aviso", d.error);
+  aviso("wifi-aviso", "");
+  $("qr-cert").innerHTML = d.qrCertificado; $("qr-app").innerHTML = d.qrApp;
+  $("numero-codigo").textContent = d.numero + " " + d.codigo; $("huella").textContent = d.huella;
+  $("wifi-pasos").hidden = false;
+  let quedan = d.minutos * 60;
+  clearInterval(cuentaWifi);
+  cuentaWifi = setInterval(() => {
+    quedan--;
+    $("wifi-caduca").textContent = "El código caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
+    if (quedan % 3 === 0) cargarMoviles();
+    if (quedan <= 0) { clearInterval(cuentaWifi); $("wifi-pasos").hidden = true; }
+  }, 1000);
+};
+$("b-fuera").onclick = async () => {
+  const r = await fetch("/api/cortafuegos", { method: "POST" });
+  if (r.ok) aviso("fuera-estado", "Hecho ✓ Si has aceptado la ventana de Windows, ya funciona en cualquier red.", true);
+  else aviso("fuera-estado", (await r.json().catch(() => ({}))).error || "No se ha podido.");
+};
+// copia de seguridad
 $("d-cargar").onclick = () => $("d-archivo").click();
 $("d-archivo").onchange = async () => {
   const f = $("d-archivo").files[0];
   $("d-archivo").value = "";
   if (!f) return;
   const r = await fetch("/api/diseno", { method: "POST", headers: { "Content-Type": "application/json" }, body: await f.text() });
-  const el = $("d-copia");
-  if (r.ok) { el.textContent = "Diseño cargado ✓"; el.className = "aviso-rojo aviso-verde"; cargarApariencia(); cargarBotones(); }
-  else { el.textContent = (await r.json().catch(() => ({}))).error || "No se ha podido cargar"; el.className = "aviso-rojo"; }
+  if (r.ok) { aviso("d-copia", "Copia cargada ✓", true); cargarApariencia(); cargarBotones(); }
+  else aviso("d-copia", (await r.json().catch(() => ({}))).error || "No se ha podido cargar");
 };
-
-$("pl-abrir").onclick = () => orden("/api/plugins/abrir");
-$("pl-leer").onclick = cargarPlugins;
-cargarPlugins();
+// cable USB
+const ESTADOS_USB = { conectado: "conectado", "sin-autorizar": "en el móvil acepta «¿Permitir depuración por USB?»", "sin-permiso": "Windows no deja usar el móvil: revisa el driver USB", desconectado: "desconectado" };
+let usbAnterior = "";
+function pintarUsb(u) {
+  const clave = JSON.stringify(u);
+  if (clave === usbAnterior) return;
+  usbAnterior = clave;
+  $("cable").hidden = u.herramienta === "apagado";
+  const textos = { buscando: "Buscando adb…", descargando: "Descargando adb de Google…", listo: "Listo. Enchufa el móvil con el cable." };
+  const hay = u.dispositivos.length > 0;
+  $("usb-estado").textContent = u.detalle || (u.herramienta === "listo" && hay ? "Móvil detectado:" : textos[u.herramienta] || u.herramienta);
+  $("b-descargar").hidden = !(u.puedeDescargar && (u.herramienta === "falta" || u.herramienta === "error"));
+  $("b-abrir").hidden = !u.dispositivos.some((d) => d.estado === "conectado");
+  $("usb-lista").innerHTML = "";
+  for (const d of u.dispositivos) {
+    const li = document.createElement("li");
+    li.textContent = (d.modelo || d.serie) + " — " + (ESTADOS_USB[d.estado] || d.estado) + (d.estado === "conectado" ? (d.tunel ? " · listo ✓" : " · preparando…") : "");
+    $("usb-lista").appendChild(li);
+  }
+  cargarMoviles();
+}
+fetch("/api/ajustes").then((r) => r.json()).then((a) => { $("c-abrir").checked = a.abrirAlConectar; $("c-cable").checked = a.usarCable; resumenCable(); });
+const resumenCable = () => pill("cable-resumen", $("c-cable").checked ? "Activado" : "Apagado", $("c-cable").checked ? "bien" : "");
+$("c-cable").onchange = async () => {
+  await orden("/api/ajustes", "POST", { usarCable: $("c-cable").checked }); resumenCable();
+  if (!$("c-cable").checked) alert("El cable se dejará de usar la próxima vez que abras Phone Deck.");
+};
+$("c-abrir").onchange = () => orden("/api/ajustes", "POST", { abrirAlConectar: $("c-abrir").checked });
+$("b-descargar").onclick = () => orden("/api/adb/descargar");
+$("b-abrir").onclick = () => orden("/api/abrir-en-movil");
+let cuenta = null;
+$("b-codigo").onclick = async () => {
+  const { codigo, segundos } = await orden("/api/codigo");
+  $("codigo").textContent = codigo;
+  let quedan = segundos;
+  clearInterval(cuenta);
+  cuenta = setInterval(() => {
+    quedan--;
+    $("codigo-t").textContent = "caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
+    if (quedan % 3 === 0) cargarMoviles();
+    if (quedan <= 0) { clearInterval(cuenta); $("codigo").textContent = ""; $("codigo-t").textContent = "caducado"; }
+  }, 1000);
+};
+cargarMoviles();
 </script>
 </body>
 </html>

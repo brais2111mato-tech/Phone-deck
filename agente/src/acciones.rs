@@ -28,6 +28,12 @@ pub enum Accion {
     Web {
         url: String,
     },
+    /// una app del menú Inicio (Spotify, Minecraft, Steam…), por su identificador de Windows (lo da /api/apps)
+    App {
+        id: String,
+        #[serde(default)]
+        nombre: String,
+    },
     /// combinación de teclas, p. ej. "Ctrl+Shift+M"
     Atajo {
         teclas: String,
@@ -137,6 +143,9 @@ pub fn validar(b: &Boton) -> Result<(), String> {
         }
         Accion::Web { url } if !(url.starts_with("https://") || url.starts_with("http://")) || !corto(url, 2000) => {
             Err(format!("«{}»: la dirección web tiene que empezar por https://", b.nombre))
+        }
+        Accion::App { id, nombre } if id.trim().is_empty() || !corto(id, 400) || !corto(nombre, 100) || id.chars().any(|c| c == '"' || c.is_control()) => {
+            Err(format!("«{}»: elige qué app abrir", b.nombre))
         }
         Accion::Atajo { teclas } if teclas_de(teclas).is_none() => Err(format!("«{}»: no entiendo el atajo «{teclas}»", b.nombre)),
         Accion::Multimedia { tecla } if !MULTIMEDIA.contains(&tecla.as_str()) => Err("tecla multimedia no válida".into()),
@@ -271,6 +280,9 @@ mod sistema {
         match a {
             Accion::Abrir { ruta, args } => abrir(ruta, args),
             Accion::Web { url } => abrir(url, ""),
+            // así abre Windows las apps del menú Inicio, sean de la Tienda o normales
+            Accion::App { id, nombre } => abrir("explorer.exe", &format!("shell:AppsFolder\\{id}"))
+                .map_err(|_| format!("No se ha podido abrir {}", if nombre.is_empty() { "la app" } else { nombre })),
             Accion::Atajo { teclas } => pulsar(&teclas_de(teclas).ok_or("atajo no válido")?),
             Accion::Multimedia { tecla } => pulsar(&[match tecla.as_str() {
                 "play" => 0xB3,
@@ -318,4 +330,74 @@ mod pruebas {
         assert_eq!(teclas_de("Ctrl+Cosa"), None);
         assert_eq!(teclas_de(""), None);
     }
+}
+
+/// Las apps del menú Inicio de Windows (nombre e identificador), para elegir en la página del PC qué abre un botón.
+/// Se le pregunta a Windows con PowerShell (Get-StartApps) y se guarda 10 minutos.
+pub fn apps() -> Vec<(String, String)> {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    static CACHE: Mutex<Option<(Instant, Vec<(String, String)>)>> = Mutex::new(None);
+    if let Some((t, v)) = CACHE.lock().unwrap().as_ref() {
+        if t.elapsed() < Duration::from_secs(600) {
+            return v.clone();
+        }
+    }
+    let v = leer_apps();
+    if !v.is_empty() {
+        *CACHE.lock().unwrap() = Some((Instant::now(), v.clone()));
+    }
+    v
+}
+
+#[cfg(windows)]
+fn leer_apps() -> Vec<(String, String)> {
+    use std::os::windows::process::CommandExt;
+    let salida = std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress",
+        ])
+        .creation_flags(0x0800_0000)
+        .output();
+    let Ok(salida) = salida else { return Vec::new() };
+    let texto = String::from_utf8_lossy(&salida.stdout);
+    let valor: serde_json::Value = serde_json::from_str(texto.trim().trim_start_matches('\u{feff}')).unwrap_or_default();
+    let lista = match valor {
+        serde_json::Value::Array(a) => a,
+        o @ serde_json::Value::Object(_) => vec![o],
+        _ => Vec::new(),
+    };
+    limpiar_apps(lista.iter().filter_map(|x| Some((x.get("Name")?.as_str()?.to_string(), x.get("AppID")?.as_str()?.to_string()))).collect())
+}
+
+#[cfg(not(windows))]
+fn leer_apps() -> Vec<(String, String)> {
+    // fuera de Windows no hay menú Inicio; para las pruebas, unas cuantas de mentira
+    if cfg!(debug_assertions) {
+        limpiar_apps(vec![
+            ("Spotify".into(), "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify".into()),
+            ("Minecraft Launcher".into(), "Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft".into()),
+            ("Steam".into(), "Valve.Steam".into()),
+            ("Discord".into(), "com.squirrel.Discord.Discord".into()),
+            ("Desinstalar Steam".into(), "{x}\\uninstall.exe".into()),
+            ("Calculadora".into(), "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".into()),
+        ])
+    } else {
+        Vec::new()
+    }
+}
+
+/// Fuera desinstaladores, ayudas y repetidas; por orden alfabético.
+fn limpiar_apps(mut v: Vec<(String, String)>) -> Vec<(String, String)> {
+    let fuera = ["uninstall", "desinstal", "readme", "léame", "leame", "help", "ayuda", "website", "sitio web"];
+    v.retain(|(n, id)| {
+        let n = n.to_lowercase();
+        !n.is_empty() && !id.is_empty() && !fuera.iter().any(|f| n.contains(f))
+    });
+    v.sort_by_key(|(n, _)| n.to_lowercase());
+    v.dedup_by(|a, b| a.0 == b.0);
+    v
 }

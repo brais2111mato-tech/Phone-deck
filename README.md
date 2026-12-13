@@ -177,6 +177,19 @@ En la página del PC, tarjeta **«Diseño de Inicio»**:
 - «Iniciar con Windows» se arregla solo si mueves el `.exe` o lo cambias por uno nuevo: basta con abrirlo una vez.
 - Guía para instalar y usar: [GUIA.md](GUIA.md).
 
+## Fases 7–9: app fija, 3 pestañas y botones fáciles
+
+- **App del móvil fija** (`docs/`, GitHub Pages): una PWA que busca el PC en las IP guardadas (`https://IP:8767/api/hola`,
+  con CORS solo para ese origen) y abre el panel dentro de un iframe (`?l=1#t=clave`). Si no lo encuentra, pide el
+  **número del PC**: la IP privada en cifras (`192.168.a.b` → 5 cifras, `172.16–31.x.y` → 7, `10.x.y.z` → 8),
+  seguido del código de emparejamiento de 6 cifras al emparejar. Chrome pide el permiso de «red local».
+- **Fuera de casa**: «Permitir en cualquier red» crea la regla del firewall (TCP 8767/8768, solo subred local) con
+  permisos de administrador. El certificado vale para cualquier IP privada.
+- **Panel**: 3 pestañas (Inicio · Botones · PC), batería del móvil, sin disco.
+- **Botones**: galería con webs, apps instaladas (`Get-StartApps`, acción `app` → `shell:AppsFolder\<id>`), música,
+  Discord, OBS y PC. Página del PC rediseñada por pestañas.
+- Las notificaciones del móvil no se pueden leer desde una web, y las de Windows piden una app firmada: descartado.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`

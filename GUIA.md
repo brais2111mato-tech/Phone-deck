@@ -5,7 +5,17 @@ Sigue los pasos en orden. La parte del PC son 5 minutos y la del móvil otros 5.
 Necesitas:
 - Un PC con Windows 10 u 11.
 - El móvil Android con **Chrome**.
-- El PC y el móvil conectados al **mismo Wi-Fi** de casa (no la red de invitados).
+- El PC y el móvil conectados a la **misma red** (el Wi-Fi de casa, o el punto de acceso del móvil).
+
+---
+
+## Parte 0 · Activar la app del móvil (una sola vez, en GitHub)
+
+La app del móvil vive en una página fija de tu proyecto en GitHub. Hay que encenderla una vez:
+
+1. Entra en tu proyecto en GitHub → **Settings** (arriba) → **Pages** (a la izquierda).
+2. En **Branch** elige **main** y al lado **/docs**. Pulsa **Save**.
+3. En un par de minutos estará en **https://brais2111mato-tech.github.io/Phone-deck/**.
 
 ---
 
@@ -52,14 +62,19 @@ fondo, diseño, Discord, OBS… Déjala abierta para la Parte 2.
 
 ### 1. Empareja el móvil
 
-1. En la página del PC, abre **«Conectar un móvil»** y pulsa **Emparejar un móvil por Wi-Fi**. Salen **dos códigos QR**.
-2. En el móvil, abre la **cámara** y apunta al **QR 1**. Toca el enlace que aparece: se abre en Chrome.
+1. En la página del PC, pestaña **Móvil**, pulsa **Emparejar un móvil**. Salen **dos códigos QR**.
+2. **Solo la primera vez en un móvil nuevo**: escanea con la cámara el QR de la derecha (el del certificado) y sigue
+   el paso 2. Si ese móvil ya tiene el certificado, sáltatelo.
+3. Escanea el QR de la izquierda: se abre la app **Phone Deck** en Chrome **ya emparejada**. Pon el móvil en horizontal.
+4. La primera vez Chrome pregunta si la página puede **buscar dispositivos en tu red local**: pulsa **Permitir**
+   (es como encuentra tu PC).
 
-### 2. Instala el certificado (solo esta vez)
+### 2. Instala el certificado (solo la primera vez)
 
-Sirve para que la conexión vaya cifrada. Solo vale para tu red de casa, no para internet.
+Sirve para que la conexión vaya cifrada. Solo vale para redes privadas (casa, el punto de acceso del móvil…), nunca
+para internet.
 
-1. Comprueba que el **código** del móvil es el mismo que el del PC. Si no coincide, no sigas.
+1. Comprueba que el **código de comprobación** del móvil es el mismo que el del PC. Si no coincide, no sigas.
 2. Pulsa **Descargar certificado** (si Chrome pregunta, **Descargar**).
 3. Abre **Ajustes** del móvil y escribe **«certificado»** en el buscador de arriba. Entra en **Certificado de CA**.
    - En Xiaomi también está en: Ajustes › Contraseñas y seguridad › Privacidad › Cifrado y credenciales ›
@@ -67,16 +82,23 @@ Sirve para que la conexión vaya cifrada. Solo vale para tu red de casa, no para
 4. Android avisa de que «la red podría estar supervisada». Es normal: pulsa **Instalar de todos modos**, pon tu PIN
    o patrón y elige **`phone-deck.crt`** en Descargas.
 
-### 3. Abre el panel
+### 3. Tenerlo como una app
 
-1. Vuelve al PC y escanea el **QR 2** con la cámara. Toca el enlace.
-2. El panel se abre en Chrome **ya emparejado**. Pon el móvil en **horizontal**.
+1. En la app pulsa **Instalar** (o en Chrome, menú **⋮ → Añadir a pantalla de inicio → Instalar**).
+2. Ya tienes el icono **Phone Deck**. Ábrelo siempre desde ahí: va a pantalla completa, en horizontal, enseña la
+   batería del móvil y la pantalla no se apaga mientras está abierto.
 
-### 4. Tenerlo como una app
+### 4. En otra red (otro Wi-Fi, viaje, datos del móvil)
 
-1. En Chrome, menú **⋮ → Añadir a pantalla de inicio → Instalar** (o el botón «Añadir» que sale en el panel).
-2. Ya tienes el icono **Phone Deck** en el móvil. Ábrelo siempre desde ahí: va a pantalla completa, en horizontal y
-   la pantalla no se apaga mientras está abierto.
+La app busca tu PC sola. Si no lo encuentra (porque estás en otra red), te pide el **número del PC**:
+
+1. Mira el número en la página del PC (arriba a la derecha) o pasando el ratón por el **icono azul** junto al reloj.
+2. Escríbelo en la app y pulsa ✓. Listo.
+
+- **Con los datos del móvil**: activa el **punto de acceso** del móvil y conecta el portátil a él. Luego abre la app
+  y escribe el número.
+- La primera vez en una red que no es la de casa, Windows suele bloquear el panel. En la página del PC, pestaña
+  **Móvil**, pulsa **Permitir en cualquier red** y acepta la ventana de Windows. Solo hace falta una vez.
 
 ### 5. Para que el móvil no lo cierre (Xiaomi)
 
@@ -90,7 +112,7 @@ HyperOS cierra las apps para ahorrar batería. Para que el panel aguante:
 
 ## Parte 3 · Conectar tus cosas (opcional, una sola vez)
 
-Todo esto está en la página del PC, en **«Se configura una sola vez»**. Cada apartado trae sus pasos.
+Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada apartado trae sus pasos.
 
 - **Discord** (botones de micro y cascos, con la luz roja cuando estás silenciado): unos 3 minutos. Creas tu propia
   «aplicación» en la web de Discord, pegas dos claves y pulsas **Autorizar**. Se queda guardado para siempre, también
@@ -105,11 +127,14 @@ Todo esto está en la página del PC, en **«Se configura una sola vez»**. Cada
 ## Uso diario
 
 - **Encender**: enciendes el PC (Phone Deck arranca solo) y abres la app en el móvil.
+- **El móvil tiene 3 pestañas**: **Inicio** (hora y tiempo, música, tus 4 primeros botones, CPU, RAM y Claude),
+  **Botones** (todos) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
-  - **Diseño de Inicio**: arrastra las tarjetas, cámbialas de tamaño o quítalas.
-  - **Botones del panel**: añade, quita u ordena botones.
-  - **Fondo**: elige uno o sube tu foto.
-- **Copia de seguridad**: en «Diseño de Inicio», **Descargar** guarda tu diseño y tus botones en un archivo.
+  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
+    Spotify, Steam…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; los 4 primeros salen en Inicio.
+  - **Pantalla de Inicio**: arrastra las tarjetas, cámbialas de tamaño o quítalas.
+  - **Fondo y colores**: elige un fondo o sube tu foto.
+- **Copia de seguridad**: pestaña **Móvil → Guardar copia** guarda tus botones, tu Inicio y tu aspecto en un archivo.
 
 ## Actualizar a una versión nueva
 
@@ -126,9 +151,10 @@ página del PC, junto a «Phone Deck».
 
 | Pasa esto | Prueba esto |
 |---|---|
-| El móvil dice «Sin conexión con el PC» | Mira que el icono azul esté junto al reloj. Mira que los dos estén en el mismo Wi-Fi. |
-| Funcionaba y de repente no conecta | Seguramente el router le cambió la IP al PC. Empareja otra vez (solo el **QR 2**; el certificado ya está). Para que no vuelva a pasar, en el router pon una «reserva de IP» para el PC. |
-| El móvil no conecta nunca | En Windows: Configuración › Red › tu Wi-Fi → que sea **Red privada**. Si Windows no preguntó por el firewall, sal de Phone Deck y vuelve a abrirlo. |
+| La app pide el número del PC | Has cambiado de red (o el router le cambió la dirección al PC). Escribe el número que sale en la página del PC o en el icono azul. |
+| Escribo el número y no conecta | Mira que el icono azul esté junto al reloj y que los dos estén en la misma red. En la página del PC, pestaña Móvil, pulsa **Permitir en cualquier red**. |
+| La app dice «Chrome no deja buscar tu PC» | Toca el candado o ⓘ junto a la dirección → Permisos → **Red local** → Permitir. |
+| La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Pulsa **Emparejar un móvil** y escanea el QR de la izquierda. |
 | Chrome dice «La conexión no es privada» | Falta el certificado o se instaló como «VPN y apps». Repite la Parte 2, paso 2, eligiendo **Certificado de CA**. |
 | El botón de Discord sale en gris | Discord tiene que estar abierto en el PC. Si sigue igual, en la página del PC, apartado Discord, mira el aviso. |
 | La tarjeta de Claude dice «Abre Claude Code para actualizar» | Abre Claude Code en el PC una vez para que renueve la sesión. Se actualiza en unos minutos. |
@@ -145,7 +171,9 @@ página del PC, junto a «Phone Deck».
 
 ## Seguridad, en corto
 
-- Phone Deck **nunca sale a internet**: solo acepta conexiones de tu red de casa (o por cable) y de móviles emparejados.
+- Phone Deck **nunca sale a internet**: solo acepta conexiones de tu red privada (o por cable) y de móviles emparejados.
+- La app del móvil se carga desde GitHub (una página fija, sin datos tuyos); el panel y tus datos van directamente
+  del móvil al PC por tu red, nunca por GitHub.
 - Las claves de Discord, la contraseña de OBS y la sesión de Claude Code **se quedan en el PC**: nunca se mandan al
   móvil ni salen en la página.
 - Lo único que sale a internet: el tiempo (Open-Meteo, solo con la zona aproximada de tu ciudad), el uso de Claude (a Anthropic, con tu propia
