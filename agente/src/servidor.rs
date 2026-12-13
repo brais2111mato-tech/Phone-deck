@@ -271,6 +271,7 @@ struct CambioApariencia {
     /// `null` vuelve a los huecos de serie
     #[serde(default, deserialize_with = "presente")]
     huecos: Option<Option<Vec<String>>>,
+    musica: Option<String>,
     sistema: Option<bool>,
     mezclador: Option<bool>,
     vibracion: Option<String>,
@@ -328,6 +329,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     if a.huecos.as_ref().is_some_and(|h| h.as_ref().is_some_and(|l| !huecos_validos(l))) {
         return StatusCode::BAD_REQUEST;
     }
+    if a.musica.as_deref().is_some_and(|m| !["izquierda", "medio", "derecha"].contains(&m)) {
+        return StatusCode::BAD_REQUEST;
+    }
     e.almacen.cambiar(|c| {
         if let Some(f) = a.fondo {
             c.apariencia.fondo = f;
@@ -349,6 +353,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(h) = a.huecos {
             c.apariencia.huecos = h;
+        }
+        if let Some(m) = a.musica {
+            c.apariencia.musica = m;
         }
         if let Some(v) = a.sistema {
             c.apariencia.sistema = v;
@@ -638,6 +645,9 @@ async fn importar(State(e): State<Estado>, cuerpo: axum::body::Bytes) -> Respons
     }
     if a.huecos.as_ref().is_some_and(|l| !huecos_validos(l)) {
         a.huecos = None;
+    }
+    if !["izquierda", "medio", "derecha"].contains(&a.musica.as_str()) {
+        a.musica = "medio".into();
     }
     let mini_valida = |m: &String| {
         ["cpu", "gpu", "ram", "claude"].contains(&m.as_str())

@@ -267,7 +267,7 @@
   <section class="vista" data-v="inicio" hidden>
     <div class="tarjeta">
       <div class="titulo-fila"><h2>Pantalla de Inicio del móvil</h2><button id="d-serie">Volver a como venía</button></div>
-      <p class="ayuda">La música va en medio y a los lados hay <b>6 huecos iguales</b>, como una Stream Deck. <b>Haz clic</b> en un hueco para elegir qué lleva
+      <p class="ayuda">La música y <b>6 huecos iguales</b>, como una Stream Deck. <b>Haz clic</b> en la música para ponerla a un lado, en un hueco para elegir qué lleva
         o <b>arrástralo</b> encima de otro para cambiarlos de sitio. El móvil cambia al momento.</p>
       <div class="lienzo" id="lienzo"></div>
       <div class="opciones-hueco" id="opciones-hueco" hidden></div>
@@ -858,7 +858,8 @@ function modelo(it, ya) {
 // ==================== PANTALLA DE INICIO ====================
 let apariencia = null, listaPlugins = [];
 const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
-const SITIO_HUECO = [[0, 0], [0, 2], [0, 4], [17, 0], [17, 2], [17, 4]];
+const COLUMNAS = { izquierda: [10, 17, 0], medio: [0, 17, 7], derecha: [0, 7, 14] };
+const sitiosHuecos = (m) => { const [a, b] = COLUMNAS[m] || COLUMNAS.medio; return [a, a, a, b, b, b].map((x, i) => [x, (i % 3) * 2]); };
 const huecosActuales = () => [...(apariencia.huecos || HUECOS_SERIE)];
 let huecoElegido = -1;
 function opcionesHueco() {
@@ -883,8 +884,12 @@ function pintarLienzo() {
   const lz = $("lienzo"), h = huecosActuales();
   lz.style.backgroundImage = `url("/fondos/${apariencia.fondo}.jpg")`;
   lz.innerHTML = "";
-  const musica = document.createElement("div");
-  musica.className = "pieza fija"; musica.textContent = "Música"; musica.style.gridArea = "1 / 8 / span 6 / span 10";
+  // la música: clic para elegir si va a la izquierda, en medio o a la derecha
+  const sitioM = apariencia.musica || "medio", SITIO_HUECO = sitiosHuecos(sitioM);
+  const musica = document.createElement("button");
+  musica.className = "pieza musica-pieza" + (huecoElegido === "musica" ? " elegida" : ""); musica.textContent = "Música";
+  musica.style.gridArea = `1 / ${COLUMNAS[sitioM][2] + 1} / span 6 / span 10`;
+  musica.onclick = () => { huecoElegido = huecoElegido === "musica" ? -1 : "musica"; pintarLienzo(); };
   lz.appendChild(musica);
   h.forEach((m, i) => {
     const el = document.createElement("button");
@@ -906,8 +911,22 @@ function pintarLienzo() {
 // elegir qué lleva un hueco: si eso ya estaba en otro hueco, se cambian
 function pintarOpcionesHueco() {
   const caja = $("opciones-hueco"), h = huecosActuales();
-  caja.hidden = huecoElegido < 0;
-  if (huecoElegido < 0) return;
+  caja.hidden = huecoElegido === -1;
+  if (huecoElegido === -1) return;
+  if (huecoElegido === "musica") {
+    caja.innerHTML = "<b>La música va:</b>";
+    for (const [v, n] of [["izquierda", "A la izquierda"], ["medio", "En medio"], ["derecha", "A la derecha"]]) {
+      const b = document.createElement("button");
+      b.textContent = n; b.className = (apariencia.musica || "medio") === v ? "principal" : "";
+      b.onclick = async () => {
+        const r = await enviarJson("/api/apariencia", { musica: v });
+        if (r.ok) apariencia.musica = v; else aviso("d-aviso", "No se ha podido guardar");
+        huecoElegido = -1; pintarLienzo();
+      };
+      caja.appendChild(b);
+    }
+    return;
+  }
   caja.innerHTML = "<b>Este hueco lleva:</b>";
   for (const [v, n] of opcionesHueco()) {
     const b = document.createElement("button");
@@ -927,7 +946,7 @@ function arrastrarHueco(ev, el, i) {
   const x0 = ev.clientX, y0 = ev.clientY;
   el.onpointermove = (e) => {
     if (Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { movido = true; el.classList.add("moviendo"); }
-    const d = [...$("lienzo").querySelectorAll("button.pieza")].find((o) => {
+    const d = [...$("lienzo").querySelectorAll("button.pieza:not(.musica-pieza)")].find((o) => {
       const r = o.getBoundingClientRect();
       return o !== el && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     }) || null;
@@ -942,7 +961,7 @@ function arrastrarHueco(ev, el, i) {
     [h[i], h[j]] = [h[j], h[i]]; huecoElegido = -1; guardarHuecos(h);
   };
 }
-$("d-serie").onclick = () => { huecoElegido = -1; guardarHuecos(null); };
+$("d-serie").onclick = async () => { huecoElegido = -1; await enviarJson("/api/apariencia", { musica: "medio" }); apariencia.musica = "medio"; guardarHuecos(null); };
 $("c-mezclador").onchange = () => { orden("/api/apariencia", "POST", { mezclador: $("c-mezclador").checked }); apariencia.mezclador = $("c-mezclador").checked; };
 $("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
 

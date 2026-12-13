@@ -826,7 +826,9 @@ const canalesHechosVisibles = () => +($("mezclador")?.dataset.visibles || 0);
 // ---------- Inicio: la música en medio y 6 huecos iguales (3 a cada lado), como una Stream Deck ----------
 // Cada hueco lleva una tarjeta (hora, CPU, RAM, gráfica, Claude, un plugin) o 2 de tus botones. Se eligen en el PC.
 const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
-const SITIO_HUECO = [[0, 0], [0, 2], [0, 4], [17, 0], [17, 2], [17, 4]];
+// la música (10 de ancho) a la izquierda, en medio o a la derecha; los huecos (7 de ancho) en las dos columnas que quedan
+const COLUMNAS = { izquierda: [10, 17, 0], medio: [0, 17, 7], derecha: [0, 7, 14] };
+const sitiosHuecos = (m) => { const [a, b] = COLUMNAS[m] || COLUMNAS.medio; return [a, a, a, b, b, b].map((x, i) => [x, (i % 3) * 2]); };
 const zona = ([x, y, w, h]) => `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
 function pintarMinis() {
   const a = estado.apariencia || {};
@@ -834,7 +836,8 @@ function pintarMinis() {
   const inicio = document.querySelector(".inicio");
   for (const el of inicio.querySelectorAll(".mini, .reloj")) el.hidden = true;
   for (const el of inicio.querySelectorAll(".ti-hueco")) el.remove();
-  inicio.querySelector(".musica").style.gridArea = zona([7, 0, 10, 6]);
+  const col = COLUMNAS[a.musica] || COLUMNAS.medio, SITIO_HUECO = sitiosHuecos(a.musica);
+  inicio.querySelector(".musica").style.gridArea = zona([col[2], 0, 10, 6]);
   let k = 0;
   huecos.forEach((m, i) => {
     const area = zona([...SITIO_HUECO[i], 7, 2]);

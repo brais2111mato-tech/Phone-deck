@@ -75,12 +75,19 @@ pub struct Apariencia {
     /// "ram", "claude", "botones" (2 de tus botones) o "p:<plugin>". Sin ellos, los de serie.
     #[serde(default)]
     pub huecos: Option<Vec<String>>,
+    /// Dónde va la música en Inicio: "izquierda", "medio" o "derecha".
+    #[serde(default = "musica_medio")]
+    pub musica: String,
     /// Enseñar la página Sistema (CPU, GPU, red… en grande).
     pub sistema: bool,
     /// Enseñar el mezclador de volumen en la pestaña Botones.
     pub mezclador: bool,
     /// Vibración al tocar: "no", "suave" (como el teclado) o "normal".
     pub vibracion: String,
+}
+
+fn musica_medio() -> String {
+    "medio".into()
 }
 
 impl Default for Apariencia {
@@ -93,6 +100,7 @@ impl Default for Apariencia {
             minis: vec!["cpu".into(), "ram".into(), "claude".into()],
             diseno: None,
             huecos: None,
+            musica: musica_medio(),
             sistema: true,
             mezclador: true,
             vibracion: "suave".into(),

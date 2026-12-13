@@ -1,5 +1,5 @@
 {
-  "version": "1.6.1",
-  "sha256": "7136141c2062f17b9d79aba58c62af45f7e48e58ebc920915dbe7ad2ddf79d77",
-  "notas": "Más simple: los botones se colocan solos, sin modos raros."
+  "version": "1.6.2",
+  "sha256": "860773418c5e51e40c95d7a7be30dee6aae938d49d34bd5ba8041f8e354a5938",
+  "notas": "La música de Inicio se puede poner a la izquierda, en medio o a la derecha."
 }

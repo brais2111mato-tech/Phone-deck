@@ -139,7 +139,8 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
   - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
     Spotify, Steam…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; los 4 primeros salen en Inicio.
-  - **Pantalla de Inicio**: la música va en medio y hay 6 huecos iguales a los lados, como una Stream Deck. Clic en un
+  - **Pantalla de Inicio**: la música y 6 huecos iguales, como una Stream Deck. Clic en la música para ponerla a la
+    izquierda, en medio o a la derecha. Clic en un
     hueco para elegir qué lleva (hora, CPU, RAM, gráfica, Claude o 2 de tus botones) o arrástralo encima de otro para
     cambiarlos de sitio.
   - **Fondo y colores**: elige un fondo o sube tu foto.
