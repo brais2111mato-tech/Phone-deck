@@ -158,6 +158,17 @@ Dos tipos de botón nuevos con **estado real**: el móvil los enciende según lo
 - Claves nuevas del protocolo: `claude` {estado, plan, sesion{uso, renueva}, semana{uso, renueva}} y `plugins` {id: {nombre,
   icono, valor, detalle, barra, error}}; `apariencia.minis` (las tres tarjetas).
 
+## Editor visual (fase 6)
+
+En la página del PC, tarjeta **«Diseño de Inicio»**:
+
+- La primera página del móvil se dibuja en una cuadrícula de 24×6 sobre tu fondo. **Arrastra** una tarjeta para moverla y tira de su **esquina** para cambiar su tamaño. Con **×** la quitas, y vuelve con su botón «+» de debajo. Si una tarjeta pisa a otra se pone roja y vuelve a su sitio.
+- Tamaños mínimos: reloj 4×2, música 9×4, tarjetas pequeñas 4×2.
+- **Página Sistema**: se puede quitar si no la usas.
+- **Volver al diseño de serie** lo deja como venía.
+- **Tu foto de fondo**: en «Fondo», «+ Subir tu foto». Se reduce sola (máx. 2400 px, JPG) y se guarda en `%APPDATA%\PhoneDeck\fondos`.
+- **Copia de tu diseño**: «Descargar» guarda un `.json` con el aspecto y los botones (sin claves, contraseñas ni móviles emparejados); «Cargar» lo restaura. La foto propia no viaja en el archivo.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`

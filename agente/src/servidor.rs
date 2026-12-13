@@ -50,6 +50,8 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/discord", get(discord).post(guardar_discord))
         .route("/api/discord/conectar", post(|| async { crate::discord::mandar(crate::discord::Orden::Permiso); StatusCode::NO_CONTENT }))
         .route("/api/obs", get(obs).post(guardar_obs))
+        .route("/api/fondo-propio", post(subir_fondo).layer(axum::extract::DefaultBodyLimit::max(8 << 20)))
+        .route("/api/diseno", get(exportar).post(importar))
         .route("/api/plugins", get(plugins_lista))
         .route("/api/plugins/abrir", post(abrir_plugins))
         .layer(middleware::from_fn(solo_local))
@@ -232,7 +234,7 @@ pub fn publicar_apariencia(hub: &Hub, almacen: &Almacen) {
 
 async fn apariencia(State(e): State<Estado>) -> impl IntoResponse {
     let fondos: Vec<_> = crate::recursos::FONDOS.iter().map(|(id, nombre, _)| json!({ "id": id, "nombre": nombre })).collect();
-    Json(json!({ "actual": e.almacen.leer().apariencia, "fondos": fondos }))
+    Json(json!({ "actual": e.almacen.leer().apariencia, "fondos": fondos, "propio": crate::recursos::fondo_propio() }))
 }
 
 #[derive(Deserialize)]
@@ -246,6 +248,10 @@ struct CambioApariencia {
     acento: Option<Option<String>>,
     cristal: Option<String>,
     minis: Option<Vec<String>>,
+    /// `null` vuelve al diseño de serie
+    #[serde(default, deserialize_with = "presente")]
+    diseno: Option<Option<std::collections::BTreeMap<String, [u8; 4]>>>,
+    sistema: Option<bool>,
 }
 
 /// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
@@ -279,6 +285,11 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     if a.minis.as_ref().is_some_and(|l| l.len() != 3 || !l.iter().all(mini_valida)) {
         return StatusCode::BAD_REQUEST;
     }
+    if let Some(Some(d)) = &a.diseno {
+        if validar_diseno(d).is_err() {
+            return StatusCode::BAD_REQUEST;
+        }
+    }
     e.almacen.cambiar(|c| {
         if let Some(f) = a.fondo {
             c.apariencia.fondo = f;
@@ -294,6 +305,12 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(m) = a.minis {
             c.apariencia.minis = m;
+        }
+        if let Some(d) = a.diseno {
+            c.apariencia.diseno = d;
+        }
+        if let Some(v) = a.sistema {
+            c.apariencia.sistema = v;
         }
     });
     publicar_apariencia(&e.hub, &e.almacen);
@@ -427,4 +444,129 @@ async fn abrir_plugins() -> StatusCode {
     let a = crate::acciones::Accion::Abrir { ruta: crate::plugins::carpeta().to_string_lossy().to_string(), args: String::new() };
     let _ = tokio::task::spawn_blocking(move || crate::acciones::ejecutar(&a)).await;
     StatusCode::NO_CONTENT
+}
+
+// ---------- diseño de Inicio, foto de fondo, exportar / importar ----------
+
+/// Tamaño mínimo de cada tarjeta en la rejilla de 24×6 (más pequeña no cabe lo que lleva dentro).
+fn minimo(nombre: &str) -> Option<(u8, u8)> {
+    match nombre {
+        "reloj" => Some((4, 2)),
+        "musica" => Some((9, 4)),
+        "s1" | "s2" | "s3" => Some((4, 2)),
+        _ => None,
+    }
+}
+
+pub fn validar_diseno(d: &std::collections::BTreeMap<String, [u8; 4]>) -> Result<(), String> {
+    let mut ocupado = [[false; 24]; 6];
+    for (n, &[x, y, w, h]) in d {
+        let (mw, mh) = minimo(n).ok_or("tarjeta desconocida")?;
+        if w < mw || h < mh || x as usize + w as usize > 24 || y as usize + h as usize > 6 {
+            return Err(format!("«{n}» no cabe ahí"));
+        }
+        for fila in ocupado.iter_mut().skip(y as usize).take(h as usize) {
+            for c in fila.iter_mut().skip(x as usize).take(w as usize) {
+                if *c {
+                    return Err("dos tarjetas se pisan".into());
+                }
+                *c = true;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Sube tu propia foto de fondo (la página del PC ya la manda reducida, en JPEG).
+async fn subir_fondo(State(e): State<Estado>, cuerpo: axum::body::Bytes) -> Response {
+    if cuerpo.len() < 100 || !cuerpo.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Eso no parece una foto (JPEG)." }))).into_response();
+    }
+    use sha2::{Digest, Sha256};
+    let id = format!("propio-{}", crate::config::hex(&Sha256::digest(&cuerpo)[..8]));
+    let dir = crate::recursos::carpeta_fondos();
+    let _ = std::fs::create_dir_all(&dir);
+    // solo se guarda la última foto
+    if let Ok(l) = std::fs::read_dir(&dir) {
+        for f in l.flatten() {
+            if f.file_name().to_string_lossy().starts_with("propio-") {
+                let _ = std::fs::remove_file(f.path());
+            }
+        }
+    }
+    if std::fs::write(dir.join(format!("{id}.jpg")), &cuerpo).is_err() {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "No se pudo guardar la foto." }))).into_response();
+    }
+    let n = id.clone();
+    e.almacen.cambiar(|c| c.apariencia.fondo = n);
+    publicar_apariencia(&e.hub, &e.almacen);
+    Json(json!({ "id": id })).into_response()
+}
+
+/// Tu diseño en un archivo: aspecto, tarjetas y botones. Nada de móviles, llaves ni contraseñas.
+async fn exportar(State(e): State<Estado>) -> Response {
+    let c = e.almacen.leer();
+    let cuerpo = json!({ "phoneDeck": 1, "apariencia": c.apariencia, "botones": c.botones, "botonesFilas": c.botones_filas });
+    (
+        [(axum::http::header::CONTENT_DISPOSITION, "attachment; filename=\"phone-deck-diseno.json\"")],
+        Json(cuerpo),
+    )
+        .into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Importar {
+    phone_deck: u32,
+    apariencia: crate::config::Apariencia,
+    botones: Vec<crate::acciones::Boton>,
+    botones_filas: u8,
+}
+
+async fn importar(State(e): State<Estado>, cuerpo: axum::body::Bytes) -> Response {
+    let mal = |m: &str| (StatusCode::BAD_REQUEST, Json(json!({ "error": m }))).into_response();
+    let Ok(mut d) = serde_json::from_slice::<Importar>(&cuerpo) else { return mal("Ese archivo no es un diseño de Phone Deck.") };
+    if d.phone_deck != 1 {
+        return mal("Ese diseño es de otra versión de Phone Deck.");
+    }
+    if !(2..=3).contains(&d.botones_filas) || d.botones.len() > 60 {
+        return mal("Los botones del archivo no son válidos.");
+    }
+    for b in &d.botones {
+        if let Err(m) = crate::acciones::validar(b) {
+            return mal(&m);
+        }
+    }
+    let a = &mut d.apariencia;
+    // lo que no sirva en este PC se deja como estaba de serie (la foto propia no viaja en el archivo)
+    if !crate::recursos::existe_fondo(&a.fondo) {
+        a.fondo = "aurora".into();
+    }
+    if a.diseno.as_ref().is_some_and(|x| validar_diseno(x).is_err()) {
+        a.diseno = None;
+    }
+    let mini_valida = |m: &String| {
+        ["cpu", "gpu", "ram", "claude"].contains(&m.as_str())
+            || m.strip_prefix("p:").is_some_and(|id| !id.is_empty() && id.len() <= 30 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    };
+    if a.minis.len() != 3 || !a.minis.iter().all(mini_valida) {
+        a.minis = crate::config::Apariencia::default().minis;
+    }
+    if a.ciudad.as_ref().is_some_and(|c| !(-90.0..=90.0).contains(&c.lat) || !(-180.0..=180.0).contains(&c.lon) || c.nombre.chars().count() > 80) {
+        a.ciudad = None;
+    }
+    if !["transparente", "normal", "esmerilado"].contains(&a.cristal.as_str()) {
+        a.cristal = "normal".into();
+    }
+    if a.acento.as_ref().is_some_and(|h| h.len() != 7 || !h.starts_with('#') || !h[1..].chars().all(|c| c.is_ascii_hexdigit())) {
+        a.acento = None;
+    }
+    e.almacen.cambiar(|c| {
+        c.apariencia = d.apariencia;
+        c.botones = d.botones;
+        c.botones_filas = d.botones_filas;
+    });
+    publicar_apariencia(&e.hub, &e.almacen);
+    publicar_botones(&e.hub, &e.almacen);
+    StatusCode::NO_CONTENT.into_response()
 }

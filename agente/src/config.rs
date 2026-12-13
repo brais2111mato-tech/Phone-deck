@@ -68,11 +68,16 @@ pub struct Apariencia {
     pub cristal: String,
     /// Las 3 tarjetas pequeñas de Inicio: "cpu", "gpu", "ram", "claude" o "p:<plugin>".
     pub minis: Vec<String>,
+    /// Dónde va cada tarjeta de Inicio en una rejilla de 24×6: nombre → [x, y, ancho, alto]. Sin ella, el diseño de serie.
+    /// Una tarjeta que no está en la lista no se ve.
+    pub diseno: Option<std::collections::BTreeMap<String, [u8; 4]>>,
+    /// Enseñar la página Sistema (CPU, GPU, red… en grande).
+    pub sistema: bool,
 }
 
 impl Default for Apariencia {
     fn default() -> Self {
-        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "gpu".into(), "claude".into()] }
+        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "gpu".into(), "claude".into()], diseno: None, sistema: true }
     }
 }
 

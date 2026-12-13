@@ -21,7 +21,25 @@ pub const FONDOS: &[(&str, &str, &[u8])] = &[
 ];
 
 pub fn existe_fondo(n: &str) -> bool {
-    FONDOS.iter().any(|(x, _, _)| *x == n)
+    FONDOS.iter().any(|(x, _, _)| *x == n) || archivo_propio(n).is_some_and(|r| r.exists())
+}
+
+/// Tu propia foto de fondo: "propio-<16 cifras hex>" (sale de la propia imagen, así que la caché nunca enseña una vieja).
+pub fn archivo_propio(n: &str) -> Option<std::path::PathBuf> {
+    let id = n.strip_prefix("propio-")?;
+    (id.len() == 16 && id.chars().all(|c| c.is_ascii_hexdigit())).then(|| carpeta_fondos().join(format!("{n}.jpg")))
+}
+
+pub fn carpeta_fondos() -> std::path::PathBuf {
+    crate::config::carpeta().join("fondos")
+}
+
+/// El nombre de tu foto de fondo, si has subido una.
+pub fn fondo_propio() -> Option<String> {
+    std::fs::read_dir(carpeta_fondos()).ok()?.flatten().find_map(|e| {
+        let n = e.file_name().to_string_lossy().strip_suffix(".jpg")?.to_string();
+        archivo_propio(&n).map(|_| n)
+    })
 }
 
 pub fn anadir<S: Clone + Send + Sync + 'static>(r: Router<S>) -> Router<S> {
@@ -36,7 +54,10 @@ async fn fondo(Path(nombre): Path<String>) -> Response {
     match FONDOS.iter().find(|(x, _, _)| *x == n) {
         // una semana en caché: el móvil no vuelve a bajarlo cada vez que abres el panel
         Some((_, _, b)) => ([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "max-age=604800")], *b).into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
+        None => match archivo_propio(n).and_then(|r| std::fs::read(r).ok()) {
+            Some(b) => ([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "max-age=31536000, immutable")], b).into_response(),
+            None => StatusCode::NOT_FOUND.into_response(),
+        },
     }
 }
 

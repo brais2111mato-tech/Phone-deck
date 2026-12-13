@@ -49,7 +49,8 @@
             padding: max(var(--hueco), env(safe-area-inset-top)) max(var(--hueco), env(safe-area-inset-right))
                      max(calc(var(--hueco) + 6px), env(safe-area-inset-bottom)) max(var(--hueco), env(safe-area-inset-left)); }
   .rejilla { height: 100%; display: grid; gap: var(--hueco); }
-  .inicio { grid-template-columns: 1fr 1.8fr .78fr; grid-template-rows: 1fr 1fr 1fr; grid-template-areas: "reloj musica s1" "reloj musica s2" "reloj musica s3"; }
+  /* Inicio: rejilla de 24×6; cada tarjeta se coloca donde digas en el PC (Diseño de Inicio) */
+  .inicio { grid-template-columns: repeat(24, 1fr); grid-template-rows: repeat(6, 1fr); }
   .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red disco"; }
   .puntos { position: fixed; left: 50%; bottom: max(3px, calc(env(safe-area-inset-bottom) - 6px)); transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; pointer-events: none; }
   .puntos i { width: 5px; height: 5px; border-radius: 3px; background: var(--texto); opacity: .3; transition: width .3s, opacity .3s; }
@@ -97,7 +98,7 @@
   canvas.grafica { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50%; pointer-events: none; z-index: -2; }
 
   /* ---------- reloj y tiempo ---------- */
-  .reloj { grid-area: reloj; container-type: size; justify-content: space-between; }
+  .reloj { grid-area: 1 / 1 / span 6 / span 7; container-type: size; justify-content: space-between; }
   .estado { display: flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.45vw, 12px); font-weight: 500; color: var(--suave); }
   .punto { width: 7px; height: 7px; border-radius: 50%; background: #ff5a5f; box-shadow: 0 0 0 3px color-mix(in srgb, #ff5a5f 25%, transparent); flex: none; }
   .punto.ok { background: #3ddc84; box-shadow: 0 0 0 3px color-mix(in srgb, #3ddc84 25%, transparent); }
@@ -114,7 +115,7 @@
   /* ---------- música (estilo "Ahora suena") ----------
      El fondo son dos copias muy desenfocadas de la carátula girando despacio (solo mientras suena y se ve la página):
      es una animación que hace la tarjeta gráfica del móvil, casi sin gastar. */
-  .musica { grid-area: musica; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
+  .musica { grid-area: 1 / 8 / span 6 / span 12; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
   .caratula-fondo { position: absolute; inset: 0; z-index: -2; overflow: hidden; opacity: 0; transition: opacity .8s ease; background: #222 var(--img) center / cover; }
   .caratula-fondo i { position: absolute; width: 170%; aspect-ratio: 1; background: var(--img) center / cover; border-radius: 50%;
                       -webkit-mask-image: radial-gradient(closest-side, #000 35%, rgba(0,0,0,.5) 65%, transparent 100%);
@@ -227,7 +228,7 @@
   .mini { justify-content: space-between; padding: clamp(10px, 1.6vw, 14px); }
   .mini .valor { font-size: clamp(20px, 3.6vw, 30px); margin-top: 0; }
   .mini .barra { margin-top: 0; }
-  .mini[hidden] { display: none; }
+  .inicio > [hidden] { display: none; }
   .mini .nota { font-size: clamp(10px, 1.4vw, 12px); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .mini .nota:empty { display: none; }
   .mini .barra.sin { visibility: hidden; }
@@ -385,7 +386,8 @@
 <script src="/iconos.js"></script>
 <script>
 "use strict";
-const $ = (id) => document.getElementById(id);
+let pSistema = null;   // la página Sistema; puede estar fuera del panel si se quita
+const $ = (id) => document.getElementById(id) || (pSistema && pSistema.querySelector("#" + id));
 const estado = {};
 const vibrar = () => { try { navigator.vibrate && navigator.vibrate(8); } catch {} };
 
@@ -414,6 +416,7 @@ for (const el of document.querySelectorAll("[data-i]")) icono(el, el.dataset.i);
 
 // ---------- páginas ----------
 const paginas = $("paginas");
+pSistema = $("p-sistema");
 let nPaginas = paginas.children.length;
 function puntos() { nPaginas = paginas.children.length; $("puntos").innerHTML = "<i></i>".repeat(nPaginas); }
 // la página en la que lo dejaste se recupera cuando ya están todas (las de botones llegan del PC)
@@ -490,7 +493,7 @@ function dibujarGraficas(ahora) {
 // Un solo bucle de dibujo para todo. El navegador lo para solo con la pantalla apagada o la app en segundo plano,
 // y las gráficas solo se dibujan si su página se está viendo.
 function fotograma(ahora) {
-  const rs = $("p-sistema").getBoundingClientRect();
+  const rs = pSistema.getBoundingClientRect();
   if (rs.left < innerWidth && rs.right > 0) dibujarGraficas(ahora);   // solo si se ve la página Sistema
   avanzarCancion();
   requestAnimationFrame(fotograma);
@@ -690,17 +693,36 @@ function pintar(d) {
 }
 
 // ---------- tarjetas pequeñas de Inicio (se eligen en el PC: CPU, GPU, RAM, Claude o un plugin) ----------
+const DISENO_SERIE = { reloj: [0, 0, 7, 6], musica: [7, 0, 12, 6], s1: [19, 0, 5, 2], s2: [19, 2, 5, 2], s3: [19, 4, 5, 2] };
+const zona = ([x, y, w, h]) => `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
 function pintarMinis() {
-  const minis = estado.apariencia?.minis || ["cpu", "gpu", "claude"];
+  const a = estado.apariencia || {};
+  const minis = a.minis || ["cpu", "gpu", "claude"];
+  const diseno = a.diseno || DISENO_SERIE;
   const inicio = document.querySelector(".inicio");
   for (const el of inicio.querySelectorAll(".mini")) el.hidden = true;
+  for (const n of ["reloj", "musica"]) {
+    const el = inicio.querySelector("." + n);
+    el.hidden = !diseno[n];
+    if (diseno[n]) el.style.gridArea = zona(diseno[n]);
+  }
   minis.forEach((m, i) => {
+    const sitio = diseno["s" + (i + 1)];
+    if (!sitio) return;
     let el = m.startsWith("p:") ? $("mini-p-" + m.slice(2)) : $("mini-" + m);
     if (!el && m.startsWith("p:")) el = crearPlugin(m.slice(2));
     if (!el) return;
-    el.hidden = false; el.style.gridArea = "s" + (i + 1);
+    el.hidden = false; el.style.gridArea = zona(sitio);
     el.style.setProperty("--c", i === 1 ? "var(--a2)" : "var(--a1)");
   });
+  // la página Sistema se puede quitar
+  const conSistema = a.sistema !== false;
+  if (conSistema !== pSistema.isConnected) {
+    if (conSistema) paginas.appendChild(pSistema); else pSistema.remove();
+    puntos();
+    irAPagina(Math.min(paginaActual, paginas.children.length - 1));
+  }
+  colocar();
 }
 function crearPlugin(id) {
   const el = document.createElement("section");
@@ -964,7 +986,7 @@ function construirTeclas() {
       for (let i = grupo.length; i < porPagina; i++) rej.appendChild(Object.assign(document.createElement("div"), { className: "hueco-tecla" }));
       pag.appendChild(rej);
     }
-    paginas.insertBefore(pag, $("p-sistema"));
+    if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
   }
   puntos(); colocar(); pintarLuces();
   if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(paginaActual);

@@ -56,6 +56,8 @@
   .fondos button { padding: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 2.2; position: relative; border: 2px solid transparent; background: #111; }
   .fondos button img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .fondos button span { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .fondos .subir-foto { display: grid; place-items: center; background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.35); }
+  .fondos .subir-foto b { font-size: 26px; font-weight: 400; margin-top: -12px; }
   .fondos button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
   input[type=text] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
                      background: rgba(0,0,0,.2); color: #fff; min-width: 220px; outline: none; }
@@ -102,6 +104,22 @@
   input[type=password] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
                          background: rgba(0,0,0,.2); color: inherit; outline: none; }
   input.corto { width: 90px !important; flex: none !important; }
+  .lienzo { position: relative; aspect-ratio: 844 / 390; border-radius: 18px; overflow: hidden; background: #111 center / cover; touch-action: none; user-select: none;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .lienzo::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14;
+                    background-image: linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px);
+                    background-size: calc(100% / 24) calc(100% / 6); }
+  .pieza { position: absolute; border-radius: 12px; background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.5); cursor: grab;
+           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; place-items: center; text-align: center;
+           font-size: 13px; font-weight: 650; text-shadow: 0 1px 3px rgba(0,0,0,.5); transition: left .12s, top .12s, width .12s, height .12s; padding: 4px; }
+  .pieza.moviendo { cursor: grabbing; transition: none; z-index: 2; background: rgba(255,255,255,.3); }
+  .pieza.mal { border-color: #ff6b6b; background: rgba(255,80,80,.3); }
+  .pieza .esquina { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize;
+                    border-right: 3px solid #fff; border-bottom: 3px solid #fff; border-radius: 0 0 8px 0; opacity: .8; }
+  .pieza .quitar { position: absolute; top: 3px; right: 5px; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1;
+                   background: rgba(0,0,0,.35); border: 0; }
+  .boton-enlace { font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+                  background: rgba(255,255,255,.12); color: #fff; text-decoration: none; }
   #minis select { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25);
                   background: rgba(0,0,0,.25); color: inherit; min-width: 150px; }
   .check { display: flex; gap: 6px; align-items: center; font-size: 14px; }
@@ -154,13 +172,24 @@
       </div>
     </div>
     <div class="tarjeta ancha">
+      <h2>Diseño de Inicio</h2>
+      <div class="nota" style="margin:0 0 10px">Así se ve la primera página del móvil. Arrastra una tarjeta para moverla y tira de su esquina
+        para cambiar el tamaño (el reloj crece con su tarjeta). Con <b>×</b> la quitas. El móvil cambia al momento.</div>
+      <div class="lienzo" id="lienzo"></div>
+      <div class="fila" id="ocultas"></div>
+      <div class="fila">
+        <label class="check"><input type="checkbox" id="c-sistema"> Página Sistema (CPU, GPU y red en grande)</label>
+        <button id="d-serie">Volver al diseño de serie</button>
+        <span id="d-aviso" class="aviso-rojo"></span>
+      </div>
+      <h2 style="margin-top:18px">Las tarjetas pequeñas</h2>
+      <div class="fila" style="margin-top:0" id="minis"><select></select><select></select><select></select></div>
+      <div class="detalle" id="claude-estado" style="margin-top:8px"></div>
+    </div>
+    <div class="tarjeta ancha">
       <h2>Aspecto del panel</h2>
       <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
       <div class="fondos" id="fondos"></div>
-      <h2 style="margin-top:18px">Tarjetas de Inicio</h2>
-      <div class="nota" style="margin:0 0 8px">Las tres tarjetas pequeñas de la derecha, de arriba abajo.</div>
-      <div class="fila" style="margin-top:0" id="minis"><select></select><select></select><select></select></div>
-      <div class="detalle" id="claude-estado" style="margin-top:8px"></div>
       <h2 style="margin-top:18px">Color</h2>
       <div class="colores" id="colores"></div>
       <h2 style="margin-top:18px">Cristal</h2>
@@ -176,6 +205,15 @@
       </div>
       <ul id="ciudades"></ul>
       <div class="nota">El tiempo lo pide el propio móvil a Open-Meteo, un servicio gratuito y sin cuentas (solo se manda la posición aproximada).</div>
+      <h2 style="margin-top:18px">Copia de tu diseño</h2>
+      <div class="fila" style="margin-top:0">
+        <a class="boton-enlace" href="/api/diseno" download="phone-deck-diseno.json">Guardar en un archivo</a>
+        <button id="d-cargar">Cargar un archivo</button>
+        <input type="file" id="d-archivo" accept=".json,application/json" hidden>
+        <input type="file" id="f-foto" accept="image/*" hidden>
+        <span id="d-copia" class="aviso-rojo"></span>
+      </div>
+      <div class="nota">Guarda el aspecto, las tarjetas y los botones (tu foto de fondo no va en el archivo). Sirve para tener una copia o pasarlo a otro PC.</div>
     </div>
   </div>
 
@@ -404,14 +442,27 @@ async function cargarApariencia() {
     b.querySelector("span").textContent = f.nombre;
     b.onclick = async () => {
       await orden("/api/apariencia", "POST", { fondo: f.id });
-      for (const x of $("fondos").children) x.className = "";
-      b.className = "elegido";
+      for (const x of $("fondos").children) x.classList.remove("elegido");
+      b.classList.add("elegido");
     };
     $("fondos").appendChild(b);
   }
+  // tu propia foto
+  const tuya = document.createElement("button");
+  if (r.propio) {
+    tuya.className = r.propio === apariencia.fondo ? "elegido" : "";
+    tuya.innerHTML = `<img src="/fondos/${r.propio}.jpg" alt=""><span>Tu foto</span>`;
+    tuya.onclick = async () => { await orden("/api/apariencia", "POST", { fondo: r.propio }); cargarApariencia(); };
+    $("fondos").appendChild(tuya);
+  }
+  const subir = document.createElement("button");
+  subir.className = "subir-foto"; subir.innerHTML = "<b>+</b><span>" + (r.propio ? "Cambiar tu foto" : "Subir tu foto") + "</span>";
+  subir.onclick = () => $("f-foto").click();
+  $("fondos").appendChild(subir);
   pintarCiudad();
   pintarColores();
   pintarMinisPc();
+  pintarLienzo();
 }
 const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
 function pintarColores() {
@@ -808,7 +859,7 @@ function pintarMinisPc() {
     for (const [v, n] of opciones) sel.add(new Option(n, v));
     if (![...sel.options].some((o) => o.value === minis[i])) sel.add(new Option("(plugin quitado)", minis[i]));
     sel.value = minis[i];
-    sel.onchange = () => { const m = [...$("minis").children].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; };
+    sel.onchange = () => { const m = [...$("minis").children].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; pintarLienzo(); };
   });
 }
 function pintarClaudePc() {
@@ -821,6 +872,115 @@ function pintarClaudePc() {
     "sin-internet": "Uso de Claude: sin internet.", error: "Uso de Claude: Anthropic no ha contestado; se reintenta cada 5 minutos.",
   }[c.estado] || "";
 }
+// ---------- diseño de Inicio: rejilla de 24×6 ----------
+const SERIE = { reloj: [0, 0, 7, 6], musica: [7, 0, 12, 6], s1: [19, 0, 5, 2], s2: [19, 2, 5, 2], s3: [19, 4, 5, 2] };
+const MINIMO = { reloj: [4, 2], musica: [9, 4], s1: [4, 2], s2: [4, 2], s3: [4, 2] };
+const NOMBRE_MINI = { cpu: "CPU", gpu: "GPU", ram: "RAM", claude: "Uso de Claude" };
+function nombrePieza(n) {
+  if (n === "reloj") return "Reloj y tiempo";
+  if (n === "musica") return "Música";
+  const m = (apariencia.minis || [])[+n[1] - 1] || "";
+  return NOMBRE_MINI[m] || (listaPlugins.find((p) => "p:" + p.id === m)?.nombre ?? "Tarjeta " + n[1]);
+}
+const diseno = () => structuredClone(apariencia.diseno || SERIE);
+function cabe(d, n, [x, y, w, h]) {
+  if (x < 0 || y < 0 || x + w > 24 || y + h > 6 || w < MINIMO[n][0] || h < MINIMO[n][1]) return false;
+  return Object.entries(d).every(([o, [ox, oy, ow, oh]]) => o === n || x >= ox + ow || ox >= x + w || y >= oy + oh || oy >= y + h);
+}
+async function guardarDiseno(d) {
+  const r = await fetch("/api/apariencia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ diseno: d }) });
+  if (r.ok) { apariencia.diseno = d; $("d-aviso").textContent = ""; } else { $("d-aviso").textContent = "No se ha podido guardar"; }
+  pintarLienzo();
+}
+function pintarLienzo() {
+  if (!apariencia) return;
+  const lz = $("lienzo"), d = diseno();
+  lz.style.backgroundImage = `url("/fondos/${apariencia.fondo}.jpg")`;
+  lz.innerHTML = "";
+  for (const [n, r] of Object.entries(d)) {
+    const el = document.createElement("div");
+    el.className = "pieza"; el.dataset.n = n;
+    el.innerHTML = '<span></span><button class="quitar" title="Quitar">×</button><i class="esquina"></i>';
+    el.firstChild.textContent = nombrePieza(n);
+    colocarPieza(el, r);
+    el.querySelector(".quitar").onclick = (ev) => { ev.stopPropagation(); const nd = diseno(); delete nd[n]; guardarDiseno(nd); };
+    el.onpointerdown = (ev) => empezar(ev, el, n, ev.target.classList.contains("esquina"));
+    lz.appendChild(el);
+  }
+  // las que están quitadas, para volver a ponerlas
+  const oc = $("ocultas");
+  oc.innerHTML = "";
+  for (const n of Object.keys(SERIE).filter((n) => !d[n])) {
+    const b = document.createElement("button");
+    b.textContent = "+ " + nombrePieza(n);
+    b.onclick = () => {
+      const [w, h] = MINIMO[n], nd = diseno();
+      for (let y = 0; y + h <= 6; y++) for (let x = 0; x + w <= 24; x++) if (cabe(nd, n, [x, y, w, h])) { nd[n] = [x, y, w, h]; return guardarDiseno(nd); }
+      $("d-aviso").textContent = "No hay sitio: haz más pequeña otra tarjeta primero.";
+    };
+    oc.appendChild(b);
+  }
+  $("c-sistema").checked = apariencia.sistema !== false;
+}
+function colocarPieza(el, [x, y, w, h]) {
+  Object.assign(el.style, { left: `calc(${x / 24 * 100}% + 3px)`, top: `calc(${y / 6 * 100}% + 3px)`, width: `calc(${w / 24 * 100}% - 6px)`, height: `calc(${h / 6 * 100}% - 6px)` });
+}
+function empezar(ev, el, n, tamano) {
+  if (ev.target.classList.contains("quitar")) return;
+  ev.preventDefault();
+  const lz = $("lienzo").getBoundingClientRect(), cw = lz.width / 24, ch = lz.height / 6;
+  const d = diseno(), ini = d[n], x0 = ev.clientX, y0 = ev.clientY;
+  let nuevo = ini;
+  el.setPointerCapture(ev.pointerId); el.classList.add("moviendo");
+  el.onpointermove = (e) => {
+    const dx = Math.round((e.clientX - x0) / cw), dy = Math.round((e.clientY - y0) / ch);
+    const [x, y, w, h] = ini;
+    nuevo = tamano ? [x, y, Math.max(MINIMO[n][0], Math.min(24 - x, w + dx)), Math.max(MINIMO[n][1], Math.min(6 - y, h + dy))]
+                   : [Math.max(0, Math.min(24 - w, x + dx)), Math.max(0, Math.min(6 - h, y + dy)), w, h];
+    colocarPieza(el, nuevo);
+    el.classList.toggle("mal", !cabe(d, n, nuevo));
+  };
+  el.onpointerup = el.onpointercancel = () => {
+    el.onpointermove = el.onpointerup = el.onpointercancel = null;
+    el.classList.remove("moviendo", "mal");
+    if (nuevo.join() === ini.join()) return;
+    if (!cabe(d, n, nuevo)) { colocarPieza(el, ini); $("d-aviso").textContent = "Ahí se pisa con otra tarjeta."; return; }
+    d[n] = nuevo; guardarDiseno(d);
+  };
+}
+$("d-serie").onclick = async () => { await orden("/api/apariencia", "POST", { diseno: null }); apariencia.diseno = null; pintarLienzo(); };
+$("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
+
+// ---------- tu foto de fondo: se reduce aquí (máx. 2400 px) y se manda en JPEG ----------
+$("f-foto").onchange = async () => {
+  const f = $("f-foto").files[0];
+  $("f-foto").value = "";
+  if (!f) return;
+  try {
+    const img = await createImageBitmap(f);
+    const e = Math.min(1, 2400 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+    const r = await fetch("/api/fondo-propio", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "No se ha podido subir");
+    cargarApariencia();
+  } catch (err) { alert(err.message || "No se ha podido abrir esa imagen."); }
+};
+
+// ---------- copia del diseño ----------
+$("d-cargar").onclick = () => $("d-archivo").click();
+$("d-archivo").onchange = async () => {
+  const f = $("d-archivo").files[0];
+  $("d-archivo").value = "";
+  if (!f) return;
+  const r = await fetch("/api/diseno", { method: "POST", headers: { "Content-Type": "application/json" }, body: await f.text() });
+  const el = $("d-copia");
+  if (r.ok) { el.textContent = "Diseño cargado ✓"; el.className = "aviso-rojo aviso-verde"; cargarApariencia(); cargarBotones(); }
+  else { el.textContent = (await r.json().catch(() => ({}))).error || "No se ha podido cargar"; el.className = "aviso-rojo"; }
+};
+
 $("pl-abrir").onclick = () => orden("/api/plugins/abrir");
 $("pl-leer").onclick = cargarPlugins;
 cargarPlugins();
