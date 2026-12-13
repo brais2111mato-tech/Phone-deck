@@ -50,6 +50,8 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/discord", get(discord).post(guardar_discord))
         .route("/api/discord/conectar", post(|| async { crate::discord::mandar(crate::discord::Orden::Permiso); StatusCode::NO_CONTENT }))
         .route("/api/obs", get(obs).post(guardar_obs))
+        .route("/api/plugins", get(plugins_lista))
+        .route("/api/plugins/abrir", post(abrir_plugins))
         .layer(middleware::from_fn(solo_local))
         .with_state(estado);
     let listener = tokio::net::TcpListener::from_std(listener).expect("listener");
@@ -243,6 +245,7 @@ struct CambioApariencia {
     #[serde(default, deserialize_with = "presente")]
     acento: Option<Option<String>>,
     cristal: Option<String>,
+    minis: Option<Vec<String>>,
 }
 
 /// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
@@ -269,6 +272,13 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     if a.cristal.as_deref().is_some_and(|c| !["transparente", "normal", "esmerilado"].contains(&c)) {
         return StatusCode::BAD_REQUEST;
     }
+    let mini_valida = |m: &String| {
+        ["cpu", "gpu", "ram", "claude"].contains(&m.as_str())
+            || m.strip_prefix("p:").is_some_and(|id| !id.is_empty() && id.len() <= 30 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    };
+    if a.minis.as_ref().is_some_and(|l| l.len() != 3 || !l.iter().all(mini_valida)) {
+        return StatusCode::BAD_REQUEST;
+    }
     e.almacen.cambiar(|c| {
         if let Some(f) = a.fondo {
             c.apariencia.fondo = f;
@@ -281,6 +291,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(ciudad) = a.ciudad {
             c.apariencia.ciudad = ciudad;
+        }
+        if let Some(m) = a.minis {
+            c.apariencia.minis = m;
         }
     });
     publicar_apariencia(&e.hub, &e.almacen);
@@ -398,4 +411,20 @@ async fn guardar_obs(State(e): State<Estado>, Json(c): Json<CambioObs>) -> Respo
     });
     crate::obs::mandar(crate::obs::Orden::Recargar);
     StatusCode::NO_CONTENT.into_response()
+}
+
+// ---------- plugins ----------
+/// Vuelve a leer la carpeta de plugins y dice cuáles hay (y cuáles tienen algún fallo en su plugin.json).
+async fn plugins_lista() -> impl IntoResponse {
+    let lista: Vec<_> = crate::plugins::cargar()
+        .into_iter()
+        .map(|(id, nombre, error)| json!({ "id": id, "nombre": nombre, "error": error }))
+        .collect();
+    Json(json!({ "lista": lista, "carpeta": crate::plugins::carpeta().to_string_lossy() }))
+}
+
+async fn abrir_plugins() -> StatusCode {
+    let a = crate::acciones::Accion::Abrir { ruta: crate::plugins::carpeta().to_string_lossy().to_string(), args: String::new() };
+    let _ = tokio::task::spawn_blocking(move || crate::acciones::ejecutar(&a)).await;
+    StatusCode::NO_CONTENT
 }

@@ -66,11 +66,13 @@ pub struct Apariencia {
     pub acento: Option<String>,
     /// "transparente", "normal" o "esmerilado"
     pub cristal: String,
+    /// Las 3 tarjetas pequeñas de Inicio: "cpu", "gpu", "ram", "claude" o "p:<plugin>".
+    pub minis: Vec<String>,
 }
 
 impl Default for Apariencia {
     fn default() -> Self {
-        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into() }
+        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "gpu".into(), "claude".into()] }
     }
 }
 

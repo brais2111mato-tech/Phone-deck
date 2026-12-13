@@ -49,7 +49,7 @@
             padding: max(var(--hueco), env(safe-area-inset-top)) max(var(--hueco), env(safe-area-inset-right))
                      max(calc(var(--hueco) + 6px), env(safe-area-inset-bottom)) max(var(--hueco), env(safe-area-inset-left)); }
   .rejilla { height: 100%; display: grid; gap: var(--hueco); }
-  .inicio { grid-template-columns: 1fr 1.8fr .78fr; grid-template-rows: 1fr 1fr 1fr; grid-template-areas: "reloj musica m1" "reloj musica m2" "reloj musica m3"; }
+  .inicio { grid-template-columns: 1fr 1.8fr .78fr; grid-template-rows: 1fr 1fr 1fr; grid-template-areas: "reloj musica s1" "reloj musica s2" "reloj musica s3"; }
   .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red disco"; }
   .puntos { position: fixed; left: 50%; bottom: max(3px, calc(env(safe-area-inset-bottom) - 6px)); transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; pointer-events: none; }
   .puntos i { width: 5px; height: 5px; border-radius: 3px; background: var(--texto); opacity: .3; transition: width .3s, opacity .3s; }
@@ -227,7 +227,12 @@
   .mini { justify-content: space-between; padding: clamp(10px, 1.6vw, 14px); }
   .mini .valor { font-size: clamp(20px, 3.6vw, 30px); margin-top: 0; }
   .mini .barra { margin-top: 0; }
-  .m1 { grid-area: m1; --c: var(--a1); } .m2 { grid-area: m2; --c: var(--a2); } .m3 { grid-area: m3; --c: var(--a1); }
+  .mini[hidden] { display: none; }
+  .mini .nota { font-size: clamp(10px, 1.4vw, 12px); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .mini .nota:empty { display: none; }
+  .mini .barra.sin { visibility: hidden; }
+  .barra.alto i { background: linear-gradient(90deg, #ff9f0a, #ff6b4a); }
+  .barra.lleno i { background: linear-gradient(90deg, #ff6b4a, #ff3b30); }
 
   .cpu { grid-area: cpu; --c: var(--a1); } .gpu { grid-area: gpu; --c: var(--a2); } .ram { grid-area: ram; --c: var(--a1); }
   .red { grid-area: red; --c: var(--a1); } .disco { grid-area: disco; --c: var(--a2); }
@@ -320,17 +325,21 @@
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
 
-    <section class="tarjeta mini m1">
+    <section class="tarjeta mini" id="mini-cpu" hidden>
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">CPU</span><span class="pastilla" id="mc-t"></span></div>
       <div class="valor" id="mc">–</div><div class="barra"><i id="mc-b"></i></div>
     </section>
-    <section class="tarjeta mini m2">
+    <section class="tarjeta mini" id="mini-gpu" hidden>
       <div class="cabeza"><span class="icono" data-i="gpu"></span><span class="etiqueta">GPU</span><span class="pastilla" id="mg-t"></span></div>
       <div class="valor" id="mg">–</div><div class="barra"><i id="mg-b"></i></div>
     </section>
-    <section class="tarjeta mini m3">
+    <section class="tarjeta mini" id="mini-ram" hidden>
       <div class="cabeza"><span class="icono" data-i="ram"></span><span class="etiqueta">RAM</span></div>
       <div class="valor" id="mr">–</div><div class="barra"><i id="mr-b"></i></div>
+    </section>
+    <section class="tarjeta mini" id="mini-claude" hidden>
+      <div class="cabeza"><span class="icono" data-i="chispa"></span><span class="etiqueta">Claude</span><span class="pastilla" id="mcl-t"></span></div>
+      <div class="valor" id="mcl">–</div><div class="barra" id="mcl-bb"><i id="mcl-b"></i></div><div class="nota" id="mcl-n"></div>
     </section>
   </div></div>
 
@@ -382,6 +391,7 @@ const vibrar = () => { try { navigator.vibrate && navigator.vibrate(8); } catch 
 
 // ---------- iconos (dibujados aquí mismo: nada que descargar) ----------
 const ICONOS = {
+  chispa: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
   gpu: '<rect x="2.5" y="6" width="19" height="11" rx="2.5"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h3.5M15 13.5h3.5M5 17v2.5M9 17v2.5"/>',
   ram: '<rect x="2.5" y="7" width="19" height="9" rx="2"/><path d="M6.5 10.5v2M10 10.5v2M13.5 10.5v2M17 10.5v2M5 16v2.5M19 16v2.5"/>',
@@ -639,6 +649,9 @@ function pintar(d) {
     document.documentElement.dataset.cristal = e.apariencia.cristal || "normal";
     ponerFondo(e.apariencia.fondo); ponerColores(); tiempo();
   }
+  if (d.apariencia || d.plugins) pintarMinis();
+  if (d.plugins) pintarPlugins();
+  if ("claude" in d) pintarClaude();
   if (d.cpu) {
     fija($("cpu"), num(Math.round(e.cpu.uso), "%")); gCpu.series[0].meter(e.cpu.uso);
     fija($("mc"), num(Math.round(e.cpu.uso), "%")); $("mc-b").style.width = e.cpu.uso + "%";
@@ -675,6 +688,68 @@ function pintar(d) {
   else if (d.discord || d.obs) pintarLuces();
   if (d.volumen) pintarVolumen(e.volumen);
 }
+
+// ---------- tarjetas pequeñas de Inicio (se eligen en el PC: CPU, GPU, RAM, Claude o un plugin) ----------
+function pintarMinis() {
+  const minis = estado.apariencia?.minis || ["cpu", "gpu", "claude"];
+  const inicio = document.querySelector(".inicio");
+  for (const el of inicio.querySelectorAll(".mini")) el.hidden = true;
+  minis.forEach((m, i) => {
+    let el = m.startsWith("p:") ? $("mini-p-" + m.slice(2)) : $("mini-" + m);
+    if (!el && m.startsWith("p:")) el = crearPlugin(m.slice(2));
+    if (!el) return;
+    el.hidden = false; el.style.gridArea = "s" + (i + 1);
+    el.style.setProperty("--c", i === 1 ? "var(--a2)" : "var(--a1)");
+  });
+}
+function crearPlugin(id) {
+  const el = document.createElement("section");
+  el.className = "tarjeta mini"; el.id = "mini-p-" + id; el.hidden = true;
+  el.innerHTML = '<div class="cabeza"><span class="icono"></span><span class="etiqueta"></span></div><div class="valor">–</div><div class="barra sin"><i></i></div><div class="nota"></div>';
+  document.querySelector(".inicio").appendChild(el);
+  pintarPlugins();
+  return el;
+}
+function pintarPlugins() {
+  const ps = estado.plugins || {};
+  for (const el of document.querySelectorAll('[id^="mini-p-"]')) {
+    const p = ps[el.id.slice(7)];
+    const [ic, et] = el.querySelectorAll(".icono, .etiqueta");
+    if (!p) { et.textContent = "Plugin no encontrado"; el.querySelector(".valor").textContent = "–"; continue; }
+    if (ic.dataset.puesto !== p.icono) { ic.innerHTML = iconoBoton(p.icono); ic.dataset.puesto = p.icono; }
+    et.textContent = p.nombre;
+    el.querySelector(".valor").textContent = p.valor ?? "–";
+    const b = el.querySelector(".barra");
+    b.classList.toggle("sin", typeof p.barra !== "number");
+    if (typeof p.barra === "number") b.firstChild.style.width = p.barra + "%";
+    el.querySelector(".nota").textContent = p.error || p.detalle || "";
+  }
+}
+// uso de Claude: % del límite de 5 horas (y el semanal debajo), y cuándo se renueva
+function cuantoFalta(iso) {
+  const ms = new Date(iso) - Date.now();
+  if (!(ms > 0)) return "";
+  const min = Math.round(ms / 60000);
+  if (min < 60) return `↻ ${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 24 ? `↻ ${h} h ${String(min % 60).padStart(2, "0")}` : `↻ ${Math.round(h / 24)} d`;
+}
+function nivelBarra(b, uso) { b.classList.toggle("alto", uso >= 75 && uso < 90); b.classList.toggle("lleno", uso >= 90); }
+function pintarClaude() {
+  const c = estado.claude;
+  const nota = { "sin-claude-code": "Inicia sesión en Claude Code en el PC", caducado: "Abre Claude Code para actualizar",
+                 "sin-internet": "Sin internet en el PC", error: "No disponible ahora" }[c?.estado];
+  if (!c || c.estado !== "ok" || !c.sesion) {
+    $("mcl").textContent = "–"; $("mcl-b").style.width = "0"; $("mcl-t").textContent = "";
+    $("mcl-n").textContent = c ? nota || "No disponible ahora" : "Leyendo…";
+    return;
+  }
+  fija($("mcl"), num(c.sesion.uso, "%"));
+  $("mcl-b").style.width = c.sesion.uso + "%"; nivelBarra($("mcl-bb"), c.sesion.uso);
+  $("mcl-t").textContent = c.sesion.renueva ? cuantoFalta(c.sesion.renueva) : "";
+  $("mcl-n").textContent = c.semana ? `Semana ${c.semana.uso} %` + (c.semana.uso >= 90 ? " ⚠" : "") : "";
+}
+setInterval(() => { if (estado.claude) pintarClaude(); }, 30000);   // la cuenta atrás avanza sola
 
 // ---------- música ----------
 // Lo que suena en el PC (Spotify o cualquier reproductor). La barra avanza sola en el móvil entre aviso y aviso del PC.

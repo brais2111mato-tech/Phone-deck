@@ -141,6 +141,23 @@ Dos tipos de botón nuevos con **estado real**: el móvil los enciende según lo
 - Claves nuevas del protocolo: `discord` {estado, micro, cascos, mensaje} y `obs` {estado, grabando, pausado,
   emitiendo, escena, escenas}.
 
+## Widget de Claude y plugins (fase 5)
+
+- **Tarjetas de Inicio a elegir**: las tres pequeñas de la derecha se eligen en la página del PC (Aspecto del panel →
+  Tarjetas de Inicio): CPU, GPU, RAM, uso de Claude o un plugin. De serie: CPU, GPU y Claude.
+- **Uso de Claude**: % gastado del límite de 5 horas (barra naranja desde el 75 %, roja desde el 90 %), cuenta atrás
+  hasta que se renueva y % de la semana. Se lee con la sesión del **Claude Code del PC** (`%USERPROFILE%\.claude\.credentials.json`,
+  o `CLAUDE_CONFIG_DIR`): nada que configurar. Phone Deck solo lee esa llave (no la renueva) y pregunta a
+  `api.anthropic.com/api/oauth/usage` cada 5 minutos mientras alguien mira el panel; al móvil solo llegan los porcentajes.
+  Si la sesión ha caducado, la tarjeta pide abrir Claude Code un momento. Es la misma consulta que hace Claude Code en
+  `/usage`; no es una API pública documentada, así que podría cambiar.
+- **Plugins**: carpetas en `%APPDATA%\PhoneDeck\plugins\<nombre>\plugin.json` con `nombre`, `icono`, `comando` y `cada`
+  (segundos, mínimo 5). El agente ejecuta el comando sin ventana (máx. 10 s) solo mientras miras el panel; si escribe JSON
+  `{"valor","detalle","barra"}` se usan esos campos, si no la primera línea. Hay un `LEEME.txt` con un ejemplo. El móvil no
+  puede añadir ni cambiar plugins.
+- Claves nuevas del protocolo: `claude` {estado, plan, sesion{uso, renueva}, semana{uso, renueva}} y `plugins` {id: {nombre,
+  icono, valor, detalle, barra, error}}; `apariencia.minis` (las tres tarjetas).
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`

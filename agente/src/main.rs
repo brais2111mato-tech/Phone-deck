@@ -8,6 +8,7 @@
 
 mod acciones;
 mod adb;
+mod claude;
 mod config;
 mod discord;
 mod hub;
@@ -15,6 +16,7 @@ mod metricas;
 mod movil;
 mod musica;
 mod obs;
+mod plugins;
 mod recursos;
 mod servidor;
 mod tls;
@@ -67,6 +69,8 @@ fn main() {
     musica::iniciar(hub.clone());
     discord::iniciar(hub.clone(), almacen.clone());
     obs::iniciar(hub.clone(), almacen.clone());
+    claude::iniciar(hub.clone());
+    plugins::iniciar(hub.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
     let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
 

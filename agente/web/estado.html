@@ -102,6 +102,8 @@
   input[type=password] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
                          background: rgba(0,0,0,.2); color: inherit; outline: none; }
   input.corto { width: 90px !important; flex: none !important; }
+  #minis select { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25);
+                  background: rgba(0,0,0,.25); color: inherit; min-width: 150px; }
   .check { display: flex; gap: 6px; align-items: center; font-size: 14px; }
   .luz-verde { color: #8ce99a; } .luz-roja { color: #ff8787; }
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -155,6 +157,10 @@
       <h2>Aspecto del panel</h2>
       <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
       <div class="fondos" id="fondos"></div>
+      <h2 style="margin-top:18px">Tarjetas de Inicio</h2>
+      <div class="nota" style="margin:0 0 8px">Las tres tarjetas pequeñas de la derecha, de arriba abajo.</div>
+      <div class="fila" style="margin-top:0" id="minis"><select></select><select></select><select></select></div>
+      <div class="detalle" id="claude-estado" style="margin-top:8px"></div>
       <h2 style="margin-top:18px">Color</h2>
       <div class="colores" id="colores"></div>
       <h2 style="margin-top:18px">Cristal</h2>
@@ -222,6 +228,13 @@
         <span id="obs-aviso" class="aviso-rojo"></span>
       </div>
     
+  </details>
+  <details class="tarjeta plegable" id="pl-plugins">
+    <summary><span class="titulo">Plugins (tus propios widgets)</span><span class="resumen" id="plugins-resumen"></span></summary>
+    <div class="nota" style="margin-top:0">Cada plugin es una carpeta con un archivo <code>plugin.json</code> que dice qué comando ejecutar en el PC y cada cuánto.
+      Lo que escriba ese comando sale en una tarjeta de Inicio. En la carpeta hay un <b>LEEME.txt</b> con un ejemplo. Después, elígelo arriba en «Tarjetas de Inicio».</div>
+    <ul id="plugins-lista"></ul>
+    <div class="fila"><button id="pl-abrir">Abrir la carpeta de plugins</button><button id="pl-leer">Volver a leer</button></div>
   </details>
   <details class="tarjeta plegable" id="pl-movil">
     <summary><span class="titulo">Conectar un móvil</span><span class="resumen" id="movil-resumen"></span></summary>
@@ -398,6 +411,7 @@ async function cargarApariencia() {
   }
   pintarCiudad();
   pintarColores();
+  pintarMinisPc();
 }
 const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
 function pintarColores() {
@@ -512,6 +526,7 @@ function conectar() {
     if (d.cpu) { historia.push(d.cpu.uso); if (historia.length > 60) historia.shift(); }
     pintar();
     if (d.discord || d.obs) pintarIntegraciones();
+    if ("claude" in d) pintarClaudePc();
     if (d.cpu || d.ram) $("estado-resumen").textContent = `CPU ${$("cpu").textContent} · RAM ${$("ram").textContent}`;
   };
   // si se corta (por ejemplo, cierras el agente), vuelve a intentarlo solo, cada vez un poco más tarde
@@ -767,6 +782,48 @@ $("obs-botones").onclick = () => anadirBotones([
   ...(estado.obs?.escenas || []).slice(0, 6).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", accion: { tipo: "obs", que: "escena", escena: e } })),
 ], "obs-aviso");
 cargarIntegraciones();
+
+// ---------- tarjetas de Inicio y plugins ----------
+let listaPlugins = [];
+async function cargarPlugins() {
+  const r = await (await fetch("/api/plugins")).json();
+  listaPlugins = r.lista;
+  const ul = $("plugins-lista");
+  ul.innerHTML = listaPlugins.length ? "" : "<li>Ninguno todavía</li>";
+  for (const p of listaPlugins) {
+    const li = document.createElement("li");
+    li.textContent = p.nombre + (p.error ? " — ⚠ " + p.error : "");
+    ul.appendChild(li);
+  }
+  $("plugins-resumen").textContent = listaPlugins.length ? listaPlugins.filter((p) => !p.error).length + " instalados" : "Ninguno";
+  pintarMinisPc();
+}
+function pintarMinisPc() {
+  if (!apariencia) return;
+  const opciones = [["cpu", "CPU"], ["gpu", "GPU"], ["ram", "RAM"], ["claude", "Uso de Claude"],
+                    ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, "Plugin: " + p.nombre])];
+  const minis = apariencia.minis || ["cpu", "gpu", "claude"];
+  [...$("minis").children].forEach((sel, i) => {
+    sel.innerHTML = "";
+    for (const [v, n] of opciones) sel.add(new Option(n, v));
+    if (![...sel.options].some((o) => o.value === minis[i])) sel.add(new Option("(plugin quitado)", minis[i]));
+    sel.value = minis[i];
+    sel.onchange = () => { const m = [...$("minis").children].map((x) => x.value); orden("/api/apariencia", "POST", { minis: m }); apariencia.minis = m; };
+  });
+}
+function pintarClaudePc() {
+  const c = estado.claude, el = $("claude-estado");
+  if (!c) { el.textContent = ""; return; }
+  el.textContent = {
+    ok: c.sesion ? `Uso de Claude: ${c.sesion.uso} % de las 5 horas · ${c.semana ? c.semana.uso + " % de la semana" : ""}` : "Uso de Claude: sin datos todavía",
+    "sin-claude-code": "Uso de Claude: no encuentro Claude Code en este PC (inicia sesión en Claude Code y se verá solo).",
+    caducado: "Uso de Claude: la sesión de Claude Code ha caducado; ábrelo un momento y se actualiza solo.",
+    "sin-internet": "Uso de Claude: sin internet.", error: "Uso de Claude: Anthropic no ha contestado; se reintenta cada 5 minutos.",
+  }[c.estado] || "";
+}
+$("pl-abrir").onclick = () => orden("/api/plugins/abrir");
+$("pl-leer").onclick = cargarPlugins;
+cargarPlugins();
 </script>
 </body>
 </html>
