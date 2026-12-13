@@ -181,11 +181,15 @@ struct CambioApariencia {
     /// `null` quita la ciudad (se vuelve a usar la ubicación del móvil)
     #[serde(default, deserialize_with = "presente")]
     ciudad: Option<Option<Ciudad>>,
+    /// `null` vuelve a los colores automáticos
+    #[serde(default, deserialize_with = "presente")]
+    acento: Option<Option<String>>,
+    cristal: Option<String>,
 }
 
 /// Distingue "ciudad": null (quitarla) de no mandar "ciudad" (no tocarla).
-fn presente<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<Ciudad>>, D::Error> {
-    Option::<Ciudad>::deserialize(d).map(Some)
+fn presente<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
+    Option::<T>::deserialize(d).map(Some)
 }
 
 async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioApariencia>) -> StatusCode {
@@ -199,9 +203,23 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
             return StatusCode::BAD_REQUEST;
         }
     }
+    if let Some(Some(h)) = &a.acento {
+        if h.len() != 7 || !h.starts_with('#') || !h[1..].chars().all(|c| c.is_ascii_hexdigit()) {
+            return StatusCode::BAD_REQUEST;
+        }
+    }
+    if a.cristal.as_deref().is_some_and(|c| !["transparente", "normal", "esmerilado"].contains(&c)) {
+        return StatusCode::BAD_REQUEST;
+    }
     e.almacen.cambiar(|c| {
         if let Some(f) = a.fondo {
             c.apariencia.fondo = f;
+        }
+        if let Some(acento) = a.acento {
+            c.apariencia.acento = acento;
+        }
+        if let Some(cr) = a.cristal {
+            c.apariencia.cristal = cr;
         }
         if let Some(ciudad) = a.ciudad {
             c.apariencia.ciudad = ciudad;

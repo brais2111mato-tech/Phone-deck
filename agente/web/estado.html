@@ -48,6 +48,10 @@
                      background: rgba(0,0,0,.2); color: #fff; min-width: 220px; outline: none; }
   input[type=text]:focus { border-color: rgba(255,255,255,.6); }
   #ciudades li button { padding: 6px 12px; }
+  .colores { display: flex; flex-wrap: wrap; gap: 10px; }
+  .colores button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
+  .colores button.auto { width: auto; padding: 0 14px; border-radius: 999px; background: conic-gradient(from 90deg, #7aa2ff, #c38bff, #ff8bb3, #ffc46b, #7be0b0, #7aa2ff); color: #111; font-size: 13px; }
+  .colores button.elegido, #cristales button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
 </style>
 </head>
 <body>
@@ -66,6 +70,12 @@
       <h2>Aspecto del panel</h2>
       <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
       <div class="fondos" id="fondos"></div>
+      <h2 style="margin-top:18px">Color</h2>
+      <div class="colores" id="colores"></div>
+      <h2 style="margin-top:18px">Cristal</h2>
+      <div class="fila" id="cristales" style="margin-top:0">
+        <button data-c="transparente">Transparente</button><button data-c="normal">Normal</button><button data-c="esmerilado">Esmerilado</button>
+      </div>
       <h2 style="margin-top:18px">El tiempo</h2>
       <div class="detalle" id="ciudad-actual" style="font-size:14px;opacity:.9"></div>
       <div class="fila">
@@ -236,6 +246,34 @@ async function cargarApariencia() {
     $("fondos").appendChild(b);
   }
   pintarCiudad();
+  pintarColores();
+}
+const COLORES = ["#4f8cff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#94a3b8"];
+function pintarColores() {
+  const caja = $("colores");
+  caja.innerHTML = "";
+  const auto = document.createElement("button");
+  auto.className = "auto" + (apariencia.acento ? "" : " elegido");
+  auto.textContent = "Del fondo";
+  auto.onclick = () => cambiar({ acento: null });
+  caja.appendChild(auto);
+  for (const c of COLORES) {
+    const b = document.createElement("button");
+    b.style.background = c;
+    b.title = c;
+    if (apariencia.acento === c) b.className = "elegido";
+    b.onclick = () => cambiar({ acento: c });
+    caja.appendChild(b);
+  }
+  for (const b of $("cristales").children) {
+    b.classList.toggle("elegido", b.dataset.c === (apariencia.cristal || "normal"));
+    b.onclick = () => cambiar({ cristal: b.dataset.c });
+  }
+}
+async function cambiar(c) {
+  await orden("/api/apariencia", "POST", c);
+  Object.assign(apariencia, c);
+  pintarColores();
 }
 function pintarCiudad() {
   const c = apariencia.ciudad;

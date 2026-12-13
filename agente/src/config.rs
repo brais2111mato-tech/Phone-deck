@@ -42,11 +42,15 @@ pub struct Apariencia {
     pub fondo: String,
     /// Ciudad para el tiempo. Sin ciudad, el móvil usa su ubicación (si le das permiso).
     pub ciudad: Option<Ciudad>,
+    /// Color principal "#rrggbb". Sin él, los colores salen del fondo.
+    pub acento: Option<String>,
+    /// "transparente", "normal" o "esmerilado"
+    pub cristal: String,
 }
 
 impl Default for Apariencia {
     fn default() -> Self {
-        Self { fondo: "aurora".into(), ciudad: None }
+        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into() }
     }
 }
 

@@ -281,10 +281,20 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                 },
                 entrada = socket.recv() => match entrada {
                     Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
-                    // el panel mide la latencia: manda {"t":"ping",...} y se le devuelve tal cual como "pong"
-                    Some(Ok(Message::Text(t))) if t.len() < 200 && t.starts_with("{\"t\":\"ping\"") => {
-                        let resp = t.replacen("\"ping\"", "\"pong\"", 1);
-                        if socket.send(Message::Text(resp.into())).await.is_err() { break }
+                    Some(Ok(Message::Text(t))) if t.len() < 300 => {
+                        let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) else { continue };
+                        match v.get("t").and_then(|x| x.as_str()) {
+                            // el panel mide la latencia; también se le dice la hora del PC, para que la barra de la
+                            // canción avance exacta aunque el reloj del móvil vaya unos segundos adelantado o atrasado
+                            Some("ping") => {
+                                let resp = serde_json::json!({ "t": "pong", "n": v.get("n"), "pc": crate::musica::ahora_ms() }).to_string();
+                                if socket.send(Message::Text(resp.into())).await.is_err() { break }
+                            }
+                            Some("musica") => {
+                                if let Some(o) = crate::musica::orden_de(&v) { crate::musica::mandar(o) }
+                            }
+                            _ => {}
+                        }
                     }
                     _ => {}
                 },

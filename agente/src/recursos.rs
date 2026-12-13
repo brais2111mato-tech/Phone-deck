@@ -26,6 +26,7 @@ pub fn existe_fondo(n: &str) -> bool {
 pub fn anadir<S: Clone + Send + Sync + 'static>(r: Router<S>) -> Router<S> {
     r.route("/fuentes/inter.woff2", get(|| async { ([(header::CONTENT_TYPE, "font/woff2"), (header::CACHE_CONTROL, "max-age=31536000, immutable")], INTER) }))
         .route("/fondos/{nombre}", get(fondo))
+        .route("/musica/caratula/{id}", get(caratula))
 }
 
 async fn fondo(Path(nombre): Path<String>) -> Response {
@@ -33,6 +34,14 @@ async fn fondo(Path(nombre): Path<String>) -> Response {
     match FONDOS.iter().find(|(x, _, _)| *x == n) {
         // una semana en caché: el móvil no vuelve a bajarlo cada vez que abres el panel
         Some((_, _, b)) => ([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "max-age=604800")], *b).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// La carátula de la canción que suena. El id sale de la propia imagen, así que se puede guardar en caché para siempre.
+async fn caratula(Path(id): Path<String>) -> Response {
+    match crate::musica::caratula(&id) {
+        Some((b, tipo)) => ([(header::CONTENT_TYPE, tipo), (header::CACHE_CONTROL, "max-age=86400, immutable".into())], b.to_vec()).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }

@@ -11,6 +11,7 @@ mod config;
 mod hub;
 mod metricas;
 mod movil;
+mod musica;
 mod recursos;
 mod servidor;
 mod tls;
@@ -21,6 +22,8 @@ mod bandeja;
 mod gpu_windows;
 #[cfg(windows)]
 mod temperatura_windows;
+#[cfg(windows)]
+mod musica_windows;
 
 use std::sync::Arc;
 
@@ -57,6 +60,7 @@ fn main() {
     };
     // El aspecto del panel va con los datos: al cambiarlo en el PC, el móvil lo cambia al momento.
     servidor::publicar_apariencia(&hub, &almacen);
+    musica::iniciar(hub.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
     let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
 

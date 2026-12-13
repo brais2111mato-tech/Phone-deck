@@ -93,11 +93,27 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
     dormida la despertaría y gastaría batería en un portátil).
 - Fuente: [Inter](https://rsms.me/inter/) (licencia SIL OFL 1.1, ver `agente/web/fuentes/OFL.txt`), metida en el programa.
 
+## Música y páginas (fase 3)
+
+- El panel tiene **páginas que se pasan deslizando el dedo** (puntitos abajo): «Inicio» (reloj, música, CPU/GPU/RAM) y
+  «Sistema» (gráficas). Recuerda en qué página lo dejaste.
+- **Tarjeta de música**: carátula grande con el fondo de la tarjeta hecho de la propia carátula desenfocada, título, artista,
+  app que suena, barra de la canción que se puede arrastrar, aleatorio, anterior, play/pausa, siguiente, repetir y volumen.
+- Sale de los **controles multimedia de Windows** (los que aparecen al subir el volumen con el teclado): vale para Spotify,
+  el navegador, el reproductor de Windows… sin cuentas. Cada botón solo se enciende si el reproductor lo permite (Spotify,
+  por ejemplo, no deja cambiar aleatorio/repetir por aquí).
+- El volumen es el **general de Windows** (el del altavoz de la barra de tareas).
+- La barra de la canción avanza sola en el móvil; para ir exacta, el panel calcula la diferencia de hora entre el móvil y el PC.
+- Todo lo de la música va en un hilo aparte del agente, para que preguntarle a Windows nunca retrase los datos.
+- En la página del PC también se elige el **color** (el del fondo o uno fijo) y el **cristal** (transparente, normal, esmerilado).
+- Para probar en Linux: `PHONE_DECK_MUSICA_FALSA=1` pone un reproductor de mentira.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`
 - Después, solo cuando algo cambia: `{"t":"cambio","d":{...solo las claves que cambiaron...}}`
-- Claves: `cpu`, `ram`, `gpu`, `temp`, `red`, `disco`, `unidades`, `agente`, `usb`, `wifi`, `apariencia`.
+- Claves: `cpu`, `ram`, `gpu`, `temp`, `red`, `disco`, `unidades`, `agente`, `usb`, `wifi`, `apariencia`, `musica`, `volumen`.
+- El panel manda órdenes de música: `{"t":"musica","a":"alternar"|"siguiente"|"anterior"|"posicion"|"aleatorio"|"repetir"|"volumen"|"silencio",...}`.
 - Sin clientes conectados el agente no mide nada.
 
 ## Mediciones
@@ -106,6 +122,7 @@ En Windows (fase 0, con la lectura de GPU antigua): 24,7 MB según la propia pá
 3,7 MB en reposo y 3,8 MB / 0,03 % de CPU con un panel conectado. Con el Wi-Fi cifrado (sin cable): 5,3 MB en reposo.
 Fase 2 (con los fondos y la fuente dentro del programa): 6,2-6,5 MB con el panel conectado, 0,0 % de CPU; el .exe pesa 4,3 MB.
 El panel del móvil va a 60 fotogramas por segundo y un cambio de fondo llega al móvil en ~50 ms.
+Fase 3 (con música): 6,6-6,8 MB con el panel conectado, 0,0 % de CPU; el .exe pesa 4,4 MB.
 
 ### Fase 0 (Linux, 4 núcleos)
 
