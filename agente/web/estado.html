@@ -279,6 +279,7 @@
         <p class="ayuda">Inicio · Botones (todos tus botones y el mezclador de volumen) · PC (procesador, gráfica, memoria, red y Claude en grande).</p>
         <div class="fila"><label class="check"><input type="checkbox" id="c-mezclador"> Mezclador de volumen junto a los botones</label></div>
         <div class="fila" style="margin-top:8px"><label class="check"><input type="checkbox" id="c-sistema"> Enseñar la pestaña «PC»</label></div>
+        <div class="fila" style="margin-top:8px"><label class="check"><input type="checkbox" id="c-animaciones"> Animaciones suaves (casi no gastan batería)</label></div>
         <h3>Vibración al tocar</h3>
         <div class="fila" id="vibraciones" style="margin-top:0"><button data-v="no">Sin vibración</button><button data-v="suave">Suave (como el teclado)</button><button data-v="normal">Más fuerte</button></div>
       </div>
@@ -903,6 +904,7 @@ function pintarLienzo() {
   pintarOpcionesHueco();
   $("c-sistema").checked = apariencia.sistema !== false;
   $("c-mezclador").checked = apariencia.mezclador !== false;
+  $("c-animaciones").checked = apariencia.animaciones !== false;
   for (const b of $("vibraciones").children) {
     b.classList.toggle("principal", b.dataset.v === (apariencia.vibracion || "suave"));
     b.onclick = async () => { await orden("/api/apariencia", "POST", { vibracion: b.dataset.v }); apariencia.vibracion = b.dataset.v; pintarLienzo(); };
@@ -962,6 +964,7 @@ function arrastrarHueco(ev, el, i) {
   };
 }
 $("d-serie").onclick = async () => { huecoElegido = -1; await enviarJson("/api/apariencia", { musica: "medio" }); apariencia.musica = "medio"; guardarHuecos(null); };
+$("c-animaciones").onchange = () => { orden("/api/apariencia", "POST", { animaciones: $("c-animaciones").checked }); apariencia.animaciones = $("c-animaciones").checked; };
 $("c-mezclador").onchange = () => { orden("/api/apariencia", "POST", { mezclador: $("c-mezclador").checked }); apariencia.mezclador = $("c-mezclador").checked; };
 $("c-sistema").onchange = () => { orden("/api/apariencia", "POST", { sistema: $("c-sistema").checked }); apariencia.sistema = $("c-sistema").checked; };
 

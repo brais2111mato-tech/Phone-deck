@@ -1,5 +1,5 @@
 {
-  "version": "1.6.3",
-  "sha256": "8edd421fea3cf03c5e8c1f3d5af67d43fa598c97ed94ff363fc71f5db73563ac",
-  "notas": "El QR de emparejar abre el panel directamente en el PC, sin pasar por GitHub."
+  "version": "1.7.0",
+  "sha256": "70d316382631b8587018c5094c1b48accc53d9b26641919ed59ac34a8e34b347",
+  "notas": "Animaciones suaves en el móvil (se pueden quitar en la página del PC)."
 }

@@ -275,6 +275,7 @@ struct CambioApariencia {
     sistema: Option<bool>,
     mezclador: Option<bool>,
     vibracion: Option<String>,
+    animaciones: Option<bool>,
 }
 
 /// Los 6 huecos de Inicio: cada tarjeta una vez como mucho (los botones pueden ir en varios).
@@ -365,6 +366,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(v) = a.vibracion {
             c.apariencia.vibracion = v;
+        }
+        if let Some(v) = a.animaciones {
+            c.apariencia.animaciones = v;
         }
     });
     publicar_apariencia(&e.hub, &e.almacen);

@@ -317,6 +317,34 @@
   .vivo { position: absolute; inset: 0; background: linear-gradient(#fff, #ebebf3); transform-origin: bottom; transform: scaleY(calc(var(--v, 0) * var(--nivel, 0)));
     transition: transform .12s ease-out; }
 
+
+  /* ---------- animaciones suaves (solo mueven y funden: no gastan casi nada). Con data-anim="no", fuera ---------- */
+  /* al deslizar entre páginas: la que se va se encoge un poco y se apaga; la que llega crece (lo hace el propio scroll) */
+  @supports (animation-timeline: view()) {
+    :root:not([data-anim="no"]) .pagina { view-timeline: --pag inline; }
+    :root:not([data-anim="no"]) .pagina > * { animation: pasar linear both; animation-timeline: --pag; }
+  }
+  @keyframes pasar { 0% { transform: scale(.9); opacity: .2; } 50% { transform: none; opacity: 1; } 100% { transform: scale(.9); opacity: .2; } }
+  /* al abrir el panel: las tarjetas entran una detrás de otra */
+  :root:not([data-anim="no"]) .entrada .tarjeta { animation: aparecer .55s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: calc(var(--n, 0) * 45ms); }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+  /* botones: se hunden al tocar y rebotan al soltar; el icono da un saltito cuando el PC contesta */
+  :root:not([data-anim="no"]) .tecla { transition: transform .45s cubic-bezier(.3,1.8,.45,1); }
+  :root:not([data-anim="no"]) .tecla.pulsada { transition: transform .08s ease-out; }
+  :root:not([data-anim="no"]) .tecla.ok .ti { animation: saltito .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes saltito { 40% { transform: scale(1.08); } }
+  /* canción nueva: la carátula llega con un pequeño zoom y el texto sube fundiéndose */
+  :root:not([data-anim="no"]) .portada img { transform: scale(1.12); transition: opacity .5s, transform .7s cubic-bezier(.2,.8,.2,1); }
+  :root:not([data-anim="no"]) .portada img.lista { transform: none; }
+  :root:not([data-anim="no"]) .info.nueva .linea { animation: subir .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  :root:not([data-anim="no"]) .info.nueva .linea + .linea { animation-delay: .06s; }
+  @keyframes subir { from { opacity: 0; transform: translateY(8px); } }
+  /* volumen: si cambia desde el PC, la barra se desliza; con el dedo encima sigue al dedo al instante */
+  :root:not([data-anim="no"]) .canal .lleno-v { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  :root:not([data-anim="no"]) .canal.activo .lleno-v { transition-duration: .05s; }
+  /* sin animaciones: el fondo de la música tampoco gira */
+  :root[data-anim="no"] .caratula-fondo i { animation-play-state: paused; }
+
   /* elegir la salida: lista agrupada como la de AirPlay, con ondas en la que suena */
   .mz-menu { gap: 0; }
   .mz-opcion, .mz-opcion.si { border-radius: 0; background: rgba(255,255,255,.09); padding: 9px 12px 9px 9px; }
@@ -830,8 +858,10 @@ const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
 const COLUMNAS = { izquierda: [10, 17, 0], medio: [0, 17, 7], derecha: [0, 7, 14] };
 const sitiosHuecos = (m) => { const [a, b] = COLUMNAS[m] || COLUMNAS.medio; return [a, a, a, b, b, b].map((x, i) => [x, (i % 3) * 2]); };
 const zona = ([x, y, w, h]) => `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
+const menosMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 function pintarMinis() {
   const a = estado.apariencia || {};
+  document.documentElement.dataset.anim = a.animaciones === false || menosMovimiento.matches ? "no" : "si";
   const huecos = a.huecos || HUECOS_SERIE;
   const inicio = document.querySelector(".inicio");
   for (const el of inicio.querySelectorAll(".mini, .reloj")) el.hidden = true;
@@ -941,8 +971,11 @@ function pintarMusica(m) {
   const tarjeta = $("musica");
   tarjeta.classList.toggle("vacia", !m);
   if (!m) { ponerCaratula(null); return; }
+  const titulo = m.titulo || "Sin título", info = $("m-titulo").parentElement;
+  if (info.dataset.titulo && info.dataset.titulo !== titulo) { info.classList.remove("nueva"); void info.offsetWidth; info.classList.add("nueva"); }
+  info.dataset.titulo = titulo;
   $("m-app").textContent = m.app ? `Desde ${m.app}` : "";
-  linea($("m-titulo"), m.titulo || "Sin título");
+  linea($("m-titulo"), titulo);
   linea($("m-artista"), [m.artista, m.album].filter(Boolean).join(" — "));
   tarjeta.classList.toggle("sonando", m.sonando);
   icono($("b-play"), m.sonando ? "pausa" : "play");
@@ -1181,7 +1214,17 @@ function construirTeclas() {
     for (const t of lista.slice(desde, desde + 2)) rej.appendChild(crearTecla(t));
   }
   puntos(); colocar(); pintarLuces();
-  if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(Math.min(paginaActual, paginas.children.length - 1));
+  if (!restaurada) { restaurada = true; irAPagina(paginaInicial); entrada(); } else irAPagina(Math.min(paginaActual, paginas.children.length - 1));
+}
+// al abrir el panel, las tarjetas de la página que ves entran una detrás de otra
+function entrada() {
+  const p = paginas.children[paginaActual];
+  if (!p || document.documentElement.dataset.anim === "no") return;
+  const tarjetas = [...p.querySelectorAll(".tarjeta")].filter((t) => !t.hidden && t.offsetParent)
+    .sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left - y.left || x.top - y.top; });
+  tarjetas.forEach((t, n) => t.style.setProperty("--n", Math.min(n, 12)));
+  p.classList.add("entrada");
+  setTimeout(() => p.classList.remove("entrada"), 1300);
 }
 // ¿Está encendido? true / false, o null si Discord u OBS no están conectados
 function encendida(luz) {

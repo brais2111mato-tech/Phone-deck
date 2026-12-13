@@ -84,6 +84,13 @@ pub struct Apariencia {
     pub mezclador: bool,
     /// Vibración al tocar: "no", "suave" (como el teclado) o "normal".
     pub vibracion: String,
+    /// Animaciones suaves en el móvil (deslizar, rebotes, canción nueva…).
+    #[serde(default = "si")]
+    pub animaciones: bool,
+}
+
+fn si() -> bool {
+    true
 }
 
 fn musica_medio() -> String {
@@ -104,6 +111,7 @@ impl Default for Apariencia {
             sistema: true,
             mezclador: true,
             vibracion: "suave".into(),
+            animaciones: true,
         }
     }
 }
