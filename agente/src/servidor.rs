@@ -45,6 +45,8 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/ajustes", get(ajustes).post(guardar_ajustes))
         .route("/api/wifi/emparejar", post(emparejar_wifi))
         .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
+        .route("/api/botones", get(botones).post(guardar_botones))
+        .route("/api/botones/probar", post(probar_boton))
         .layer(middleware::from_fn(solo_local))
         .with_state(estado);
     let listener = tokio::net::TcpListener::from_std(listener).expect("listener");
@@ -161,6 +163,59 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
         e.adb.activar.notify_one();
     }
     StatusCode::NO_CONTENT
+}
+
+/// Al móvil solo le llega cómo se ve cada botón (nombre, icono, color), nunca lo que hace.
+pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
+    let c = almacen.leer();
+    let lista: Vec<_> = c.botones.iter().map(|b| json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color })).collect();
+    let mut m = serde_json::Map::new();
+    m.insert("botones".into(), json!({ "filas": c.botones_filas, "lista": lista }));
+    hub.publicar(m);
+}
+
+async fn botones(State(e): State<Estado>) -> impl IntoResponse {
+    let c = e.almacen.leer();
+    Json(json!({ "filas": c.botones_filas, "lista": c.botones }))
+}
+
+#[derive(Deserialize)]
+struct CambioBotones {
+    filas: u8,
+    lista: Vec<crate::acciones::Boton>,
+}
+
+async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) -> Response {
+    if !(2..=3).contains(&b.filas) || b.lista.len() > 60 {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Demasiados botones (máximo 60)" }))).into_response();
+    }
+    let mut ids = std::collections::HashSet::new();
+    for x in &b.lista {
+        if let Err(motivo) = crate::acciones::validar(x) {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": motivo }))).into_response();
+        }
+        if !ids.insert(x.id.clone()) {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Hay dos botones con el mismo id" }))).into_response();
+        }
+    }
+    e.almacen.cambiar(|c| {
+        c.botones = b.lista;
+        c.botones_filas = b.filas;
+    });
+    publicar_botones(&e.hub, &e.almacen);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// «Probar» en el editor: hace la acción ya, sin guardarla.
+async fn probar_boton(Json(b): Json<crate::acciones::Boton>) -> Response {
+    if let Err(motivo) = crate::acciones::validar(&b) {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": motivo }))).into_response();
+    }
+    match tokio::task::spawn_blocking(move || crate::acciones::ejecutar(&b.accion)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        Ok(Err(motivo)) => (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": motivo }))).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
 }
 
 pub fn publicar_apariencia(hub: &Hub, almacen: &Almacen) {

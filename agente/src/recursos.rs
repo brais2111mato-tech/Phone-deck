@@ -7,6 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 
+const ICONOS: &str = include_str!("../web/iconos.js");
 const INTER: &[u8] = include_bytes!("../web/fuentes/inter-latin.woff2");
 
 /// (nombre, nombre para enseñar, imagen)
@@ -27,6 +28,7 @@ pub fn anadir<S: Clone + Send + Sync + 'static>(r: Router<S>) -> Router<S> {
     r.route("/fuentes/inter.woff2", get(|| async { ([(header::CONTENT_TYPE, "font/woff2"), (header::CACHE_CONTROL, "max-age=31536000, immutable")], INTER) }))
         .route("/fondos/{nombre}", get(fondo))
         .route("/musica/caratula/{id}", get(caratula))
+        .route("/iconos.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")], ICONOS) }))
 }
 
 async fn fondo(Path(nombre): Path<String>) -> Response {

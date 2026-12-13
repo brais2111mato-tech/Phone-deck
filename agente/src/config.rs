@@ -27,11 +27,22 @@ pub struct Config {
     pub usar_cable: bool,
     /// Cómo se ve el panel del móvil.
     pub apariencia: Apariencia,
+    /// Los botones del panel (tipo Stream Deck), en orden.
+    pub botones: Vec<crate::acciones::Boton>,
+    /// Filas de botones por página: 2 (grandes) o 3.
+    pub botones_filas: u8,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { moviles: Vec::new(), abrir_al_conectar: true, usar_cable: false, apariencia: Apariencia::default() }
+        Self {
+            moviles: Vec::new(),
+            abrir_al_conectar: true,
+            usar_cable: false,
+            apariencia: Apariencia::default(),
+            botones: crate::acciones::de_serie(),
+            botones_filas: 3,
+        }
     }
 }
 

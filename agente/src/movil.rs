@@ -293,6 +293,17 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                             Some("musica") => {
                                 if let Some(o) = crate::musica::orden_de(&v) { crate::musica::mandar(o) }
                             }
+                            // un botón del panel: se busca en la configuración del PC qué hace y se hace
+                            Some("tecla") => {
+                                let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                                let accion = e.almacen.leer().botones.into_iter().find(|b| b.id == id).map(|b| b.accion);
+                                let resultado = match accion {
+                                    Some(a) => tokio::task::spawn_blocking(move || crate::acciones::ejecutar(&a)).await.unwrap_or(Err("error interno".into())),
+                                    None => Err("Ese botón ya no existe".into()),
+                                };
+                                let resp = serde_json::json!({ "t": "tecla", "id": id, "ok": resultado.is_ok(), "error": resultado.err() }).to_string();
+                                if socket.send(Message::Text(resp.into())).await.is_err() { break }
+                            }
                             _ => {}
                         }
                     }

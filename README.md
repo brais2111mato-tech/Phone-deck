@@ -108,11 +108,25 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
 - En la página del PC también se elige el **color** (el del fondo o uno fijo) y el **cristal** (transparente, normal, esmerilado).
 - Para probar en Linux: `PHONE_DECK_MUSICA_FALSA=1` pone un reproductor de mentira.
 
+## Botones tipo Stream Deck (fase 4, parte 1)
+
+- Página de botones en el móvil (entre «Inicio» y «Sistema»). Caben tantos como dé la pantalla (con 3 filas, 6 por fila en
+  un móvil normal; con 2 filas, más grandes). Si hay más, se crean más páginas solas. Los huecos libres se ven como teclas vacías.
+- Cada botón: icono de color grande (biblioteca de ~50 iconos propios en `agente/web/iconos.js`), nombre, se hunde al
+  tocarlo, vibra, y destella al hacerse (o tiembla en rojo con el motivo si algo falla).
+- Acciones: abrir programa/archivo/carpeta (o `ms-settings:`), abrir web, atajo de teclado, tecla multimedia, captura
+  (recorte o pantalla completa), bloquear el PC, ejecutar una orden de cmd sin ventana.
+- Se editan en la página del PC («Botones del panel»): nombre, icono, color, qué hace, «Probar en el PC», arrastrar para
+  ordenar, borrar. Se guarda solo y el móvil cambia al momento.
+- **Seguridad:** el móvil solo manda «he pulsado el botón X». Qué hace cada botón se guarda en el PC y solo se cambia desde
+  la página del PC; al móvil ni siquiera le llega (solo nombre, icono y color).
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`
 - Después, solo cuando algo cambia: `{"t":"cambio","d":{...solo las claves que cambiaron...}}`
-- Claves: `cpu`, `ram`, `gpu`, `temp`, `red`, `disco`, `unidades`, `agente`, `usb`, `wifi`, `apariencia`, `musica`, `volumen`.
+- Claves: `cpu`, `ram`, `gpu`, `temp`, `red`, `disco`, `unidades`, `agente`, `usb`, `wifi`, `apariencia`, `musica`, `volumen`, `botones`.
+- El panel manda `{"t":"tecla","id":"…"}` al pulsar un botón y recibe `{"t":"tecla","id","ok","error"}`.
 - El panel manda órdenes de música: `{"t":"musica","a":"alternar"|"siguiente"|"anterior"|"posicion"|"aleatorio"|"repetir"|"volumen"|"silencio",...}`.
 - Sin clientes conectados el agente no mide nada.
 

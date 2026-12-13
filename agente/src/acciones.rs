@@ -1,0 +1,254 @@
+//! Los botones del panel (tipo Stream Deck) y lo que hace cada uno en el PC.
+//!
+//! El móvil solo dice "he pulsado el botón X": lo que hace cada botón (qué programa abre, qué orden ejecuta…) se guarda
+//! en el PC y solo se puede cambiar desde la página del PC. Así, aunque alguien tuviera el móvil, no podría inventarse
+//! una orden nueva.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Boton {
+    pub id: String,
+    pub nombre: String,
+    pub icono: String,
+    pub color: String,
+    pub accion: Accion,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(tag = "tipo", rename_all = "camelCase")]
+pub enum Accion {
+    /// abrir un programa, archivo o carpeta (o una dirección como ms-settings:)
+    Abrir {
+        ruta: String,
+        #[serde(default)]
+        args: String,
+    },
+    Web {
+        url: String,
+    },
+    /// combinación de teclas, p. ej. "Ctrl+Shift+M"
+    Atajo {
+        teclas: String,
+    },
+    /// play, siguiente, anterior, subir, bajar, silencio
+    Multimedia {
+        tecla: String,
+    },
+    /// recorte (Win+Shift+S) o pantalla (Win+ImprPant, se guarda en Imágenes)
+    Captura {
+        modo: String,
+    },
+    Bloquear,
+    /// una orden de la consola de Windows (cmd), sin ventana
+    Comando {
+        linea: String,
+    },
+    Nada,
+}
+
+pub const MULTIMEDIA: &[&str] = &["play", "siguiente", "anterior", "subir", "bajar", "silencio"];
+
+/// Botones con los que empieza el panel (se pueden cambiar todos en el PC).
+pub fn de_serie() -> Vec<Boton> {
+    let b = |id: &str, nombre: &str, icono: &str, color: &str, accion: Accion| Boton {
+        id: id.into(),
+        nombre: nombre.into(),
+        icono: icono.into(),
+        color: color.into(),
+        accion,
+    };
+    let abrir = |r: &str| Accion::Abrir { ruta: r.into(), args: String::new() };
+    vec![
+        b("b1", "Captura", "recorte", "#4f8cff", Accion::Captura { modo: "recorte".into() }),
+        b("b2", "Bloquear", "candado", "#64748b", Accion::Bloquear),
+        b("b3", "Explorador", "carpeta", "#eab308", abrir("explorer.exe")),
+        b("b4", "Calculadora", "calculadora", "#f97316", abrir("calc.exe")),
+        b("b5", "YouTube", "video", "#ef4444", Accion::Web { url: "https://www.youtube.com".into() }),
+        b("b6", "Ajustes", "engranaje", "#8b5cf6", abrir("ms-settings:")),
+        b("b7", "Bajar volumen", "volumen-menos", "#14b8a6", Accion::Multimedia { tecla: "bajar".into() }),
+        b("b8", "Subir volumen", "volumen-mas", "#14b8a6", Accion::Multimedia { tecla: "subir".into() }),
+        b("b9", "Silenciar", "silencio", "#ec4899", Accion::Multimedia { tecla: "silencio".into() }),
+        b("b10", "Administrador", "actividad", "#22c55e", Accion::Atajo { teclas: "Ctrl+Shift+Esc".into() }),
+        b("b11", "Escritorio", "escritorio", "#06b6d4", Accion::Atajo { teclas: "Win+D".into() }),
+        b("b12", "Bloc de notas", "documento", "#94a3b8", abrir("notepad.exe")),
+    ]
+}
+
+/// Comprueba un botón que llega de la página del PC. Devuelve el motivo si no vale.
+pub fn validar(b: &Boton) -> Result<(), String> {
+    let corto = |s: &str, n: usize| s.chars().count() <= n;
+    if b.id.is_empty() || !corto(&b.id, 40) || !b.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("id no válido".into());
+    }
+    if !corto(&b.nombre, 40) {
+        return Err(format!("«{}»: el nombre es demasiado largo", b.nombre));
+    }
+    if b.icono.is_empty() || !corto(&b.icono, 30) || !b.icono.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+        return Err("icono no válido".into());
+    }
+    if b.color.len() != 7 || !b.color.starts_with('#') || !b.color[1..].chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("color no válido".into());
+    }
+    match &b.accion {
+        Accion::Abrir { ruta, args } if ruta.trim().is_empty() || !corto(ruta, 500) || !corto(args, 1000) => {
+            Err(format!("«{}»: falta qué abrir", b.nombre))
+        }
+        Accion::Web { url } if !(url.starts_with("https://") || url.starts_with("http://")) || !corto(url, 2000) => {
+            Err(format!("«{}»: la dirección web tiene que empezar por https://", b.nombre))
+        }
+        Accion::Atajo { teclas } if teclas_de(teclas).is_none() => Err(format!("«{}»: no entiendo el atajo «{teclas}»", b.nombre)),
+        Accion::Multimedia { tecla } if !MULTIMEDIA.contains(&tecla.as_str()) => Err("tecla multimedia no válida".into()),
+        Accion::Captura { modo } if modo != "recorte" && modo != "pantalla" => Err("modo de captura no válido".into()),
+        Accion::Comando { linea } if linea.trim().is_empty() || !corto(linea, 2000) => Err(format!("«{}»: falta la orden", b.nombre)),
+        _ => Ok(()),
+    }
+}
+
+/// "Ctrl+Shift+Esc" → códigos de tecla de Windows (los modificadores primero). `None` si algo no se entiende.
+pub fn teclas_de(texto: &str) -> Option<Vec<u16>> {
+    let mut v = Vec::new();
+    for parte in texto.split('+').map(|p| p.trim()) {
+        let p = parte.to_lowercase();
+        let codigo: u16 = match p.as_str() {
+            "ctrl" | "control" | "ctl" => 0x11,
+            "shift" | "mayús" | "mayus" | "mayúsculas" => 0x10,
+            "alt" => 0x12,
+            "altgr" => 0xA5,
+            "win" | "windows" | "super" => 0x5B,
+            "enter" | "intro" => 0x0D,
+            "esc" | "escape" => 0x1B,
+            "tab" => 0x09,
+            "espacio" | "space" => 0x20,
+            "retroceso" | "backspace" => 0x08,
+            "supr" | "suprimir" | "delete" | "del" => 0x2E,
+            "insert" | "ins" => 0x2D,
+            "inicio" | "home" => 0x24,
+            "fin" | "end" => 0x23,
+            "repág" | "repag" | "pageup" | "pgup" => 0x21,
+            "avpág" | "avpag" | "pagedown" | "pgdn" => 0x22,
+            "arriba" | "up" => 0x26,
+            "abajo" | "down" => 0x28,
+            "izquierda" | "left" => 0x25,
+            "derecha" | "right" => 0x27,
+            "imprpant" | "printscreen" | "prtsc" | "impr" => 0x2C,
+            "pausa" | "pause" => 0x13,
+            _ if p.len() == 1 && p.chars().next()?.is_ascii_alphanumeric() => p.to_ascii_uppercase().as_bytes()[0] as u16,
+            _ if p.starts_with('f') && p.len() <= 3 => {
+                let n: u16 = p[1..].parse().ok()?;
+                if !(1..=24).contains(&n) {
+                    return None;
+                }
+                0x6F + n
+            }
+            _ => return None,
+        };
+        v.push(codigo);
+    }
+    (!v.is_empty() && v.len() <= 5).then_some(v)
+}
+
+/// Hace lo que dice el botón. Se llama desde un hilo aparte (abrir un programa puede tardar un poco).
+pub fn ejecutar(a: &Accion) -> Result<(), String> {
+    sistema::ejecutar(a)
+}
+
+#[cfg(windows)]
+mod sistema {
+    use super::{teclas_de, Accion};
+    use std::os::windows::process::CommandExt;
+    use windows_sys::Win32::System::Shutdown::LockWorkStation;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP};
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    fn ancho(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(Some(0)).collect()
+    }
+
+    fn abrir(que: &str, args: &str) -> Result<(), String> {
+        let (verbo, q, a) = (ancho("open"), ancho(que), ancho(args));
+        let r = unsafe {
+            ShellExecuteW(std::ptr::null_mut(), verbo.as_ptr(), q.as_ptr(), if args.is_empty() { std::ptr::null() } else { a.as_ptr() }, std::ptr::null(), SW_SHOWNORMAL)
+        };
+        if r as isize > 32 { Ok(()) } else { Err(format!("Windows no ha podido abrir «{que}»")) }
+    }
+
+    /// Teclas que Windows trata como "extendidas" (flechas, Insert, Supr, multimedia…)
+    fn extendida(vk: u16) -> bool {
+        matches!(vk, 0x21..=0x28 | 0x2D | 0x2E | 0x5B | 0xA5 | 0xAD..=0xB3)
+    }
+
+    fn pulsar(teclas: &[u16]) -> Result<(), String> {
+        let ev = |vk: u16, soltar: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: vk,
+                    wScan: 0,
+                    dwFlags: (if soltar { KEYEVENTF_KEYUP } else { 0 }) | (if extendida(vk) { KEYEVENTF_EXTENDEDKEY } else { 0 }),
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        // se pulsan en orden y se sueltan al revés, como harías con los dedos
+        let mut v: Vec<INPUT> = teclas.iter().map(|&k| ev(k, false)).collect();
+        v.extend(teclas.iter().rev().map(|&k| ev(k, true)));
+        let n = unsafe { SendInput(v.len() as u32, v.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
+        if n as usize == v.len() { Ok(()) } else { Err("Windows no ha dejado pulsar las teclas (¿hay una ventana de administrador delante?)".into()) }
+    }
+
+    pub fn ejecutar(a: &Accion) -> Result<(), String> {
+        match a {
+            Accion::Abrir { ruta, args } => abrir(ruta, args),
+            Accion::Web { url } => abrir(url, ""),
+            Accion::Atajo { teclas } => pulsar(&teclas_de(teclas).ok_or("atajo no válido")?),
+            Accion::Multimedia { tecla } => pulsar(&[match tecla.as_str() {
+                "play" => 0xB3,
+                "siguiente" => 0xB0,
+                "anterior" => 0xB1,
+                "subir" => 0xAF,
+                "bajar" => 0xAE,
+                _ => 0xAD,
+            }]),
+            Accion::Captura { modo } => pulsar(if modo == "pantalla" { &[0x5B, 0x2C] } else { &[0x5B, 0x10, 0x53] }),
+            Accion::Bloquear => {
+                if unsafe { LockWorkStation() } != 0 { Ok(()) } else { Err("no se ha podido bloquear".into()) }
+            }
+            Accion::Comando { linea } => std::process::Command::new("cmd")
+                .arg("/C")
+                .raw_arg(linea)
+                .creation_flags(0x0800_0000) // sin ventana de consola
+                .spawn()
+                .map(|_| ())
+                .map_err(|e| format!("no se ha podido ejecutar la orden: {e}")),
+            Accion::Nada => Ok(()),
+        }
+    }
+}
+
+#[cfg(not(windows))]
+mod sistema {
+    use super::Accion;
+    /// Fuera de Windows (pruebas) solo se apunta qué se habría hecho.
+    pub fn ejecutar(a: &Accion) -> Result<(), String> {
+        println!("[botón] {}", serde_json::to_string(a).unwrap_or_default());
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::teclas_de;
+    #[test]
+    fn atajos() {
+        assert_eq!(teclas_de("Ctrl+Shift+Esc"), Some(vec![0x11, 0x10, 0x1B]));
+        assert_eq!(teclas_de("win + d"), Some(vec![0x5B, 0x44]));
+        assert_eq!(teclas_de("Alt+F4"), Some(vec![0x12, 0x73]));
+        assert_eq!(teclas_de("Ctrl+F25"), None);
+        assert_eq!(teclas_de("Ctrl+Cosa"), None);
+        assert_eq!(teclas_de(""), None);
+    }
+}

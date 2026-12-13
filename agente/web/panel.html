@@ -183,6 +183,32 @@
   .musica.vacia .nada { display: grid; }
   .musica.vacia .arriba, .musica.vacia .barra-cancion, .musica.vacia .mandos { visibility: hidden; }
 
+  /* ---------- botones (tipo Stream Deck) ---------- */
+  .teclas { height: 100%; display: grid; gap: var(--hueco); justify-content: center; align-content: center;
+            grid-template-columns: repeat(var(--cols), var(--lado)); grid-template-rows: repeat(var(--filas), var(--lado)); }
+  .tecla { padding: 0; align-items: center; justify-content: center; gap: 9%; cursor: pointer; color: var(--texto); font: inherit;
+           transition: transform .2s cubic-bezier(.3,1.6,.5,1); touch-action: pan-x; }
+  .tecla .ti { width: 48%; aspect-ratio: 1; border-radius: 27%; display: grid; place-items: center; color: #fff; flex: none;
+               background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white) 0%, var(--color) 48%, color-mix(in srgb, var(--color) 78%, black) 100%);
+               box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.15), 0 8px 16px -6px color-mix(in srgb, var(--color) 75%, transparent); }
+  .tecla.claro .ti { color: #1b1c22; }
+  .tecla .ti svg { width: 56%; height: 56%; }
+  .tecla .tn { font-size: clamp(10px, 1.5vw, 13px); font-weight: 600; max-width: 88%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tecla.pulsada { transform: scale(.9); transition-duration: .08s; }
+  .tecla .destello { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+                     box-shadow: inset 0 0 0 2.5px var(--color), inset 0 0 26px color-mix(in srgb, var(--color) 55%, transparent); }
+  .tecla.ok .destello { animation: destello .7s ease-out; }
+  .tecla.error .destello { --color: #ff4d4f; animation: destello 1s ease-out; }
+  .tecla.error { animation: temblar .38s; }
+  @keyframes destello { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes temblar { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  .hueco-tecla { border-radius: var(--radio); border: 1.5px dashed var(--pista); opacity: .6; }
+  .sin-teclas { height: 100%; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 15px; }
+  .mensaje { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -250%); z-index: 15; visibility: hidden;
+             padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #fff; background: rgba(160,30,40,.88);
+             box-shadow: 0 10px 30px rgba(0,0,0,.3); transition: transform .35s cubic-bezier(.3,1.4,.5,1), visibility .35s; max-width: 80vw; text-align: center; }
+  .mensaje.visible { transform: translate(-50%, 0); visibility: visible; }
+
   /* ---------- tarjetas pequeñas de la página de inicio ---------- */
   .mini { justify-content: space-between; padding: clamp(10px, 1.6vw, 14px); }
   .mini .valor { font-size: clamp(20px, 3.6vw, 30px); margin-top: 0; }
@@ -295,7 +321,7 @@
   </div></div>
 
   <!-- ===== Página 2: sistema ===== -->
-  <div class="pagina"><div class="rejilla sistema">
+  <div class="pagina" id="p-sistema"><div class="rejilla sistema">
     <section class="tarjeta cpu">
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">Procesador</span><span class="pastilla" id="cpu-t"></span></div>
       <div class="valor" id="cpu">–</div>
@@ -328,10 +354,12 @@
   </div></div>
 </div>
 <div class="puntos" id="puntos"></div>
+<div class="mensaje" id="mensaje"></div>
 
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
 <div class="girar">Gira el móvil para ver el panel en horizontal</div>
 
+<script src="/iconos.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -361,17 +389,21 @@ function icono(el, n) { if (el.dataset.puesto !== n) { el.innerHTML = svg(n); el
 for (const el of document.querySelectorAll("[data-i]")) icono(el, el.dataset.i);
 
 // ---------- páginas ----------
-const paginas = $("paginas"), nPaginas = paginas.children.length;
-$("puntos").innerHTML = "<i></i>".repeat(nPaginas);
-let paginaActual = Math.min(nPaginas - 1, +localStorage.getItem("pd-pagina") || 0);
+const paginas = $("paginas");
+let nPaginas = paginas.children.length;
+function puntos() { nPaginas = paginas.children.length; $("puntos").innerHTML = "<i></i>".repeat(nPaginas); }
+// la página en la que lo dejaste se recupera cuando ya están todas (las de botones llegan del PC)
+const paginaInicial = +localStorage.getItem("pd-pagina") || 0;
+let paginaActual = paginaInicial, restaurada = false;
 function marcarPagina() {
   const i = Math.round(paginas.scrollLeft / paginas.clientWidth);
   [...$("puntos").children].forEach((p, k) => p.classList.toggle("si", k === i));
-  if (i !== paginaActual) { paginaActual = i; localStorage.setItem("pd-pagina", i); }
+  if (i !== paginaActual) { paginaActual = i; if (restaurada) localStorage.setItem("pd-pagina", i); }
   document.body.classList.toggle("lejos-musica", paginaActual !== 0);
 }
 paginas.addEventListener("scroll", marcarPagina, { passive: true });
-requestAnimationFrame(() => { paginas.scrollLeft = paginaActual * paginas.clientWidth; marcarPagina(); });
+const irAPagina = (i) => { paginas.scrollLeft = Math.min(i, paginas.children.length - 1) * paginas.clientWidth; marcarPagina(); };
+requestAnimationFrame(() => { puntos(); irAPagina(paginaInicial); });
 
 // ---------- reloj (hora del móvil) ----------
 const fmtHora = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
@@ -433,7 +465,8 @@ function dibujarGraficas(ahora) {
 // Un solo bucle de dibujo para todo. El navegador lo para solo con la pantalla apagada o la app en segundo plano,
 // y las gráficas solo se dibujan si su página se está viendo.
 function fotograma(ahora) {
-  if (paginaActual === 1 || paginas.scrollLeft % paginas.clientWidth !== 0) dibujarGraficas(ahora);
+  const rs = $("p-sistema").getBoundingClientRect();
+  if (rs.left < innerWidth && rs.right > 0) dibujarGraficas(ahora);   // solo si se ve la página Sistema
   avanzarCancion();
   requestAnimationFrame(fotograma);
 }
@@ -510,7 +543,7 @@ function colocar() {
 }
 let esperaVidrio = 0;
 addEventListener("resize", () => {
-  colocar(); paginas.scrollLeft = paginaActual * paginas.clientWidth;
+  construirTeclas(); colocar(); irAPagina(paginaActual);
   clearTimeout(esperaVidrio); esperaVidrio = setTimeout(vidrio, 250);
 });
 
@@ -623,6 +656,7 @@ function pintar(d) {
        <div class="barra"><i style="width:${(u.usadoGb / u.totalGb * 100).toFixed(1)}%"></i></div></div>`).join("");
   }
   if ("musica" in d) pintarMusica(e.musica);
+  if (d.botones) construirTeclas();
   if (d.volumen) pintarVolumen(e.volumen);
 }
 
@@ -795,6 +829,83 @@ function pintarVolumen(v) {
   verVolumen(v.nivel, v.silencio);
 }
 
+// ---------- botones (tipo Stream Deck) ----------
+// Caben tantos como dé la pantalla: con 3 filas, unos 6-7 por fila en un móvil normal. Si hay más, se crean más páginas.
+// El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
+let disposicion = "";
+function construirTeclas() {
+  const b = estado.botones;
+  if (!b) return;
+  const ref = paginas.children[0], cs = getComputedStyle(ref);
+  const W = ref.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = ref.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const hueco = parseFloat(getComputedStyle(document.querySelector(".inicio")).columnGap) || 10;
+  const filas = b.filas || 3;
+  const lado = Math.floor((H - hueco * (filas - 1)) / filas);
+  const cols = Math.max(1, Math.floor((W + hueco) / (lado + hueco)));
+  const clave = JSON.stringify([b, lado, cols]);
+  if (clave === disposicion) return;
+  disposicion = clave;
+  for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
+  const porPagina = filas * cols, lista = b.lista;
+  const grupos = [];
+  for (let i = 0; i < lista.length; i += porPagina) grupos.push(lista.slice(i, i + porPagina));
+  if (!grupos.length) grupos.push([]);
+  for (const grupo of grupos) {
+    const pag = document.createElement("div");
+    pag.className = "pagina pagina-teclas";
+    if (!grupo.length) pag.innerHTML = '<div class="sin-teclas">Añade botones desde la página del PC («Botones del panel»).</div>';
+    else {
+      const rej = document.createElement("div");
+      rej.className = "teclas";
+      rej.style.cssText = `--cols:${cols};--filas:${filas};--lado:${lado}px`;
+      for (const t of grupo) {
+        const el = document.createElement("button");
+        el.className = "tarjeta tecla" + (claroColor(t.color) ? " claro" : "");
+        el.style.setProperty("--color", t.color);
+        el.dataset.id = t.id;
+        el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span class="tn"></span><span class="destello"></span>`;
+        el.querySelector(".tn").textContent = t.nombre;
+        rej.appendChild(el);
+      }
+      // huecos libres, como las teclas vacías de un Stream Deck
+      for (let i = grupo.length; i < porPagina; i++) rej.appendChild(Object.assign(document.createElement("div"), { className: "hueco-tecla" }));
+      pag.appendChild(rej);
+    }
+    paginas.insertBefore(pag, $("p-sistema"));
+  }
+  puntos(); colocar();
+  if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(paginaActual);
+}
+function claroColor(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190;
+}
+// pulsar: se hunde al tocar, vibra, y al contestar el PC destella (o tiembla en rojo si algo ha fallado)
+const pendientes = new Map();
+paginas.addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".tecla"); if (t) { t.classList.add("pulsada"); vibrar(); } });
+for (const tipo of ["pointerup", "pointercancel", "pointerleave"])
+  paginas.addEventListener(tipo, () => { for (const t of paginas.querySelectorAll(".tecla.pulsada")) t.classList.remove("pulsada"); }, true);
+paginas.addEventListener("click", (ev) => {
+  const t = ev.target.closest(".tecla");
+  if (!t) return;
+  if (!ws || ws.readyState !== 1) return respuestaTecla(t.dataset.id, false, "No hay conexión con el PC");
+  ws.send(JSON.stringify({ t: "tecla", id: t.dataset.id }));
+  clearTimeout(pendientes.get(t.dataset.id));
+  pendientes.set(t.dataset.id, setTimeout(() => respuestaTecla(t.dataset.id, false, "El PC no ha contestado"), 4000));
+});
+function respuestaTecla(id, ok, error) {
+  clearTimeout(pendientes.get(id)); pendientes.delete(id);
+  const t = paginas.querySelector(`.tecla[data-id="${CSS.escape(id)}"]`);
+  if (t) { t.classList.remove("ok", "error"); void t.offsetWidth; t.classList.add(ok ? "ok" : "error"); }
+  if (!ok) { vibrar(); mensaje(error || "No se ha podido hacer"); }
+}
+let mensajeTimer = 0;
+function mensaje(texto) {
+  $("mensaje").textContent = texto; $("mensaje").classList.add("visible");
+  clearTimeout(mensajeTimer); mensajeTimer = setTimeout(() => $("mensaje").classList.remove("visible"), 3500);
+}
+
 // ---------- el tiempo ----------
 // Lo pide el propio móvil a Open-Meteo (servicio gratuito, sin cuentas ni claves) como mucho cada 10-15 minutos. Solo se
 // manda la posición redondeada (a 1-2 km). La ciudad se elige en el PC; si no hay, se usa la ubicación del móvil si le das permiso.
@@ -889,6 +1000,7 @@ function conectar() {
   ws.onopen = () => { espera = 500; conectado(true); ping(); };
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
+    if (msg.t === "tecla") return respuestaTecla(msg.id, msg.ok, msg.error);
     if (msg.t === "pong") {
       const idaVuelta = performance.now() - msg.n;
       latencia = Math.round(idaVuelta); conectado(true);

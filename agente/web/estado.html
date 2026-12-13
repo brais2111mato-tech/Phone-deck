@@ -52,6 +52,37 @@
   .colores button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
   .colores button.auto { width: auto; padding: 0 14px; border-radius: 999px; background: conic-gradient(from 90deg, #7aa2ff, #c38bff, #ff8bb3, #ffc46b, #7be0b0, #7aa2ff); color: #111; font-size: 13px; }
   .colores button.elegido, #cristales button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .botonera { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
+  .mini-tecla { aspect-ratio: 1; border-radius: 20px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8%;
+                background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 600; position: relative; }
+  .mini-tecla .ti { width: 46%; aspect-ratio: 1; border-radius: 27%; display: grid; place-items: center; color: #fff;
+                    background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white), var(--color) 48%, color-mix(in srgb, var(--color) 78%, black));
+                    box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 12px -5px color-mix(in srgb, var(--color) 75%, transparent); }
+  .mini-tecla.claro .ti { color: #1b1c22; }
+  .mini-tecla .ti svg { width: 56%; height: 56%; }
+  .mini-tecla span:last-child { max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-tecla.elegida { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .mini-tecla.nueva { border-style: dashed; font-size: 30px; font-weight: 300; opacity: .8; }
+  .mini-tecla.arrastrando { opacity: .4; }
+  .edicion { margin-top: 16px; padding: 16px; border-radius: 18px; background: rgba(0,0,0,.2); display: grid; gap: 14px; }
+  .edicion label.campo { display: grid; gap: 6px; font-size: 13px; opacity: .95; }
+  .edicion label.campo > span { font-weight: 600; opacity: .75; }
+  .edicion input[type=text], .edicion select, .edicion textarea { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25);
+                     background: rgba(0,0,0,.25); color: #fff; outline: none; width: 100%; box-sizing: border-box; }
+  .edicion textarea { min-height: 60px; font-family: ui-monospace, Consolas, monospace; }
+  .edicion select option { background: #1b1f33; }
+  .rejilla-iconos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; padding: 4px; }
+  .rejilla-iconos button { width: 40px; height: 40px; padding: 0; border-radius: 11px; display: grid; place-items: center; }
+  .rejilla-iconos button svg { width: 22px; height: 22px; }
+  .rejilla-iconos button.elegido { background: #fff; color: #0b1020; }
+  .muestras { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muestras button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
+  .muestras button.elegido { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.3); }
+  .muestras input[type=color] { width: 40px; height: 34px; border: 0; background: none; padding: 0; cursor: pointer; }
+  .aviso-rojo { color: #ff8787; font-size: 13px; min-height: 1em; }
+  .aviso-verde { color: #8ce99a; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .dos { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -66,6 +97,41 @@
     <div class="tarjeta"><h2>Red</h2><div class="valor" id="red">–</div><div class="detalle" id="red-d"></div></div>
     <div class="tarjeta"><h2>Disco</h2><div class="valor" id="disco">–</div><div class="detalle" id="disco-d"></div></div>
     <div class="tarjeta destacada"><h2>Este programa</h2><div class="valor" id="agente">–</div><div class="detalle" id="agente-d"></div></div>
+    <div class="tarjeta ancha">
+      <h2>Botones del panel</h2>
+      <div class="nota" style="margin:0">Son los botones tipo Stream Deck del móvil (desliza a la segunda página). Haz clic en uno para cambiarlo,
+        arrástralo para cambiarlo de sitio, o pulsa «+» para añadir otro. Los cambios llegan al móvil al momento.</div>
+      <div class="fila">
+        <span style="font-size:14px;opacity:.8">Tamaño:</span>
+        <span id="filas"><button data-f="2">Grandes (2 filas)</button> <button data-f="3">Normales (3 filas)</button></span>
+      </div>
+      <div class="botonera" id="botonera"></div>
+      <div class="edicion" id="edicion" hidden>
+        <div class="dos">
+          <label class="campo"><span>Nombre</span><input type="text" id="e-nombre" maxlength="40"></label>
+          <label class="campo"><span>Qué hace</span>
+            <select id="e-tipo">
+              <option value="abrir">Abrir un programa, archivo o carpeta</option>
+              <option value="web">Abrir una página web</option>
+              <option value="atajo">Pulsar un atajo de teclado</option>
+              <option value="multimedia">Tecla multimedia (música / volumen)</option>
+              <option value="captura">Captura de pantalla</option>
+              <option value="bloquear">Bloquear el PC</option>
+              <option value="comando">Ejecutar una orden (avanzado)</option>
+              <option value="nada">Nada (solo decorativo)</option>
+            </select></label>
+        </div>
+        <div id="e-campos"></div>
+        <div class="campo"><span style="font-size:13px;font-weight:600;opacity:.75">Color</span><div class="muestras" id="e-colores"></div></div>
+        <div class="campo"><span style="font-size:13px;font-weight:600;opacity:.75">Icono</span><div class="rejilla-iconos" id="e-iconos"></div></div>
+        <div class="fila" style="margin-top:0">
+          <button class="principal" id="e-probar">Probar en el PC</button>
+          <button id="e-izq">← Mover</button><button id="e-der">Mover →</button>
+          <button id="e-borrar">Borrar</button>
+          <span id="e-estado" class="aviso-rojo"></span>
+        </div>
+      </div>
+    </div>
     <div class="tarjeta ancha">
       <h2>Aspecto del panel</h2>
       <div class="nota" style="margin:0 0 10px">Elige el fondo: el móvil lo cambia al momento y el cristal y los colores se adaptan a él.</div>
@@ -129,6 +195,7 @@
     <div class="tarjeta"><h2>Mensajes recibidos</h2><div class="valor" id="msgs">0</div><div class="detalle" id="msgs-d"></div></div>
   </div>
 </main>
+<script src="/iconos.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -367,6 +434,161 @@ function conectar() {
   };
 }
 conectar();
+
+// ---------- editor de botones ----------
+let botones = { filas: 3, lista: [] }, elegido = null, guardarTimer = 0;
+const ACCION_NUEVA = { abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
+                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {} };
+const claroColor = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190; };
+
+async function cargarBotones() {
+  botones = await (await fetch("/api/botones")).json();
+  pintarBotonera();
+}
+function pintarBotonera() {
+  for (const b of $("filas").children) { b.classList.toggle("principal", +b.dataset.f === botones.filas); b.onclick = () => { botones.filas = +b.dataset.f; pintarBotonera(); guardar(); }; }
+  const caja = $("botonera");
+  caja.innerHTML = "";
+  botones.lista.forEach((t, i) => {
+    const el = document.createElement("button");
+    el.className = "mini-tecla" + (claroColor(t.color) ? " claro" : "") + (t.id === elegido ? " elegida" : "");
+    el.style.setProperty("--color", t.color);
+    el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span></span>`;
+    el.lastChild.textContent = t.nombre;
+    el.onclick = () => { elegido = t.id; pintarBotonera(); };
+    // arrastrar para cambiar el orden
+    el.draggable = true;
+    el.ondragstart = (ev) => { ev.dataTransfer.setData("text/plain", String(i)); el.classList.add("arrastrando"); };
+    el.ondragend = () => el.classList.remove("arrastrando");
+    el.ondragover = (ev) => ev.preventDefault();
+    el.ondrop = (ev) => {
+      ev.preventDefault();
+      const de = +ev.dataTransfer.getData("text/plain");
+      if (de === i || isNaN(de)) return;
+      const [m] = botones.lista.splice(de, 1);
+      botones.lista.splice(i, 0, m);
+      pintarBotonera(); guardar();
+    };
+    caja.appendChild(el);
+  });
+  const mas = document.createElement("button");
+  mas.className = "mini-tecla nueva"; mas.textContent = "+"; mas.title = "Añadir un botón";
+  mas.onclick = () => {
+    const id = "b" + Date.now().toString(36);
+    botones.lista.push({ id, nombre: "Nuevo", icono: "estrella", color: COLORES_BOTON[botones.lista.length % 9], accion: { tipo: "nada" } });
+    elegido = id; pintarBotonera(); guardar();
+    $("e-nombre").focus(); $("e-nombre").select();
+  };
+  caja.appendChild(mas);
+  pintarEdicion();
+}
+
+function actual() { return botones.lista.find((t) => t.id === elegido); }
+function pintarEdicion() {
+  const t = actual();
+  $("edicion").hidden = !t;
+  if (!t) return;
+  if (document.activeElement !== $("e-nombre")) $("e-nombre").value = t.nombre;
+  $("e-tipo").value = t.accion.tipo;
+  // colores
+  const col = $("e-colores");
+  col.innerHTML = "";
+  for (const c of COLORES_BOTON) {
+    const b = document.createElement("button");
+    b.style.background = c; if (c === t.color) b.className = "elegido";
+    b.onclick = () => cambiar((x) => (x.color = c));
+    col.appendChild(b);
+  }
+  const libre = document.createElement("input");
+  libre.type = "color"; libre.value = t.color; libre.title = "Otro color";
+  libre.oninput = () => cambiar((x) => (x.color = libre.value), true);
+  col.appendChild(libre);
+  // iconos
+  const ic = $("e-iconos");
+  if (!ic.children.length) {
+    for (const [n, [nombre]] of Object.entries(ICONOS_BOTON)) {
+      const b = document.createElement("button");
+      b.dataset.n = n; b.title = nombre; b.innerHTML = iconoBoton(n);
+      b.onclick = () => cambiar((x) => (x.icono = n));
+      ic.appendChild(b);
+    }
+  }
+  for (const b of ic.children) b.classList.toggle("elegido", b.dataset.n === t.icono);
+  pintarCampos(t);
+}
+
+function campo(etiqueta, html, nota) {
+  return `<label class="campo"><span>${etiqueta}</span>${html}${nota ? `<div class="nota" style="margin:0">${nota}</div>` : ""}</label>`;
+}
+let camposDe = null;
+function pintarCampos(t) {
+  const a = t.accion, caja = $("e-campos");
+  if (camposDe === t.id + a.tipo) return;           // no rehacer mientras escribes
+  camposDe = t.id + a.tipo;
+  const html = {
+    abrir: campo("Programa, archivo o carpeta", '<input type="text" id="c-ruta" placeholder="p. ej. C:\\Program Files\\Programa\\programa.exe   ·   notepad.exe   ·   ms-settings:">',
+             "Truco: en el Explorador, haz clic derecho en el archivo con <b>Mayús</b> pulsado → «Copiar como ruta», y pégalo aquí.") +
+           campo("Argumentos (opcional)", '<input type="text" id="c-args">'),
+    web: campo("Dirección web", '<input type="text" id="c-url" placeholder="https://…">'),
+    atajo: campo("Atajo", '<input type="text" id="c-teclas" placeholder="Haz clic aquí y pulsa la combinación (p. ej. Ctrl+Shift+M)">',
+             "También puedes escribirlo: Ctrl, Shift, Alt, Win, letras, números, F1-F24, Esc, Enter, Tab, Espacio, Supr, flechas (Arriba, Abajo…), ImprPant."),
+    multimedia: campo("Tecla", `<select id="c-tecla">${[["play", "Play / pausa"], ["siguiente", "Siguiente canción"], ["anterior", "Canción anterior"], ["subir", "Subir volumen"], ["bajar", "Bajar volumen"], ["silencio", "Silenciar"]].map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select>`),
+    captura: campo("Tipo", '<select id="c-modo"><option value="recorte">Recortar una parte (Win+Shift+S)</option><option value="pantalla">Pantalla completa, se guarda en Imágenes (Win+ImprPant)</option></select>'),
+    bloquear: '<div class="nota" style="margin:0">Bloquea Windows al momento (como Win+L).</div>',
+    comando: campo("Orden de la consola (cmd)", '<textarea id="c-linea" placeholder="p. ej. shutdown /s /t 0"></textarea>',
+             "Se ejecuta sin ventana, con tus permisos. Solo se puede cambiar desde aquí, desde el móvil nunca."),
+    nada: "",
+  }[a.tipo];
+  caja.innerHTML = html;
+  const enlazar = (id, prop) => { const el = $(id); if (!el) return; el.value = a[prop] ?? ""; el.oninput = () => cambiar((x) => (x.accion[prop] = el.value.replace(/^"(.*)"$/, "$1")), true); };
+  enlazar("c-ruta", "ruta"); enlazar("c-args", "args"); enlazar("c-url", "url"); enlazar("c-teclas", "teclas");
+  enlazar("c-tecla", "tecla"); enlazar("c-modo", "modo"); enlazar("c-linea", "linea");
+  const tk = $("c-teclas");
+  if (tk) tk.onkeydown = (ev) => {
+    if (ev.key === "Tab") return;
+    ev.preventDefault();
+    const nombres = { Control: "Ctrl", Meta: "Win", OS: "Win", Escape: "Esc", " ": "Espacio", ArrowUp: "Arriba", ArrowDown: "Abajo", ArrowLeft: "Izquierda",
+                      ArrowRight: "Derecha", Delete: "Supr", Backspace: "Retroceso", Home: "Inicio", End: "Fin", PageUp: "RePág", PageDown: "AvPág", PrintScreen: "ImprPant" };
+    if (["Control", "Shift", "Alt", "Meta", "OS", "AltGraph"].includes(ev.key)) return;
+    const partes = [];
+    if (ev.ctrlKey) partes.push("Ctrl"); if (ev.shiftKey) partes.push("Shift"); if (ev.altKey) partes.push("Alt"); if (ev.metaKey) partes.push("Win");
+    const k = nombres[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase() : ev.key);
+    partes.push(/^Digit\d$/.test(ev.code) ? ev.code.slice(5) : /^Key[A-Z]$/.test(ev.code) ? ev.code.slice(3) : k);
+    tk.value = partes.join("+");
+    cambiar((x) => (x.accion.teclas = tk.value), true);
+  };
+}
+
+function cambiar(fn, sinRepintar) {
+  const t = actual();
+  if (!t) return;
+  fn(t);
+  if (sinRepintar) { const el = [...$("botonera").children][botones.lista.indexOf(t)]; if (el) { el.style.setProperty("--color", t.color); el.lastChild.textContent = t.nombre; el.className = "mini-tecla elegida" + (claroColor(t.color) ? " claro" : ""); } }
+  else pintarBotonera();
+  guardar();
+}
+$("e-nombre").oninput = () => cambiar((x) => (x.nombre = $("e-nombre").value), true);
+$("e-tipo").onchange = () => cambiar((x) => (x.accion = { tipo: $("e-tipo").value, ...structuredClone(ACCION_NUEVA[$("e-tipo").value]) }));
+$("e-borrar").onclick = () => { botones.lista = botones.lista.filter((t) => t.id !== elegido); elegido = null; pintarBotonera(); guardar(); };
+const mover = (d) => { const i = botones.lista.indexOf(actual()), j = i + d; if (i < 0 || j < 0 || j >= botones.lista.length) return; [botones.lista[i], botones.lista[j]] = [botones.lista[j], botones.lista[i]]; pintarBotonera(); guardar(); };
+$("e-izq").onclick = () => mover(-1);
+$("e-der").onclick = () => mover(1);
+$("e-probar").onclick = async () => {
+  const r = await fetch("/api/botones/probar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(actual()) });
+  estadoEdicion(r.ok ? "Hecho ✓" : (await r.json().catch(() => ({}))).error || "No se ha podido", r.ok);
+};
+function estadoEdicion(texto, bien) { const e = $("e-estado"); e.textContent = texto; e.className = bien ? "aviso-rojo aviso-verde" : "aviso-rojo"; }
+
+// se guarda solo, medio segundo después del último cambio (y el móvil lo recibe al momento)
+function guardar() {
+  clearTimeout(guardarTimer);
+  guardarTimer = setTimeout(async () => {
+    const r = await fetch("/api/botones", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(botones) });
+    if (r.ok) estadoEdicion("Guardado", true);
+    else estadoEdicion((await r.json().catch(() => ({}))).error || "No se ha podido guardar", false);
+  }, 450);
+}
+cargarBotones();
 </script>
 </body>
 </html>

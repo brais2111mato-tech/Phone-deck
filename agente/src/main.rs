@@ -6,6 +6,7 @@
 // Sin ventana de consola en Windows: el programa vive en la bandeja del sistema.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod acciones;
 mod adb;
 mod config;
 mod hub;
@@ -60,6 +61,7 @@ fn main() {
     };
     // El aspecto del panel va con los datos: al cambiarlo en el PC, el móvil lo cambia al momento.
     servidor::publicar_apariencia(&hub, &almacen);
+    servidor::publicar_botones(&hub, &almacen);
     musica::iniciar(hub.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
     let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
