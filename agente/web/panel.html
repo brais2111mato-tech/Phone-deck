@@ -110,49 +110,76 @@
   .cielo b { display: block; font-size: min(6.2cqw, 6cqh); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cielo span { display: block; font-size: min(5.4cqw, 5.2cqh); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
-  /* ---------- música ---------- */
-  .musica { grid-area: musica; padding: clamp(13px, 2.1vw, 18px); gap: clamp(8px, 1.6vh, 12px); justify-content: space-between; }
-  .caratula-fondo { position: absolute; inset: 0; z-index: -2; background: center / cover no-repeat; opacity: 0; transition: opacity .6s ease; }
-  .caratula-fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.42)); }
+  /* ---------- música (estilo "Ahora suena") ----------
+     El fondo son dos copias muy desenfocadas de la carátula girando despacio (solo mientras suena y se ve la página):
+     es una animación que hace la tarjeta gráfica del móvil, casi sin gastar. */
+  .musica { grid-area: musica; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
+  .caratula-fondo { position: absolute; inset: 0; z-index: -2; overflow: hidden; opacity: 0; transition: opacity .8s ease; background: #222 var(--img) center / cover; }
+  .caratula-fondo i { position: absolute; width: 170%; aspect-ratio: 1; background: var(--img) center / cover; border-radius: 50%;
+                      animation: girar 46s linear infinite; will-change: transform; }
+  .caratula-fondo i:nth-child(1) { left: -30%; top: -75%; }
+  .caratula-fondo i:nth-child(2) { right: -45%; bottom: -85%; animation-duration: 64s; animation-direction: reverse; opacity: .85; }
+  .caratula-fondo i:nth-child(3) { left: 10%; top: 10%; width: 90%; animation-duration: 80s; opacity: .55; }
+  .caratula-fondo::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--oscuro, .25)); transition: background .8s; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .musica:not(.sonando) .caratula-fondo i, body.lejos-musica .caratula-fondo i { animation-play-state: paused; }
   .musica.con-caratula .caratula-fondo { opacity: 1; }
-  .musica.con-caratula { --texto: #fff; --suave: rgba(255,255,255,.72); --pista: rgba(255,255,255,.24); color: #fff; }
-  .musica .arriba { display: flex; gap: clamp(12px, 2.2vw, 18px); min-height: 0; flex: 1; align-items: center; }
-  .portada { height: 100%; max-height: 100%; aspect-ratio: 1; border-radius: clamp(12px, 2vw, 18px); flex: none; overflow: hidden; position: relative;
+  .musica.con-caratula { --texto: #fff; --suave: rgba(255,255,255,.62); --pista: rgba(255,255,255,.22); color: #fff; }
+  .musica.con-caratula::after { box-shadow: inset 0 1px 0.5px rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1); background: none; }
+  .musica .arriba { display: flex; gap: clamp(14px, 2.6vw, 22px); min-height: 0; flex: 1; align-items: center; }
+  .portada { height: 100%; max-height: 100%; aspect-ratio: 1; border-radius: clamp(9px, 1.5vw, 13px); flex: none; overflow: hidden; position: relative;
              background: linear-gradient(145deg, color-mix(in srgb, var(--a1) 60%, #222), color-mix(in srgb, var(--a2) 60%, #111));
-             box-shadow: 0 12px 28px -8px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.12); display: grid; place-items: center; }
+             box-shadow: 0 18px 36px -10px rgba(0,0,0,.55), 0 0 0 .5px rgba(255,255,255,.1); display: grid; place-items: center;
+             transition: transform .55s cubic-bezier(.34,1.45,.55,1), box-shadow .55s; }
+  /* en pausa la carátula se encoge un poco, como en el iPhone */
+  .musica:not(.sonando) .portada { transform: scale(.86); box-shadow: 0 8px 18px -8px rgba(0,0,0,.45); }
   .portada svg { width: 40%; height: 40%; color: rgba(255,255,255,.8); }
-  .portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+  .portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; }
   .portada img.lista { opacity: 1; }
-  .info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .app { align-self: flex-start; font-size: clamp(10px, 1.4vw, 11.5px); font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--pista); margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+  .info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .linea { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .linea.corta { mask-image: none; -webkit-mask-image: none; }
+  .linea span { display: inline-block; }
+  /* títulos largos: se desplazan solos de vez en cuando */
+  .linea.larga span { animation: correr var(--dur, 12s) ease-in-out infinite; padding-right: 2.5em; }
+  @keyframes correr { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--hasta)); } }
+  .titulo { font-size: clamp(17px, 2.8vw, 24px); font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+  .artista { font-size: clamp(14px, 2.3vw, 19px); font-weight: 500; color: var(--suave); line-height: 1.25; }
+  .app { font-size: clamp(10px, 1.4vw, 12px); font-weight: 600; color: var(--suave); margin-top: 6px; display: flex; align-items: center; gap: 5px; opacity: .85; }
   .app:empty { display: none; }
-  .titulo { font-size: clamp(17px, 2.9vw, 25px); font-weight: 700; letter-spacing: -.025em; line-height: 1.12;
-            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .artista { font-size: clamp(12px, 1.9vw, 16px); font-weight: 500; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .deslizador { position: relative; height: 22px; display: flex; align-items: center; touch-action: none; cursor: pointer; }
-  .deslizador .riel { position: relative; flex: 1; height: 5px; border-radius: 3px; background: var(--pista); overflow: hidden; transition: height .15s; }
-  .deslizador .relleno { position: absolute; inset: 0; background: var(--texto); border-radius: 3px; transform-origin: left; transform: scaleX(0); }
-  .deslizador.activo .riel { height: 9px; }
-  .deslizador.apagado { pointer-events: none; opacity: .4; }
-  .tiempos { display: flex; justify-content: space-between; font-size: clamp(10px, 1.35vw, 11.5px); color: var(--suave); font-variant-numeric: tabular-nums; margin-top: -2px; }
-  .mandos { display: flex; align-items: center; justify-content: space-between; padding: 0 2%; }
-  .boton { width: clamp(36px, 6vw, 46px); height: clamp(36px, 6vw, 46px); border-radius: 50%; display: grid; place-items: center; position: relative;
-           transition: transform .12s ease, background .2s, opacity .2s; }
-  .boton svg { width: 54%; height: 54%; }
-  .boton:active { transform: scale(.86); background: var(--pista); }
-  .boton:disabled { opacity: .3; pointer-events: none; }
-  .boton.encendido { color: var(--a1); }
-  .musica.con-caratula .boton.encendido { color: #fff; background: rgba(255,255,255,.22); }
-  .boton.encendido::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 2px; background: currentColor; }
-  .boton .uno { position: absolute; font-size: 9px; font-weight: 800; top: 50%; left: 50%; transform: translate(-50%, -48%); }
-  .boton.grande { width: clamp(50px, 8.6vw, 64px); height: clamp(50px, 8.6vw, 64px); background: var(--texto); color: #111; box-shadow: 0 8px 20px -6px rgba(0,0,0,.45); }
-  :root[data-tema="claro"] .musica:not(.con-caratula) .boton.grande { color: #fff; }
-  .boton.grande svg { width: 42%; height: 42%; }
-  .volumen { display: flex; align-items: center; gap: 10px; }
-  .volumen .boton { width: 30px; height: 30px; flex: none; }
+  .app::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+  .deslizador { position: relative; height: 24px; display: flex; align-items: center; touch-action: none; cursor: pointer; }
+  .deslizador .riel { position: relative; flex: 1; height: 6px; border-radius: 4px; background: var(--pista); overflow: hidden; transition: height .2s cubic-bezier(.3,1.4,.6,1); }
+  .deslizador .relleno { position: absolute; inset: 0; background: var(--texto); opacity: .78; border-radius: 4px; transform-origin: left; transform: scaleX(0); }
+  .deslizador.activo .riel { height: 12px; }
+  .deslizador.activo .relleno { opacity: 1; }
+  .deslizador.apagado { pointer-events: none; opacity: .45; }
+  .tiempos { display: flex; justify-content: space-between; font-size: clamp(10px, 1.35vw, 11.5px); font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; margin-top: -3px; }
+  .mandos { display: flex; align-items: center; justify-content: space-between; padding: 0 1%; }
+  .boton { width: clamp(38px, 6.4vw, 50px); height: clamp(38px, 6.4vw, 50px); border-radius: 50%; display: grid; place-items: center; position: relative;
+           transition: transform .18s cubic-bezier(.3,1.5,.6,1), opacity .2s; }
+  .boton::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: var(--texto); opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s; }
+  .boton:active { transform: scale(.82); }
+  .boton:active::before { opacity: .14; transform: scale(1); transition-duration: 0s; }
+  .boton svg { width: 56%; height: 56%; position: relative; }
+  .boton:disabled { opacity: .28; pointer-events: none; }
+  .boton.lado { width: clamp(30px, 5vw, 38px); height: clamp(30px, 5vw, 38px); border-radius: 9px; color: var(--suave); }
+  .boton.lado::before { border-radius: 9px; }
+  .boton.lado svg { width: 60%; height: 60%; }
+  /* aleatorio / repetir encendidos: cuadradito claro con el icono oscuro */
+  .boton.lado.encendido { background: var(--texto); color: #111; }
+  :root[data-tema="claro"] .musica:not(.con-caratula) .boton.lado.encendido { color: #fff; }
+  .boton .uno { position: absolute; font-size: 8px; font-weight: 800; top: 50%; left: 50%; transform: translate(-50%, -46%); }
+  .boton.salto { width: clamp(46px, 7.6vw, 58px); height: clamp(46px, 7.6vw, 58px); }
+  .boton.salto svg { width: 62%; height: 62%; }
+  .boton.grande { width: clamp(56px, 9.6vw, 72px); height: clamp(56px, 9.6vw, 72px); }
+  .boton.grande svg { width: 62%; height: 62%; }
+  .volumen { display: flex; align-items: center; gap: 10px; color: var(--suave); }
+  .volumen svg { width: 18px; height: 18px; flex: none; }
   .volumen .deslizador { flex: 1; }
-  .volumen span { font-size: clamp(10px, 1.35vw, 11.5px); color: var(--suave); font-variant-numeric: tabular-nums; width: 2.4em; text-align: right; }
-  .nada { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--suave); font-size: 14px; padding: 20px; }
+  .volumen button { display: grid; place-items: center; width: 26px; height: 26px; color: var(--suave); }
+  .volumen button.silenciado { color: #ff6b6b; }
+  .nada { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--suave); font-size: 14px; padding: 20px; line-height: 1.5; }
   .musica.vacia .nada { display: grid; }
   .musica.vacia .arriba, .musica.vacia .barra-cancion, .musica.vacia .mandos { visibility: hidden; }
 
@@ -225,13 +252,13 @@
     </section>
 
     <section class="tarjeta musica vacia" id="musica">
-      <div class="caratula-fondo" id="m-fondo"></div>
+      <div class="caratula-fondo" id="m-fondo"><i></i><i></i><i></i></div>
       <div class="arriba">
         <div class="portada" id="m-portada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
         <div class="info">
+          <div class="linea titulo" id="m-titulo"><span></span></div>
+          <div class="linea artista" id="m-artista"><span></span></div>
           <div class="app" id="m-app"></div>
-          <div class="titulo" id="m-titulo"></div>
-          <div class="artista" id="m-artista"></div>
         </div>
       </div>
       <div class="barra-cancion">
@@ -239,16 +266,16 @@
         <div class="tiempos"><span id="m-pos">0:00</span><span id="m-dur">0:00</span></div>
       </div>
       <div class="mandos">
-        <button class="boton" id="b-aleatorio" aria-label="Aleatorio" data-i="aleatorio"></button>
-        <button class="boton" id="b-anterior" aria-label="Anterior" data-i="anterior"></button>
+        <button class="boton lado" id="b-aleatorio" aria-label="Aleatorio" data-i="aleatorio"></button>
+        <button class="boton salto" id="b-anterior" aria-label="Anterior" data-i="anterior"></button>
         <button class="boton grande" id="b-play" aria-label="Reproducir o pausar" data-i="play"></button>
-        <button class="boton" id="b-siguiente" aria-label="Siguiente" data-i="siguiente"></button>
-        <button class="boton" id="b-repetir" aria-label="Repetir" data-i="repetir"></button>
+        <button class="boton salto" id="b-siguiente" aria-label="Siguiente" data-i="siguiente"></button>
+        <button class="boton lado" id="b-repetir" aria-label="Repetir" data-i="repetir"></button>
       </div>
       <div class="volumen">
-        <button class="boton" id="b-silencio" aria-label="Silenciar" data-i="vol2"></button>
+        <button id="b-silencio" aria-label="Silenciar" data-i="volmin"></button>
         <div class="deslizador" id="m-volumen"><div class="riel"><div class="relleno" id="m-volumen-r"></div></div></div>
-        <span id="m-vol">–</span>
+        <span data-i="vol2"></span>
       </div>
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
@@ -319,11 +346,12 @@ const ICONOS = {
   red: '<path d="M8 4v14M8 18l-3.5-3.5M8 18l3.5-3.5M16 20V6M16 6l-3.5 3.5M16 6l3.5 3.5"/>',
   disco: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 14.5h18"/><circle cx="16.5" cy="17" r=".9" fill="currentColor"/>',
   aleatorio: '<path d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 3.8c1.1 1.7 2.3 2.6 4.3 2.6H21M17.5 13.5 21 17l-3.5 3.5M3 17h3.5c1.3 0 2.2-.4 3-1.1M21 7h-3.5c-1.3 0-2.2.4-3 1.1M17.5 3.5 21 7l-3.5 3.5"/>',
-  anterior: '<path d="M18.5 5.5v13L8.5 12z" fill="currentColor"/><path d="M6 5.5v13" stroke-width="2.6"/>',
-  siguiente: '<path d="M5.5 5.5v13l10-6.5z" fill="currentColor"/><path d="M18 5.5v13" stroke-width="2.6"/>',
-  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
-  pausa: '<rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/>',
+  anterior: '<path fill="currentColor" stroke="none" d="M11.6 6.3c.6-.4 1.4 0 1.4.7v10c0 .7-.8 1.1-1.4.7L4.6 12.7a.8.8 0 0 1 0-1.4zM21.6 6.3c.6-.4 1.4 0 1.4.7v10c0 .7-.8 1.1-1.4.7l-7-5a.8.8 0 0 1 0-1.4z" transform="translate(-1.8 0)"/>',
+  siguiente: '<path fill="currentColor" stroke="none" d="M12.4 6.3c-.6-.4-1.4 0-1.4.7v10c0 .7.8 1.1 1.4.7l7-5a.8.8 0 0 0 0-1.4zM2.4 6.3C1.8 5.9 1 6.3 1 7v10c0 .7.8 1.1 1.4.7l7-5a.8.8 0 0 0 0-1.4z" transform="translate(1.8 0)"/>',
+  play: '<path fill="currentColor" stroke="none" d="M7.2 4.4c-.8-.5-1.7.1-1.7 1v13.2c0 .9.9 1.5 1.7 1l10.9-6.6c.7-.5.7-1.5 0-2z" transform="translate(1 0)"/>',
+  pausa: '<rect x="5.2" y="4.2" width="4.6" height="15.6" rx="1.4" fill="currentColor" stroke="none"/><rect x="14.2" y="4.2" width="4.6" height="15.6" rx="1.4" fill="currentColor" stroke="none"/>',
   repetir: '<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/>',
+  volmin: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>',
   vol0: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   vol1: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>',
   vol2: '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18.5 6.5a8 8 0 0 1 0 11"/>',
@@ -340,6 +368,7 @@ function marcarPagina() {
   const i = Math.round(paginas.scrollLeft / paginas.clientWidth);
   [...$("puntos").children].forEach((p, k) => p.classList.toggle("si", k === i));
   if (i !== paginaActual) { paginaActual = i; localStorage.setItem("pd-pagina", i); }
+  document.body.classList.toggle("lejos-musica", paginaActual !== 0);
 }
 paginas.addEventListener("scroll", marcarPagina, { passive: true });
 requestAnimationFrame(() => { paginas.scrollLeft = paginaActual * paginas.clientWidth; marcarPagina(); });
@@ -615,10 +644,10 @@ function pintarMusica(m) {
   const tarjeta = $("musica");
   tarjeta.classList.toggle("vacia", !m);
   if (!m) { ponerCaratula(null); return; }
-  $("m-app").textContent = m.app || "";
-  $("m-titulo").textContent = m.titulo || "Sin título";
-  $("m-artista").textContent = [m.artista, m.album].filter(Boolean).join(" · ");
-  $("m-dur").textContent = m.durMs ? mmss(m.durMs) : "";
+  $("m-app").textContent = m.app ? `Desde ${m.app}` : "";
+  linea($("m-titulo"), m.titulo || "Sin título");
+  linea($("m-artista"), [m.artista, m.album].filter(Boolean).join(" — "));
+  tarjeta.classList.toggle("sonando", m.sonando);
   icono($("b-play"), m.sonando ? "pausa" : "play");
   $("b-play").disabled = !m.puede.alternar;
   $("b-anterior").disabled = !m.puede.anterior;
@@ -632,6 +661,34 @@ function pintarMusica(m) {
   ponerCaratula(m.caratula);
 }
 
+// texto en una línea; si no cabe, se desplaza solo de vez en cuando (como en Apple Music)
+function linea(el, texto) {
+  const span = el.firstElementChild;
+  if (span.textContent === texto && el.dataset.medido) return;
+  span.textContent = texto;
+  el.classList.remove("larga", "corta");
+  requestAnimationFrame(() => {
+    const sobra = span.offsetWidth - el.clientWidth;
+    el.dataset.medido = "1";
+    if (sobra > 2) {
+      el.classList.add("larga");
+      el.style.setProperty("--hasta", `-${sobra + 30}px`);
+      el.style.setProperty("--dur", `${Math.max(9, (sobra + 30) / 22 + 6)}s`);
+    } else el.classList.add("corta");
+  });
+}
+
+// ¿la carátula es clara? Entonces se oscurece más el fondo para que se lea bien el texto blanco.
+function luzDe(img) {
+  const c = document.createElement("canvas"); c.width = c.height = 12;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(img, 0, 0, 12, 12);
+  const d = x.getImageData(0, 0, 12, 12).data;
+  let l = 0;
+  for (let i = 0; i < d.length; i += 4) l += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+  return l / 144;
+}
+
 function ponerCaratula(id) {
   if (id === caratulaActual) return;
   caratulaActual = id;
@@ -643,11 +700,12 @@ function ponerCaratula(id) {
     portada.appendChild(img);
     requestAnimationFrame(() => img.classList.add("lista"));
     if (viejo) setTimeout(() => viejo.remove(), 400);
-    // fondo de la tarjeta: la carátula muy desenfocada
-    const url = await desenfocar(img, 72, 48, 6, 1.6);
+    // fondo de la tarjeta: la carátula muy desenfocada y con más color
+    const url = await desenfocar(img, 64, 64, 5, 1.9);
     if (id !== caratulaActual || !url) return;
     const f = $("m-fondo"), ant = f.dataset.url;
-    f.style.backgroundImage = `url("${url}")`; f.dataset.url = url;
+    f.style.setProperty("--img", `url("${url}")`); f.dataset.url = url;
+    f.style.setProperty("--oscuro", (0.2 + Math.max(0, luzDe(img) - 0.4) * 0.75).toFixed(2));
     $("musica").classList.add("con-caratula");
     if (ant) setTimeout(() => URL.revokeObjectURL(ant), 1000);
   };
@@ -661,7 +719,10 @@ function avanzarCancion() {
   const p = posicionActual();
   $("m-progreso-r").style.transform = `scaleX(${cancion.durMs ? p / cancion.durMs : 0})`;
   const s = Math.floor(p / 1000);
-  if (s !== ultimoSegundo) { ultimoSegundo = s; $("m-pos").textContent = mmss(p); }
+  if (s !== ultimoSegundo) {
+    ultimoSegundo = s; $("m-pos").textContent = mmss(p);
+    $("m-dur").textContent = cancion.durMs ? "-" + mmss(Math.max(0, cancion.durMs - p)) : "";
+  }
 }
 
 // botones (con respuesta inmediata: no se espera a que conteste el PC)
@@ -671,6 +732,7 @@ pulsar("b-play", () => {
   const p = posicionActual();
   cancion.sonando = !cancion.sonando; cancion.posMs = p; cancion.marcaMs = ahoraPc();
   icono($("b-play"), cancion.sonando ? "pausa" : "play");
+  $("musica").classList.toggle("sonando", cancion.sonando);
   mandar({ a: "alternar" });
 });
 pulsar("b-siguiente", () => mandar({ a: "siguiente" }));
@@ -702,6 +764,7 @@ deslizador("m-progreso", "progreso", (f) => {
   if (!cancion) return;
   $("m-progreso-r").style.transform = `scaleX(${f})`;
   $("m-pos").textContent = mmss(f * cancion.durMs);
+  $("m-dur").textContent = "-" + mmss(cancion.durMs * (1 - f));
 }, (f) => {
   if (!cancion) return;
   const ms = Math.round(f * cancion.durMs);
@@ -722,8 +785,8 @@ pulsar("b-silencio", () => { if (!volumen) return; volumen.silencio = !volumen.s
 
 function verVolumen(n, silencio) {
   $("m-volumen-r").style.transform = `scaleX(${silencio ? 0 : n / 100})`;
-  $("m-vol").textContent = silencio ? "–" : n;
-  icono($("b-silencio"), silencio || n === 0 ? "vol0" : n < 50 ? "vol1" : "vol2");
+  $("b-silencio").classList.toggle("silenciado", silencio);
+  icono($("b-silencio"), silencio ? "vol0" : "volmin");
 }
 function pintarVolumen(v) {
   // mientras mueves el dedo (y un momento después) manda lo que haces tú, no lo que dice el PC
