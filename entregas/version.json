@@ -1,5 +1,5 @@
 {
- "version": "1.2.0",
- "sha256": "7a137bf70505eab035306c0e193ef072626d174736ef154d6e25397e47f65c24",
- "notas": "Mezclador de volumen por app, botón para cambiar la salida de sonido, vibración suave y actualizaciones con un clic."
+  "version": "1.3.0",
+  "sha256": "4e8264775e20e4efc10e3233d00ae5f9f5453792c0e336df72b08d5f5255e4e2",
+  "notas": "Diseño nuevo: botones como iconos de iPhone en una tarjeta de cristal y mezclador con deslizadores finos como los del reproductor."
 }

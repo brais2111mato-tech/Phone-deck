@@ -212,41 +212,45 @@
   .musica.vacia .nada { display: grid; }
   .musica.vacia .arriba, .musica.vacia .barra-cancion, .musica.vacia .mandos { visibility: hidden; }
 
-  /* ---------- botones (tipo Stream Deck) ---------- */
-  .teclas { height: 100%; display: grid; gap: var(--hueco); justify-content: center; align-content: center;
-            grid-template-columns: repeat(var(--cols), var(--lado)); grid-template-rows: repeat(var(--filas), var(--lado)); }
-  .tecla { padding: 0; align-items: center; justify-content: center; gap: 9%; cursor: pointer; color: var(--texto); font: inherit;
-           transition: transform .2s cubic-bezier(.3,1.6,.5,1); touch-action: pan-x; }
-  .tecla .ti { width: 48%; aspect-ratio: 1; border-radius: 27%; display: grid; place-items: center; color: #fff; flex: none;
-               background: linear-gradient(155deg, color-mix(in srgb, var(--color) 62%, white) 0%, var(--color) 48%, color-mix(in srgb, var(--color) 78%, black) 100%);
-               box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.15), 0 8px 16px -6px color-mix(in srgb, var(--color) 75%, transparent); }
+  /* ---------- botones ----------
+     Como la pantalla de inicio del iPhone: dentro de UNA tarjeta de cristal (igual que el reproductor), cada botón es su
+     icono de color con el nombre debajo. Sin cajas alrededor: menos ruido, más grande lo que importa. */
+  .botonera { padding: clamp(8px, 1.6vw, 14px); }
+  .teclas { height: 100%; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--filas), 1fr); }
+  .tecla { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--icono) * .13);
+           min-width: 0; min-height: 0; color: var(--texto); touch-action: pan-x; }
+  .tecla .ti { position: relative; width: var(--icono); height: var(--icono); border-radius: 23%; display: grid; place-items: center; color: #fff; flex: none;
+               background: linear-gradient(160deg, color-mix(in srgb, var(--color) 72%, white) 0%, var(--color) 55%, color-mix(in srgb, var(--color) 82%, black) 100%);
+               box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.18), 0 calc(var(--icono) * .12) calc(var(--icono) * .26) calc(var(--icono) * -.12) rgba(0,0,0,.45);
+               transition: transform .28s cubic-bezier(.3,1.6,.5,1), filter .2s, background .3s; }
   .tecla.claro .ti { color: #1b1c22; }
-  .tecla .ti svg { width: 56%; height: 56%; }
-  .tecla .tn { font-size: clamp(10px, 1.5vw, 13px); font-weight: 600; max-width: 88%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tecla.pulsada { transform: scale(.9); transition-duration: .08s; }
-  .tecla .destello { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-                     box-shadow: inset 0 0 0 2.5px var(--color), inset 0 0 26px color-mix(in srgb, var(--color) 55%, transparent); }
-  .tecla.ok .destello { animation: destello .7s ease-out; }
+  .tecla .ti svg { width: 50%; height: 50%; }
+  .tecla .tn { font-size: clamp(10.5px, calc(var(--icono) * .19), 13px); font-weight: 600; letter-spacing: -.005em; max-width: 100%; padding: 0 2px;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+  .tecla.pulsada .ti { transform: scale(.84); filter: brightness(.82); transition-duration: .09s; }
+  /* al contestar el PC: un anillo que se abre y se apaga (o tiembla en rojo si algo ha fallado) */
+  .tecla .destello { position: absolute; inset: -4px; border-radius: 27%; pointer-events: none; opacity: 0; box-shadow: 0 0 0 2px var(--color), 0 0 14px var(--color); }
+  .tecla.ok .destello { animation: destello .6s ease-out; }
   .tecla.error .destello { --color: #ff4d4f; animation: destello 1s ease-out; }
-  .tecla.error { animation: temblar .38s; }
-  @keyframes destello { 0% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes temblar { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-  /* botones con estado (Discord, OBS): rojo con el micro silenciado o grabando; anillo con la escena puesta */
-  .tecla .ti { position: relative; }
+  .tecla.error .ti { animation: temblar .38s; }
+  @keyframes destello { 0% { opacity: 1; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.12); } }
+  @keyframes temblar { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+  /* botones con estado (Discord, OBS): rojo con el micro silenciado o grabando; anillo blanco con la escena puesta */
   .tecla.luz-roja .ti { --color: #ff3b30; }
   .tecla.luz-pausa .ti { --color: #ff9f0a; }
   .tecla.claro.luz-roja .ti, .tecla.claro.luz-pausa .ti { color: #fff; }
-  .tecla.luz-vivo .ti::after { content: ""; position: absolute; inset: -5px; border-radius: 30%; box-shadow: 0 0 0 2px #ff3b30, 0 0 16px #ff3b30;
+  .tecla.luz-vivo .ti::after { content: ""; position: absolute; inset: -5px; border-radius: 27%; box-shadow: 0 0 0 2px #ff3b30, 0 0 14px #ff3b30;
                                animation: latido 1.6s ease-in-out infinite; }
   body.lejos-teclas .tecla.luz-vivo .ti::after { animation-play-state: paused; }
   @keyframes latido { 50% { opacity: .15; } }
-  .tecla.luz-activa .destello { opacity: 1; box-shadow: inset 0 0 0 2.5px rgba(255,255,255,.92), inset 0 0 24px rgba(255,255,255,.3); }
-  .tecla.sin-luz .ti { filter: saturate(.25); opacity: .55; }
+  .tecla.luz-activa .destello { opacity: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.95); animation: none; }
+  .tecla.sin-luz .ti { filter: saturate(.45) brightness(.9); opacity: .62; }
+  .tecla.sin-luz .tn { opacity: .6; }
 
   /* ---------- pestaña Botones: los botones y, al lado, el mezclador de volumen ---------- */
   .control { height: 100%; display: flex; gap: var(--hueco); }
   .control > .teclas { flex: 1; min-width: 0; }
-  .mezclador { flex: none; padding: clamp(10px, 1.7vw, 15px) clamp(10px, 1.6vw, 14px) clamp(9px, 1.4vw, 12px); gap: clamp(8px, 1.6vh, 12px); }
+  .mezclador { flex: none; padding: clamp(11px, 1.9vw, 16px) clamp(10px, 1.6vw, 14px) clamp(10px, 1.6vw, 14px); gap: clamp(10px, 2vh, 14px); }
   .mz-cabeza { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .mz-salida { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 10px 5px 8px; border-radius: 999px;
                background: var(--pista); font-size: clamp(10.5px, 1.45vw, 12px); font-weight: 600; transition: transform .15s; }
@@ -254,35 +258,35 @@
   .mz-salida svg { width: 15px; height: 15px; flex: none; }
   .mz-salida span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mz-salida:empty { display: none; }
-  .canales { flex: 1; min-height: 0; display: flex; gap: var(--hueco-canal); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .canales { flex: 1; min-height: 0; display: flex; justify-content: space-around; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
   .canales::-webkit-scrollbar { display: none; }
-  .canal { flex: 0 0 var(--ancho-canal); display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.3vh, 9px); min-height: 0; }
-  /* el icono de la app, en un cuadrado de cristal con las esquinas redondeadas (tócalo para silenciarla) */
-  .cara { position: relative; width: 100%; aspect-ratio: 1; border-radius: 28%; flex: none; display: grid; place-items: center;
-          background: rgba(255,255,255,.16); box-shadow: inset 0 1px .5px rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.1), 0 6px 14px -6px rgba(0,0,0,.45);
-          transition: transform .18s cubic-bezier(.3,1.5,.6,1); }
-  .cara:active { transform: scale(.88); }
-  .cara img { width: 74%; height: 74%; object-fit: contain; border-radius: 18%; transition: filter .25s, opacity .25s; }
-  .cara .letra { font-size: calc(var(--ancho-canal) * .4); font-weight: 700; }
-  .cara.general { background: linear-gradient(155deg, color-mix(in srgb, var(--a1) 70%, white), var(--a1) 55%, color-mix(in srgb, var(--a2) 80%, black)); color: #fff; }
-  .cara.general svg { width: 54%; height: 54%; }
-  .cara .tachado { position: absolute; right: -4px; bottom: -4px; width: 46%; height: 46%; border-radius: 50%; background: #ff3b30; color: #fff;
-                   display: none; place-items: center; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
-  .cara .tachado svg { width: 66%; height: 66%; }
-  .canal.mudo .cara img, .canal.mudo .cara > svg, .canal.mudo .cara .letra { filter: grayscale(1); opacity: .4; }
+  /* cada app: su icono, un deslizador fino como el del volumen del reproductor y, entre medias, unas barritas que se
+     mueven con el sonido que sale ahora mismo (como el «está sonando» de Apple Music) */
+  .canal { flex: 0 0 var(--ancho-canal); display: flex; flex-direction: column; align-items: center; min-height: 0; touch-action: none; cursor: pointer; }
+  .cara { position: relative; width: var(--icono-canal); height: var(--icono-canal); border-radius: 23%; flex: none; display: grid; place-items: center; overflow: visible;
+          transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .cara:active { transform: scale(.86); }
+  .cara img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); transition: filter .25s, opacity .25s; }
+  .cara .letra { width: 100%; height: 100%; border-radius: 23%; display: grid; place-items: center; font-size: calc(var(--icono-canal) * .46); font-weight: 700; background: var(--pista); }
+  .cara.general { border-radius: 23%; background: var(--pista); color: var(--texto); }
+  .cara.general svg { width: 56%; height: 56%; }
+  .canal.mudo .cara img, .canal.mudo .cara > svg, .canal.mudo .cara .letra { filter: grayscale(1); opacity: .38; }
+  .cara .tachado { position: absolute; right: -5px; bottom: -5px; width: 46%; height: 46%; border-radius: 50%; background: #ff3b30; color: #fff;
+                   display: none; place-items: center; box-shadow: 0 0 0 2px rgba(0,0,0,.2); }
+  .cara .tachado svg { width: 62%; height: 62%; }
   .canal.mudo .cara .tachado { display: grid; }
-  /* el deslizador vertical: lo blanco es el volumen; lo de color que late dentro, el sonido que sale ahora mismo */
-  .pista-v { position: relative; flex: 1; width: 100%; min-height: 36px; border-radius: calc(var(--ancho-canal) * .3); overflow: hidden; touch-action: none; cursor: pointer;
-             background: var(--pista); box-shadow: inset 0 1px 2px rgba(0,0,0,.18); transition: transform .2s cubic-bezier(.3,1.5,.6,1); }
-  .canal.activo .pista-v { transform: scaleX(1.08); }
-  .lleno-v { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: bottom; transform: scaleY(var(--v, 0));
-             background: linear-gradient(to top, rgba(255,255,255,.62), rgba(255,255,255,.92)); }
-  .canal.activo .lleno-v { background: #fff; }
-  .canal.mudo .lleno-v { background: rgba(255,255,255,.3); }
-  .onda { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v, 0) * 100%); transform-origin: bottom; transform: scaleY(0);
-          background: linear-gradient(to top, var(--a1), color-mix(in srgb, var(--a2) 85%, white)); transition: transform .11s linear; }
-  .onda::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.75); }
-  .pc-v { font-size: clamp(10px, 1.35vw, 11.5px); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--suave); line-height: 1; }
+  .eq { height: 12px; display: flex; align-items: flex-end; gap: 2.5px; margin: 9px 0 8px; flex: none; }
+  .eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--texto); transform-origin: bottom; transform: scaleY(.18); opacity: .4;
+          transition: transform .12s ease-out, opacity .3s; }
+  .canal.sonando .eq i { opacity: .9; }
+  .riel-v { position: relative; flex: 1; width: 6px; min-height: 30px; border-radius: 4px; background: var(--pista); overflow: hidden;
+            transition: width .22s cubic-bezier(.3,1.4,.6,1); }
+  .canal.activo .riel-v { width: 12px; }
+  .lleno-v { position: absolute; inset: 0; border-radius: 4px; background: var(--texto); opacity: .78; transform-origin: bottom; transform: scaleY(var(--v, 0)); }
+  .canal.activo .lleno-v { opacity: 1; }
+  .canal.mudo .lleno-v { opacity: .25; }
+  .pc-v { margin-top: 8px; font-size: clamp(10px, 1.3vw, 11px); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--suave); line-height: 1; flex: none; }
+  .canal.activo .pc-v { color: var(--texto); }
   .mz-menu { position: absolute; inset: 0; z-index: 2; padding: clamp(10px, 1.7vw, 15px); display: flex; flex-direction: column; gap: 6px;
              background: rgba(14,16,30,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: inherit; overflow-y: auto; }
   .mz-menu[hidden] { display: none; }
@@ -292,7 +296,6 @@
   .mz-menu button.si { background: #fff; color: #111; }
   .mz-menu button svg { width: 18px; height: 18px; flex: none; }
   .mz-vacio { flex: 1; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 13px; }
-  .hueco-tecla { border-radius: var(--radio); border: 1.5px dashed var(--pista); opacity: .6; }
   .sin-teclas { height: 100%; display: grid; place-items: center; text-align: center; color: var(--suave); font-size: 15px; }
   .mensaje { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -250%); z-index: 15; visibility: hidden;
              padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #fff; background: rgba(160,30,40,.88);
@@ -319,9 +322,8 @@
   .nota-cl:empty { display: none; }
 
   /* los primeros botones, en Inicio */
-  .teclas-inicio { display: grid; gap: var(--hueco); min-width: 0; min-height: 0; align-content: center; justify-content: center;
-                   grid-template-columns: repeat(var(--cols, 2), var(--lado, 1fr)); grid-template-rows: repeat(var(--filas, 2), var(--lado, 1fr)); }
-  .teclas-inicio .tecla .tn { font-size: clamp(9px, 1.3vw, 12px); }
+  .teclas-inicio { padding: clamp(8px, 1.4vw, 12px); }
+  .inicio > .teclas-inicio[hidden] { display: none; }
 
   /* RAM: anillo */
   .anillo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin-top: 6px; }
@@ -407,7 +409,7 @@
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
 
-    <div class="teclas-inicio" id="teclas-inicio" hidden></div>
+    <section class="tarjeta teclas-inicio" id="teclas-inicio" hidden><div class="teclas" id="ti-rejilla"></div></section>
 
     <section class="tarjeta mini" id="mini-cpu" hidden>
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">CPU</span><span class="pastilla" id="mc-t"></span></div>
@@ -1049,23 +1051,29 @@ function pintarVolumen(v) {
 // lista salen también en Inicio. El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
 let disposicion = "";
 // la mejor rejilla para n botones en un hueco de W×H: [columnas, filas, lado]
-function rejillaPara(n, W, H, hueco, maxFilas) {
+// la mejor rejilla de iconos para n botones en W×H: [columnas, filas, tamaño del icono]. Cada hueco lleva el icono y el
+// nombre debajo; el icono nunca pasa de 84 px (más grande deja de parecer un botón).
+function rejillaIconos(n, W, H, maxFilas) {
   let mejor = [1, 1, 0];
   for (let filas = 1; filas <= maxFilas; filas++) {
-    const cols = Math.ceil(n / filas);
-    const lado = Math.floor(Math.min((H - hueco * (filas - 1)) / filas, (W - hueco * (cols - 1)) / cols));
-    if (lado > mejor[2]) mejor = [cols, filas, lado];
+    const cols = Math.ceil(n / filas), cw = W / cols, ch = H / filas;
+    const icono = Math.floor(Math.min(cw * 0.6, (ch - 20) * 0.74, 84));
+    if (icono > mejor[2] + 1) mejor = [cols, filas, icono];
   }
   return mejor;
 }
+function interior(el) {
+  const cs = getComputedStyle(el);
+  return [el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)];
+}
 function crearTecla(t) {
   const el = document.createElement("button");
-  el.className = "tarjeta tecla" + (claroColor(t.color) ? " claro" : "");
+  el.className = "tecla" + (claroColor(t.color) ? " claro" : "");
   el.style.setProperty("--color", t.color);
   el.dataset.id = t.id;
   if (t.luz) { el.dataset.luz = t.luz; el.dataset.icono = t.icono; el.dataset.nombre = t.nombre; }
   if (t.salidas) el.dataset.salidas = JSON.stringify(t.salidas);
-  el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span class="tn"></span><span class="destello"></span>`;
+  el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}<span class="destello"></span></span><span class="tn"></span>`;
   el.querySelector(".tn").textContent = t.nombre;
   return el;
 }
@@ -1094,40 +1102,44 @@ function construirTeclas() {
   pag.appendChild(control);
   let Wt = W;
   if (conMezclador) {
-    const ancho = Math.round(Math.max(46, Math.min(62, H * 0.155))), huecoCanal = Math.round(ancho * 0.2);
+    // columnas estrechas: icono de la app (~38 px) y un deslizador fino debajo
+    const icono = Math.round(Math.max(30, Math.min(42, H * 0.105))), ancho = icono + 16;
     const pad = Math.min(14, Math.max(10, innerWidth * 0.016));
-    const anchoMz = Math.min(W * 0.5, canalesVisibles * ancho + (canalesVisibles - 1) * huecoCanal + 2 * pad);
+    const anchoMz = Math.max(200, Math.min(W * 0.46, canalesVisibles * ancho + (canalesVisibles - 1) * 4 + 2 * pad));
     const mz = document.createElement("section");
     mz.className = "tarjeta mezclador"; mz.id = "mezclador"; mz.dataset.visibles = canalesVisibles;
-    mz.style.cssText = `width:${anchoMz}px;--ancho-canal:${ancho}px;--hueco-canal:${huecoCanal}px`;
+    mz.style.cssText = `width:${anchoMz}px;--ancho-canal:${ancho}px;--icono-canal:${icono}px`;
     mz.innerHTML = `<div class="mz-cabeza"><span class="icono">${svg("vol2")}</span><span class="etiqueta">Sonido</span><button class="mz-salida" id="mz-salida"></button></div>
       <div class="canales" id="canales"></div><div class="mz-menu" id="mz-menu" hidden></div>`;
     control.appendChild(mz);
     Wt = W - anchoMz - hueco;
   }
-  if (!lista.length) control.insertAdjacentHTML("afterbegin", '<div class="sin-teclas" style="flex:1">Añade botones desde la página del PC.</div>');
+  // los botones: todos en una tarjeta de cristal
+  const tarjeta = document.createElement("section");
+  tarjeta.className = "tarjeta botonera";
+  tarjeta.style.cssText = "flex:1;min-width:0";
+  control.prepend(tarjeta);
+  if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
+  if (!lista.length) tarjeta.innerHTML = '<div class="sin-teclas">Añade botones desde la página del PC.</div>';
   else {
-    const [cols, filas, lado] = rejillaPara(Math.max(lista.length, 4), Wt, H, hueco, 4);
+    const [wb, hb] = interior(tarjeta);
+    const [cols, filas, icono] = rejillaIconos(Math.max(lista.length, 4), wb, hb, 4);
     const rej = document.createElement("div");
     rej.className = "teclas";
-    rej.style.cssText = `--cols:${cols};--filas:${filas};--lado:${lado}px`;
+    rej.style.cssText = `--cols:${cols};--filas:${filas};--icono:${icono}px`;
     for (const t of lista) rej.appendChild(crearTecla(t));
-    for (let i = lista.length; i < cols * filas; i++) rej.appendChild(Object.assign(document.createElement("div"), { className: "hueco-tecla" }));
-    control.prepend(rej);
+    tarjeta.appendChild(rej);
   }
-  if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
   if (conMezclador) { canalesHechos.clear(); pintarMezcla(); }
 
-  // Inicio: los que quepan bien (unos 4) en su hueco
-  ti.textContent = "";
+  // Inicio: los 4 primeros, en su tarjeta
+  const rejI = $("ti-rejilla");
+  rejI.textContent = "";
   if (hayInicio && wi && hi && lista.length) {
-    // la mejor rejilla para 4 botones en ese hueco (2×2, o 4×1 si es alargado); si sobra sitio, caben algunos más
-    const [cols, filas, lado] = rejillaPara(4, wi, hi, hueco, 3);
-    const elegido = lado >= 44 ? { cols, filas, lado, n: cols * filas } : null;
-    if (elegido) {
-      ti.style.cssText = `--cols:${elegido.cols};--filas:${elegido.filas};--lado:${elegido.lado}px;grid-area:${ti.style.gridArea}`;
-      for (const t of lista.slice(0, elegido.n)) ti.appendChild(crearTecla(t));
-    }
+    const [w4, h4] = interior(ti);
+    const [cols, filas, icono] = rejillaIconos(4, w4, h4, 2);
+    rejI.style.cssText = `--cols:${cols};--filas:${filas};--icono:${icono}px`;
+    for (const t of lista.slice(0, cols * filas)) rejI.appendChild(crearTecla(t));
   }
   puntos(); colocar(); pintarLuces();
   if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(paginaActual);
@@ -1156,7 +1168,7 @@ function pintarLuces() {
     let icono = el.dataset.icono;
     if (v === true && luz === "discord:micro" && icono === "microfono") icono = "microfono-off";
     if (v === true && luz === "discord:cascos" && icono === "cascos") icono = "cascos-off";
-    if (el.dataset.puesto !== icono) { el.dataset.puesto = icono; el.querySelector(".ti").innerHTML = iconoBoton(icono); }
+    if (el.dataset.puesto !== icono) { el.dataset.puesto = icono; el.querySelector(".ti").innerHTML = iconoBoton(icono) + '<span class="destello"></span>'; }
   }
 }
 
@@ -1197,7 +1209,7 @@ function crearCanal(a) {
   el.className = "canal"; el.dataset.id = a.id;
   const cara = a.id === "general" ? `<button class="cara general">${svg("vol2")}<span class="tachado">${svg("vol0")}</span></button>`
     : `<button class="cara">${a.icono ? `<img alt="" src="/mezcla/icono/${encodeURIComponent(a.id)}${claveApp ? "?t=" + encodeURIComponent(claveApp) : ""}">` : `<span class="letra"></span>`}<span class="tachado">${svg("vol0")}</span></button>`;
-  el.innerHTML = cara + '<div class="pista-v"><div class="lleno-v"></div><div class="onda"></div></div><span class="pc-v"></span>';
+  el.innerHTML = cara + '<div class="eq"><i></i><i></i><i></i></div><div class="riel-v"><div class="lleno-v"></div></div><span class="pc-v"></span>';
   const letra = el.querySelector(".letra");
   if (letra) letra.textContent = a.nombre.slice(0, 1).toUpperCase();
   el.querySelector(".cara").setAttribute("aria-label", a.nombre);
@@ -1209,7 +1221,7 @@ function crearCanal(a) {
     enviarMezcla({ a: "silencio", id: a.id, si: c.mudo });
   };
   // arrastrar arriba y abajo
-  const pista = el.querySelector(".pista-v");
+  const pista = el.querySelector(".riel-v");
   let ultimoEnvio = 0, pasoAnterior = -1;
   const fraccion = (ev) => { const r = pista.getBoundingClientRect(); return Math.max(0, Math.min(1, (r.bottom - ev.clientY) / r.height)); };
   const mover = (ev, final) => {
@@ -1226,11 +1238,12 @@ function crearCanal(a) {
     const t = performance.now();
     if (final || t - ultimoEnvio > 70) { ultimoEnvio = t; enviarMezcla({ a: "volumen", id: a.id, nivel: n }); }
   };
-  pista.addEventListener("pointerdown", (ev) => { el.classList.add("activo"); pista.setPointerCapture(ev.pointerId); pasoAnterior = -1; vibrar(); mover(ev); });
-  pista.addEventListener("pointermove", (ev) => { if (el.classList.contains("activo")) mover(ev); });
+  // se arrastra desde cualquier parte de la columna menos el icono (que silencia)
+  el.addEventListener("pointerdown", (ev) => { if (ev.target.closest(".cara")) return; el.classList.add("activo"); el.setPointerCapture(ev.pointerId); pasoAnterior = -1; vibrar(); mover(ev); });
+  el.addEventListener("pointermove", (ev) => { if (el.classList.contains("activo")) mover(ev); });
   const fin = (ev) => { if (!el.classList.contains("activo")) return; el.classList.remove("activo"); mover(ev, true); };
-  pista.addEventListener("pointerup", fin);
-  pista.addEventListener("pointercancel", fin);
+  el.addEventListener("pointerup", fin);
+  el.addEventListener("pointercancel", fin);
   return el;
 }
 function verCanal(el, vol, mudo) {
@@ -1242,7 +1255,13 @@ function pintarNiveles() {
   const n = estado.niveles || {};
   for (const [id, el] of canalesHechos) {
     const v = el.classList.contains("mudo") ? 0 : (n[id] || 0) / 20;
-    el.querySelector(".onda").style.transform = `scaleY(${v.toFixed(2)})`;
+    const barras = el.querySelectorAll(".eq i"), t = performance.now() / 160;
+    barras.forEach((b, i) => {
+      // tres barritas que bailan con el nivel, cada una a su ritmo (como un ecualizador)
+      const f = v ? Math.max(0.18, Math.min(1, v * (0.75 + 0.35 * Math.sin(t + i * 2.1)))) : 0.18;
+      b.style.transform = `scaleY(${f.toFixed(2)})`;
+    });
+    el.classList.toggle("sonando", v > 0.04);
   }
 }
 function enviarMezcla(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "mezcla", ...o })); }
@@ -1281,7 +1300,7 @@ function pintarTeclaSalida(el) {
   const icono = mia ? mia.icono : actual && !propias.length ? iconoSalida(actual.nombre) : el.dataset.icono;
   const nombre = mia ? mia.nombre : actual && !propias.length ? nombreCorto(actual.nombre) : el.dataset.nombre;
   el.classList.toggle("sin-luz", !s);
-  if (el.dataset.puesto !== icono) { el.dataset.puesto = icono; el.querySelector(".ti").innerHTML = iconoBoton(icono); }
+  if (el.dataset.puesto !== icono) { el.dataset.puesto = icono; el.querySelector(".ti").innerHTML = iconoBoton(icono) + '<span class="destello"></span>'; }
   el.querySelector(".tn").textContent = nombre;
 }
 // «estoy viendo el mezclador»: así el PC solo mide el sonido mientras hace falta
