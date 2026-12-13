@@ -379,15 +379,15 @@
     <div class="tarjeta">
       <div class="numero-grande">
         <div><h3 style="margin:0 0 8px">Número de este PC</h3><b id="numero-pc">–</b></div>
-        <p class="ayuda" style="flex:1;min-width:240px;margin:0">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil), abre la app del móvil y escribe este número.
-          También sale al pasar el ratón por el icono azul, junto al reloj de Windows.<br><span id="wifi-estado"></span></p>
+        <p class="ayuda" style="flex:1;min-width:240px;margin:0">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil) y el móvil no conecta, pulsa
+          «Emparejar un móvil» y vuelve a escanear el QR.<br><span id="wifi-estado"></span></p>
       </div>
       <div class="fila"><button class="principal" id="b-wifi">Emparejar un móvil</button><span class="aviso" id="wifi-aviso"></span></div>
       <div id="wifi-pasos" hidden>
         <div class="qrs">
           <div class="qr"><div class="qr-img" id="qr-app"></div>
-            <div><b>Escanéalo con la cámara del móvil.</b><br>Se abre la app ya emparejada. Allí pulsa «Instalar» para tenerla como icono.
-              <br>O escribe en la app:<span class="clave-grande" id="numero-codigo"></span><span class="ayuda" id="wifi-caduca"></span></div></div>
+            <div><b>Escanéalo con la cámara del móvil.</b><br>Se abre el panel ya emparejado. En Chrome pulsa ⋮ → «Añadir a pantalla de inicio» para tenerlo como icono.
+              <br>Código:<span class="clave-grande" id="numero-codigo"></span><span class="ayuda" id="wifi-caduca"></span></div></div>
           <div class="qr"><div class="qr-img" id="qr-cert"></div>
             <div><b>Solo la primera vez en un móvil nuevo:</b><br>escanea este antes e instala el certificado del PC.<br>
               Código de comprobación: <b id="huella"></b></div></div>
@@ -1197,7 +1197,7 @@ $("b-wifi").onclick = async () => {
   if (!r.ok) return aviso("wifi-aviso", d.error);
   aviso("wifi-aviso", "");
   $("qr-cert").innerHTML = d.qrCertificado; $("qr-app").innerHTML = d.qrApp;
-  $("numero-codigo").textContent = d.numero + " " + d.codigo; $("huella").textContent = d.huella;
+  $("numero-codigo").textContent = d.codigo; $("huella").textContent = d.huella;
   $("wifi-pasos").hidden = false;
   let quedan = d.minutos * 60;
   clearInterval(cuentaWifi);

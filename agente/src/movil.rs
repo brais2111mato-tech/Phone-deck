@@ -44,9 +44,6 @@ pub fn lanzadera() -> &'static str {
         "https://brais2111mato-tech.github.io".into()
     })
 }
-pub fn url_lanzadera() -> String {
-    format!("{}/Phone-deck/", lanzadera())
-}
 
 const PANEL: &str = include_str!("../web/panel.html");
 const VINCULAR: &str = include_str!("../web/vincular.html");

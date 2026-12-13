@@ -371,8 +371,8 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     StatusCode::NO_CONTENT
 }
 
-/// Emparejar un móvil: abre 10 minutos la puerta del certificado y da un código. El QR abre la app fija del móvil con el
-/// número del PC y el código ya puestos: escanear y listo. Sin cámara, se escriben los dos números en la app.
+/// Emparejar un móvil: abre 10 minutos la puerta del certificado y da un código. El QR abre el panel del PC con el código
+/// ya puesto: escanear y listo.
 async fn emparejar_wifi(State(e): State<Estado>) -> Response {
     let Some(w) = e.wifi.as_ref() else {
         return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": "El Wi-Fi no está disponible (no se pudo crear el certificado)." })))
@@ -387,7 +387,8 @@ async fn emparejar_wifi(State(e): State<Estado>) -> Response {
     w.abrir_ventana();
     let (codigo, _) = e.emparejar.nuevo_codigo();
     let url_cert = format!("http://{ip}:{PUERTO_INSTALAR}/");
-    let url_app = format!("{}#n={numero}{codigo}", crate::movil::url_lanzadera());
+    // el QR abre el panel directamente en el PC (sin pasar por ninguna web de internet: Chrome no pide permisos raros)
+    let url_app = format!("https://{ip}:{}/#c={codigo}", crate::wifi::PUERTO_PANEL);
     Json(json!({
         "ip": ip.to_string(),
         "numero": numero,

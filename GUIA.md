@@ -9,16 +9,6 @@ Necesitas:
 
 ---
 
-## Parte 0 · Activar la app del móvil (una sola vez, en GitHub)
-
-La app del móvil vive en una página fija de tu proyecto en GitHub. Hay que encenderla una vez:
-
-1. Entra en tu proyecto en GitHub → **Settings** (arriba) → **Pages** (a la izquierda).
-2. En **Branch** elige **main** y al lado **/docs**. Pulsa **Save**.
-3. En un par de minutos estará en **https://brais2111mato-tech.github.io/Phone-deck/**.
-
----
-
 ## Parte 1 · En el PC (Windows)
 
 ### 1. Descarga el programa
@@ -84,19 +74,16 @@ para internet.
 
 ### 3. Tenerlo como una app
 
-1. En la app pulsa **Instalar** (o en Chrome, menú **⋮ → Añadir a pantalla de inicio → Instalar**).
+1. Con el panel abierto (tras escanear el QR), en Chrome pulsa **⋮ → Añadir a pantalla de inicio → Instalar**.
 2. Ya tienes el icono **Phone Deck**. Ábrelo siempre desde ahí: va a pantalla completa, en horizontal, enseña la
    batería del móvil y la pantalla no se apaga mientras está abierto.
 
 ### 4. En otra red (otro Wi-Fi, viaje, datos del móvil)
 
-La app busca tu PC sola. Si no lo encuentra (porque estás en otra red), te pide el **número del PC**:
+El panel se abre en la dirección de tu PC en esa red. Si cambias de red (o el router le da otra dirección al PC) y el
+móvil no conecta, en el PC pulsa **Emparejar un móvil** y vuelve a escanear el QR.
 
-1. Mira el número en la página del PC (arriba a la derecha) o pasando el ratón por el **icono azul** junto al reloj.
-2. Escríbelo en la app y pulsa ✓. Listo.
-
-- **Con los datos del móvil**: activa el **punto de acceso** del móvil y conecta el portátil a él. Luego abre la app
-  y escribe el número.
+- **Con los datos del móvil**: activa el **punto de acceso** del móvil, conecta el portátil a él y escanea el QR.
 - La primera vez en una red que no es la de casa, Windows suele bloquear el panel. En la página del PC, pestaña
   **Móvil**, pulsa **Permitir en cualquier red** y acepta la ventana de Windows. Solo hace falta una vez.
 
@@ -165,7 +152,7 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 
 | Pasa esto | Prueba esto |
 |---|---|
-| La app pide el número del PC | Has cambiado de red (o el router le cambió la dirección al PC). Escribe el número que sale en la página del PC o en el icono azul. |
+| El móvil no conecta con el PC | Has cambiado de red (o el router le cambió la dirección al PC). En el PC pulsa «Emparejar un móvil» y escanea el QR otra vez. |
 | Escribo el número y no conecta | Mira que el icono azul esté junto al reloj y que los dos estén en la misma red. En la página del PC, pestaña Móvil, pulsa **Permitir en cualquier red**. |
 | La app dice «Chrome no deja buscar tu PC» | Toca el candado o ⓘ junto a la dirección → Permisos → **Red local** → Permitir. |
 | La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Pulsa **Emparejar un móvil** y escanea el QR de la izquierda. |
@@ -188,8 +175,7 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 ## Seguridad, en corto
 
 - Phone Deck **nunca sale a internet**: solo acepta conexiones de tu red privada (o por cable) y de móviles emparejados.
-- La app del móvil se carga desde GitHub (una página fija, sin datos tuyos); el panel y tus datos van directamente
-  del móvil al PC por tu red, nunca por GitHub.
+- El panel se carga directamente desde tu PC por tu red; no pasa por GitHub ni por internet.
 - El volumen, la salida de sonido y los iconos de tus apps solo los ven los móviles emparejados.
 - Las actualizaciones solo se bajan de tu proyecto de GitHub y se comprueban antes de instalarse. Por eso tu cuenta de
   GitHub es importante: ponle la **verificación en dos pasos** (GitHub → Settings → Password and authentication).

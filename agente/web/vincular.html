@@ -47,6 +47,13 @@
       else e.textContent = (await r.json().catch(() => ({}))).error || "No se pudo emparejar";
     } catch { e.textContent = "No hay conexión con el PC"; }
   });
+  // desde el QR del PC el código viene en la dirección (#c=123456): se empareja solo
+  const delQr = new URLSearchParams(location.hash.slice(1)).get("c");
+  if (delQr && /^\d{6}$/.test(delQr)) {
+    history.replaceState(null, "", "/");
+    document.getElementById("c").value = delQr;
+    document.getElementById("f").requestSubmit();
+  }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
