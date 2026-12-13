@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
-  "sha256": "70d316382631b8587018c5094c1b48accc53d9b26641919ed59ac34a8e34b347",
-  "notas": "Animaciones suaves en el móvil (se pueden quitar en la página del PC)."
+  "version": "1.7.1",
+  "sha256": "76a0e8a7ba18255c0d5abe0c0e8321b5a1286e463e45d4622fd47bff0d0b96b8",
+  "notas": "Animaciones al estilo iPhone: entrada como al desbloquear, muelles suaves y páginas planas."
 }
