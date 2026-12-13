@@ -87,6 +87,7 @@
     <p id="e-error" class="error" hidden></p>
     <div id="e-extra" hidden>
       <a class="boton" id="e-cert" target="_blank" rel="noopener">Instalar el certificado</a>
+      <a class="boton" id="e-probar" target="_blank" rel="noopener" style="margin-top:8px">Probar la conexión con el PC</a>
     </div>
     <div class="numero" id="numero"></div>
   </div>
@@ -127,6 +128,14 @@ function leerNumero(s) {
   if (largo === 7) { if (n > 0xFFFFF) return null; ip = `172.${16 + (n >> 16)}.${(n >> 8) & 255}.${n & 255}`; }
   if (largo === 8) { if (n > 0xFFFFFF) return null; ip = `10.${n >> 16}.${(n >> 8) & 255}.${n & 255}`; }
   return { ip, codigo };
+}
+
+// ---- el permiso de Chrome para hablar con aparatos de la red de casa ----
+async function permisoRed() {
+  for (const name of ["local-network-access", "local-network"]) {
+    try { return (await navigator.permissions.query({ name })).state; } catch {}
+  }
+  return null;
 }
 
 // ---- ¿está el PC en esta dirección? ----
@@ -220,11 +229,14 @@ async function entrar(texto) {
   $("buscando-t").textContent = "Conectando…"; ver("buscando");
   const d = await hola(p.ip, 4000);
   if (!d) {
-    pedirNumero("No encuentro el PC con ese número. Mira que el PC y el móvil estén en la misma red (o que el portátil use los datos de este móvil).");
-    if (!datos.clave) {
-      $("e-error").textContent += " Si es la primera vez en este móvil, instala antes el certificado del PC.";
-      $("e-cert").href = `http://${p.ip}:${PUERTO_CERT}/`; $("e-extra").hidden = false;
+    // Chrome pide permiso para que una web hable con aparatos de tu casa («red local»); si se ha bloqueado, se dice cómo abrirlo
+    if (await permisoRed() === "denied") {
+      pedirNumero("Chrome no deja a esta web hablar con tu PC. Toca el icono de la izquierda de la dirección (arriba) → Permisos → «Red local» o «Dispositivos de la red local» → Permitir. Luego vuelve a pulsar ✓.", "Falta un permiso");
+    } else {
+      pedirNumero("No encuentro el PC con ese número. Mira que el PC esté encendido con Phone Deck abierto y que el PC y el móvil estén en la misma red.");
+      $("e-error").textContent += " Si Chrome te pregunta por la «red local», pulsa Permitir. Con «Probar la conexión» ves si el móvil llega al PC.";
     }
+    $("e-cert").href = `http://${p.ip}:${PUERTO_CERT}/`; $("e-probar").href = `https://${p.ip}:${PUERTO}/api/hola`; $("e-extra").hidden = false;
     escrito = texto; pintarNumero();
     return;
   }
