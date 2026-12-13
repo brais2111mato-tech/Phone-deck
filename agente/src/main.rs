@@ -9,10 +9,12 @@
 mod acciones;
 mod adb;
 mod config;
+mod discord;
 mod hub;
 mod metricas;
 mod movil;
 mod musica;
+mod obs;
 mod recursos;
 mod servidor;
 mod tls;
@@ -63,6 +65,8 @@ fn main() {
     servidor::publicar_apariencia(&hub, &almacen);
     servidor::publicar_botones(&hub, &almacen);
     musica::iniciar(hub.clone());
+    discord::iniciar(hub.clone(), almacen.clone());
+    obs::iniciar(hub.clone(), almacen.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };
     let rutas_movil = movil::rutas(movil::Estado { hub: hub.clone(), almacen, emparejar });
 

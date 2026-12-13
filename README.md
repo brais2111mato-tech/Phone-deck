@@ -121,6 +121,25 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
 - **Seguridad:** el móvil solo manda «he pulsado el botón X». Qué hace cada botón se guarda en el PC y solo se cambia desde
   la página del PC; al móvil ni siquiera le llega (solo nombre, icono y color).
 
+## Discord y OBS (fase 4, parte 2)
+
+Dos tipos de botón nuevos con **estado real**: el móvil los enciende según lo que pasa en el PC.
+
+- **Discord** (micro y cascos): se ponen en rojo y con el dibujo tachado cuando están silenciados, también si lo
+  cambias desde el propio Discord. El agente habla con la app de Discord del PC por su conexión local (RPC:
+  `\\.\pipe\discord-ipc-0` en Windows, socket en Linux). Hace falta una «aplicación» propia gratuita en
+  discord.com/developers (Client ID + Client Secret, y `http://localhost` en *Redirects*); los pasos están en la página
+  del PC. El permiso se da una vez en Discord y la llave se guarda en el PC (se renueva sola). Lo único que sale a
+  internet es el canje de esa llave con `discord.com/api/oauth2/token`. Nota: Discord deshace el silencio si el agente
+  se cierra (lo hace así con todas las apps).
+- **OBS** (grabar, emitir, pausar y escenas): obs-websocket 5 (viene dentro de OBS 28+), solo en `127.0.0.1:4455`,
+  con contraseña. Grabar y Directo laten en rojo mientras están activos; la escena puesta lleva un anillo blanco.
+- En la página del PC: tarjetas «Discord» y «OBS» con el estado, los pasos y «Añadir botones al panel».
+- Los secretos (Client Secret, contraseña de OBS, llave de Discord) se quedan en `config.json` del PC: la página solo
+  sabe si están puestos y al móvil solo llega `luz` (`discord:micro`, `obs:grabar`, `obs:escena:Nombre`…).
+- Claves nuevas del protocolo: `discord` {estado, micro, cascos, mensaje} y `obs` {estado, grabando, pausado,
+  emitiendo, escena, escenas}.
+
 ## Protocolo con el panel (WebSocket `/ws`)
 
 - Al conectar: `{"t":"todo","d":{...estado completo...}}`

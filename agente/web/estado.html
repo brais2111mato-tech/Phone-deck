@@ -81,6 +81,16 @@
   .muestras input[type=color] { width: 40px; height: 34px; border: 0; background: none; padding: 0; cursor: pointer; }
   .aviso-rojo { color: #ff8787; font-size: 13px; min-height: 1em; }
   .aviso-verde { color: #8ce99a; }
+  .pasos { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+  .pasos summary { cursor: pointer; font-weight: 600; opacity: .85; }
+  .pasos ol { margin: 8px 0 4px; padding-left: 22px; }
+  .pasos li { margin: 4px 0; opacity: .9; }
+  .pasos code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; user-select: all; }
+  input[type=password] { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+                         background: rgba(0,0,0,.2); color: inherit; outline: none; }
+  input.corto { width: 90px !important; flex: none !important; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+  .luz-verde { color: #8ce99a; } .luz-roja { color: #ff8787; }
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   @media (max-width: 700px) { .dos { grid-template-columns: 1fr; } }
 </style>
@@ -117,6 +127,8 @@
               <option value="multimedia">Tecla multimedia (música / volumen)</option>
               <option value="captura">Captura de pantalla</option>
               <option value="bloquear">Bloquear el PC</option>
+              <option value="discord">Discord: micro o cascos</option>
+              <option value="obs">OBS: grabar, emitir o escena</option>
               <option value="comando">Ejecutar una orden (avanzado)</option>
               <option value="nada">Nada (solo decorativo)</option>
             </select></label>
@@ -130,6 +142,52 @@
           <button id="e-borrar">Borrar</button>
           <span id="e-estado" class="aviso-rojo"></span>
         </div>
+      </div>
+    </div>
+    <div class="tarjeta ancha">
+      <h2>Discord</h2>
+      <div class="detalle" id="dc-estado" style="font-size:15px;opacity:.9">…</div>
+      <details id="dc-pasos" class="pasos">
+        <summary>Cómo conectarlo (solo la primera vez, 3 minutos)</summary>
+        <ol>
+          <li>Entra en <b>discord.com/developers/applications</b> con tu cuenta de Discord y pulsa <b>New Application</b>. Ponle de nombre «Phone Deck» y acepta.</li>
+          <li>A la izquierda, entra en <b>OAuth2</b>. Copia el <b>Client ID</b> y pégalo abajo. Pulsa <b>Reset Secret</b>, copia el <b>Client Secret</b> y pégalo abajo.</li>
+          <li>En esa misma página, en <b>Redirects</b>, pulsa <b>Add Redirect</b>, escribe <code id="dc-redir">http://localhost</code> y pulsa <b>Save Changes</b>.</li>
+          <li>Con Discord abierto en este PC, pulsa <b>Conectar con Discord</b>. Discord te enseñará una ventana pidiendo permiso: pulsa <b>Autorizar</b>.</li>
+        </ol>
+        <div class="nota">Es tu propia «aplicación»: nadie más la usa y no tiene que publicarse. Todo se queda en este PC.</div>
+      </details>
+      <div class="fila">
+        <input type="text" id="dc-id" placeholder="Client ID" autocomplete="off" style="width:220px">
+        <input type="password" id="dc-secreto" placeholder="Client Secret" autocomplete="off" style="width:260px">
+        <button class="principal" id="dc-conectar">Conectar con Discord</button>
+      </div>
+      <div class="fila">
+        <button id="dc-botones">Añadir botones de micro y cascos al panel</button>
+        <button id="dc-olvidar">Quitar el permiso</button>
+        <span id="dc-aviso" class="aviso-rojo"></span>
+      </div>
+    </div>
+    <div class="tarjeta ancha">
+      <h2>OBS</h2>
+      <div class="detalle" id="obs-estado" style="font-size:15px;opacity:.9">…</div>
+      <details class="pasos">
+        <summary>Cómo conectarlo</summary>
+        <ol>
+          <li>En OBS (versión 28 o más nueva): <b>Herramientas → Ajustes del servidor WebSocket</b>.</li>
+          <li>Marca <b>Activar servidor WebSocket</b>. Pulsa <b>Mostrar información de conexión</b> y copia la <b>contraseña</b>.</li>
+          <li>Pégala abajo, marca «Usar OBS» y pulsa Guardar.</li>
+        </ol>
+      </details>
+      <div class="fila">
+        <label class="check"><input type="checkbox" id="obs-activo"> Usar OBS</label>
+        <input type="password" id="obs-clave" placeholder="Contraseña del servidor WebSocket" autocomplete="off" style="width:280px">
+        <input type="text" id="obs-puerto" placeholder="4455" class="corto" inputmode="numeric">
+        <button class="principal" id="obs-guardar">Guardar</button>
+      </div>
+      <div class="fila">
+        <button id="obs-botones">Añadir botones de OBS al panel</button>
+        <span id="obs-aviso" class="aviso-rojo"></span>
       </div>
     </div>
     <div class="tarjeta ancha">
@@ -426,6 +484,7 @@ function conectar() {
     Object.assign(estado, d);
     if (d.cpu) { historia.push(d.cpu.uso); if (historia.length > 60) historia.shift(); }
     pintar();
+    if (d.discord || d.obs) pintarIntegraciones();
   };
   // si se corta (por ejemplo, cierras el agente), vuelve a intentarlo solo, cada vez un poco más tarde
   ws.onclose = () => {
@@ -438,7 +497,8 @@ conectar();
 // ---------- editor de botones ----------
 let botones = { filas: 3, lista: [] }, elegido = null, guardarTimer = 0;
 const ACCION_NUEVA = { abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
-                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {} };
+                       captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {},
+                       discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
 const claroColor = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190; };
 
 async function cargarBotones() {
@@ -538,11 +598,17 @@ function pintarCampos(t) {
     comando: campo("Orden de la consola (cmd)", '<textarea id="c-linea" placeholder="p. ej. shutdown /s /t 0"></textarea>',
              "Se ejecuta sin ventana, con tus permisos. Solo se puede cambiar desde aquí, desde el móvil nunca."),
     nada: "",
+    discord: campo("Qué hace", '<select id="c-que"><option value="micro">Silenciar / activar el micro</option><option value="cascos">Ensordecer / volver a oír (cascos)</option></select>',
+             "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (más abajo, en «Discord»)."),
+    obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar la emisión</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
+             "Se enciende en el móvil mientras grabas, emites o con esa escena puesta. Necesita OBS conectado (más abajo, en «OBS»).") +
+         `<div id="c-escena-caja" ${a.que === "escena" ? "" : "hidden"}>` + campo("Escena", '<input type="text" id="c-escena" list="lista-escenas" placeholder="Nombre de la escena, tal cual está en OBS">') + "</div>",
   }[a.tipo];
   caja.innerHTML = html;
   const enlazar = (id, prop) => { const el = $(id); if (!el) return; el.value = a[prop] ?? ""; el.oninput = () => cambiar((x) => (x.accion[prop] = el.value.replace(/^"(.*)"$/, "$1")), true); };
   enlazar("c-ruta", "ruta"); enlazar("c-args", "args"); enlazar("c-url", "url"); enlazar("c-teclas", "teclas");
-  enlazar("c-tecla", "tecla"); enlazar("c-modo", "modo"); enlazar("c-linea", "linea");
+  enlazar("c-tecla", "tecla"); enlazar("c-modo", "modo"); enlazar("c-linea", "linea"); enlazar("c-que", "que"); enlazar("c-escena", "escena");
+  if (a.tipo === "obs") $("c-que").addEventListener("change", () => { $("c-escena-caja").hidden = $("c-que").value !== "escena"; });
   const tk = $("c-teclas");
   if (tk) tk.onkeydown = (ev) => {
     if (ev.key === "Tab") return;
@@ -589,6 +655,85 @@ function guardar() {
   }, 450);
 }
 cargarBotones();
+
+// ---------- Discord y OBS ----------
+const TEXTO_DISCORD = {
+  "sin-configurar": "Sin conectar todavía: sigue los pasos de abajo.",
+  "sin-discord": "Discord no está abierto en este PC (se conectará solo cuando lo abras).",
+  "sin-permiso": "Falta dar permiso: pulsa «Conectar con Discord».",
+  "esperando-permiso": "👉 Mira Discord: te está pidiendo permiso. Pulsa «Autorizar».",
+};
+const TEXTO_OBS = {
+  apagado: "Apagado. Marca «Usar OBS» para conectarlo.",
+  "sin-obs": "OBS no está abierto, o su servidor WebSocket está apagado (se conectará solo cuando lo abras).",
+};
+function pintarIntegraciones() {
+  const d = estado.discord, o = estado.obs;
+  if (d) {
+    const el = $("dc-estado");
+    if (d.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · micro ${d.micro ? '<span class="luz-roja">silenciado</span>' : "activo"} · cascos ${d.cascos ? '<span class="luz-roja">ensordecidos</span>' : "activos"}`;
+    else el.textContent = [TEXTO_DISCORD[d.estado], d.mensaje].filter(Boolean).join(" ");
+    if (d.estado === "conectado" || d.estado === "sin-discord") $("dc-pasos").open = false;
+  }
+  if (o) {
+    const el = $("obs-estado");
+    if (o.estado === "conectado") el.innerHTML = `<span class="luz-verde">Conectado ✓</span> · ${o.grabando ? '<span class="luz-roja">● grabando' + (o.pausado ? " (en pausa)" : "") + "</span>" : "sin grabar"} · ${o.emitiendo ? '<span class="luz-roja">en directo</span>' : "sin emitir"}${o.escena ? " · escena «" + o.escena.replace(/</g, "&lt;") + "»" : ""}`;
+    else el.textContent = TEXTO_OBS[o.estado] || o.mensaje || "";
+    let dl = $("lista-escenas");
+    if (!dl) { dl = document.createElement("datalist"); dl.id = "lista-escenas"; document.body.appendChild(dl); }
+    dl.innerHTML = ""; for (const e of o.escenas || []) { const op = document.createElement("option"); op.value = e; dl.appendChild(op); }
+  }
+}
+async function avisar(id, r, bien) {
+  const e = $(id);
+  if (r.ok) { e.textContent = bien; e.className = "aviso-rojo aviso-verde"; }
+  else { e.textContent = (await r.json().catch(() => ({}))).error || "No se ha podido"; e.className = "aviso-rojo"; }
+}
+const enviarJson = (url, cuerpo) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+async function cargarIntegraciones() {
+  const d = await (await fetch("/api/discord")).json();
+  $("dc-id").value = d.clientId; $("dc-redir").textContent = d.redireccion;
+  $("dc-secreto").placeholder = d.haySecreto ? "Client Secret (guardado ✓)" : "Client Secret";
+  if (!d.clientId) $("dc-pasos").open = true;
+  const o = await (await fetch("/api/obs")).json();
+  $("obs-activo").checked = o.activo; $("obs-puerto").value = o.puerto;
+  $("obs-clave").placeholder = o.hayContrasena ? "Contraseña (guardada ✓)" : "Contraseña del servidor WebSocket";
+}
+$("dc-conectar").onclick = async () => {
+  const cuerpo = { clientId: $("dc-id").value.trim() };
+  if ($("dc-secreto").value.trim()) cuerpo.clientSecret = $("dc-secreto").value.trim();
+  const r = await enviarJson("/api/discord", cuerpo);
+  if (!r.ok) return avisar("dc-aviso", r);
+  $("dc-secreto").value = ""; await cargarIntegraciones();
+  avisar("dc-aviso", await fetch("/api/discord/conectar", { method: "POST" }), "Pidiendo permiso a Discord…");
+};
+$("dc-olvidar").onclick = async () => avisar("dc-aviso", await enviarJson("/api/discord", { olvidar: true }), "Permiso quitado");
+$("obs-guardar").onclick = async () => {
+  const cuerpo = { activo: $("obs-activo").checked, puerto: +$("obs-puerto").value || 4455 };
+  if ($("obs-clave").value) cuerpo.contrasena = $("obs-clave").value;
+  const r = await enviarJson("/api/obs", cuerpo);
+  if (r.ok) { $("obs-clave").value = ""; cargarIntegraciones(); }
+  avisar("obs-aviso", r, "Guardado");
+};
+$("obs-activo").onchange = () => $("obs-guardar").onclick();
+// botones listos para usar (los añade al final; luego se pueden cambiar como cualquier otro)
+function anadirBotones(nuevos, aviso) {
+  const ya = new Set(botones.lista.map((t) => JSON.stringify(t.accion)));
+  let n = 0;
+  for (const t of nuevos) if (!ya.has(JSON.stringify(t.accion))) { botones.lista.push({ id: "b" + Date.now().toString(36) + n, ...t }); n++; }
+  pintarBotonera(); guardar();
+  $(aviso).textContent = n ? `Añadidos ${n} botones al final del panel` : "Esos botones ya estaban"; $(aviso).className = "aviso-rojo aviso-verde";
+}
+$("dc-botones").onclick = () => anadirBotones([
+  { nombre: "Micro", icono: "microfono", color: "#5865f2", accion: { tipo: "discord", que: "micro" } },
+  { nombre: "Cascos", icono: "cascos", color: "#5865f2", accion: { tipo: "discord", que: "cascos" } },
+], "dc-aviso");
+$("obs-botones").onclick = () => anadirBotones([
+  { nombre: "Grabar", icono: "grabar", color: "#ef4444", accion: { tipo: "obs", que: "grabar", escena: "" } },
+  { nombre: "Directo", icono: "directo", color: "#8b5cf6", accion: { tipo: "obs", que: "emitir", escena: "" } },
+  ...(estado.obs?.escenas || []).slice(0, 6).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", accion: { tipo: "obs", que: "escena", escena: e } })),
+], "obs-aviso");
+cargarIntegraciones();
 </script>
 </body>
 </html>

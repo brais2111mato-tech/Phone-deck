@@ -47,6 +47,9 @@ pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
         .route("/api/apariencia", get(apariencia).post(guardar_apariencia))
         .route("/api/botones", get(botones).post(guardar_botones))
         .route("/api/botones/probar", post(probar_boton))
+        .route("/api/discord", get(discord).post(guardar_discord))
+        .route("/api/discord/conectar", post(|| async { crate::discord::mandar(crate::discord::Orden::Permiso); StatusCode::NO_CONTENT }))
+        .route("/api/obs", get(obs).post(guardar_obs))
         .layer(middleware::from_fn(solo_local))
         .with_state(estado);
     let listener = tokio::net::TcpListener::from_std(listener).expect("listener");
@@ -168,7 +171,7 @@ async fn guardar_ajustes(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Sta
 /// Al móvil solo le llega cómo se ve cada botón (nombre, icono, color), nunca lo que hace.
 pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
     let c = almacen.leer();
-    let lista: Vec<_> = c.botones.iter().map(|b| json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color })).collect();
+    let lista: Vec<_> = c.botones.iter().map(|b| json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() })).collect();
     let mut m = serde_json::Map::new();
     m.insert("botones".into(), json!({ "filas": c.botones_filas, "lista": lista }));
     hub.publicar(m);
@@ -315,4 +318,84 @@ fn qr(texto: &str) -> String {
     qrcode::QrCode::new(texto.as_bytes())
         .map(|c| c.render::<svg::Color>().min_dimensions(200, 200).dark_color(svg::Color("#0b1020")).light_color(svg::Color("#ffffff")).build())
         .unwrap_or_default()
+}
+
+// ---------- Discord y OBS ----------
+// Los secretos (Client Secret, contraseña de OBS, llave de Discord) nunca salen hacia la página: solo si están puestos.
+
+async fn discord(State(e): State<Estado>) -> impl IntoResponse {
+    let d = e.almacen.leer().discord;
+    Json(json!({ "clientId": d.client_id, "haySecreto": !d.client_secret.is_empty(), "redireccion": crate::discord::REDIRECCION }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CambioDiscord {
+    client_id: Option<String>,
+    client_secret: Option<String>,
+    /// quitar el permiso guardado (habrá que volver a darlo en Discord)
+    #[serde(default)]
+    olvidar: bool,
+}
+
+async fn guardar_discord(State(e): State<Estado>, Json(c): Json<CambioDiscord>) -> Response {
+    let id = c.client_id.as_deref().map(str::trim);
+    if id.is_some_and(|i| i.len() > 25 || !i.chars().all(|x| x.is_ascii_digit())) {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "El Client ID son solo números (unos 18 o 19)." }))).into_response();
+    }
+    let secreto = c.client_secret.as_deref().map(str::trim);
+    if secreto.is_some_and(|s| s.len() > 100 || !s.chars().all(|x| x.is_ascii_graphic())) {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "El Client Secret no parece correcto: cópialo otra vez." }))).into_response();
+    }
+    e.almacen.cambiar(|cfg| {
+        let d = &mut cfg.discord;
+        if let Some(i) = id {
+            if i != d.client_id {
+                d.token = None;
+            }
+            d.client_id = i.to_string();
+        }
+        if let Some(s) = secreto {
+            if s != d.client_secret {
+                d.token = None;
+            }
+            d.client_secret = s.to_string();
+        }
+        if c.olvidar {
+            d.token = None;
+        }
+    });
+    crate::discord::mandar(crate::discord::Orden::Recargar);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+async fn obs(State(e): State<Estado>) -> impl IntoResponse {
+    let o = e.almacen.leer().obs;
+    Json(json!({ "activo": o.activo, "puerto": o.puerto, "hayContrasena": !o.contrasena.is_empty() }))
+}
+
+#[derive(Deserialize)]
+struct CambioObs {
+    activo: Option<bool>,
+    puerto: Option<u16>,
+    contrasena: Option<String>,
+}
+
+async fn guardar_obs(State(e): State<Estado>, Json(c): Json<CambioObs>) -> Response {
+    if c.puerto == Some(0) || c.contrasena.as_ref().is_some_and(|p| p.chars().count() > 200) {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Puerto o contraseña no válidos." }))).into_response();
+    }
+    e.almacen.cambiar(|cfg| {
+        if let Some(a) = c.activo {
+            cfg.obs.activo = a;
+        }
+        if let Some(p) = c.puerto {
+            cfg.obs.puerto = p;
+        }
+        if let Some(p) = c.contrasena {
+            cfg.obs.contrasena = p;
+        }
+    });
+    crate::obs::mandar(crate::obs::Orden::Recargar);
+    StatusCode::NO_CONTENT.into_response()
 }

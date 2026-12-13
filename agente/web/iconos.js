@@ -26,6 +26,7 @@ const ICONOS_BOTON = {
   microfono: ["Micrófono", '<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>'],
   "microfono-off": ["Micro apagado", '<path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5.5a3 3 0 0 0-5.7-1.3"/><path d="M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 10.8 5.9M12 18v3.5M3 3l18 18"/>'],
   cascos: ["Cascos", '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4.5" height="7" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.8"/>'],
+  "cascos-off": ["Cascos apagados", '<path d="M3 14v-2a9 9 0 0 1 2.4-6.1M8.5 4a9 9 0 0 1 12.5 8v2"/><rect x="3" y="14" width="4.5" height="7" rx="1.8"/><path d="M21 18.5V16M3 3l18 18"/>'],
   grabar: ["Grabar", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4.5" fill="currentColor"/>'],
   directo: ["En directo", '<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>'],
   capas: ["Escena", '<path d="m12 2.5 9.5 5-9.5 5-9.5-5z"/><path d="m2.5 12 9.5 5 9.5-5M2.5 16.5l9.5 5 9.5-5"/>'],

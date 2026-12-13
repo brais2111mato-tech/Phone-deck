@@ -45,7 +45,29 @@ pub enum Accion {
     Comando {
         linea: String,
     },
+    /// micro (silenciar el micrófono) o cascos (ensordecer)
+    Discord {
+        que: String,
+    },
+    /// grabar, emitir, pausa (de la grabación) o escena (cambiar a `escena`)
+    Obs {
+        que: String,
+        #[serde(default)]
+        escena: String,
+    },
     Nada,
+}
+
+impl Accion {
+    /// Qué estado enciende el botón en el móvil (p. ej. rojo con el micro silenciado). Solo esto sale hacia el móvil.
+    pub fn luz(&self) -> Option<String> {
+        match self {
+            Accion::Discord { que } => Some(format!("discord:{que}")),
+            Accion::Obs { que, escena } if que == "escena" => Some(format!("obs:escena:{escena}")),
+            Accion::Obs { que, .. } => Some(format!("obs:{que}")),
+            _ => None,
+        }
+    }
 }
 
 pub const MULTIMEDIA: &[&str] = &["play", "siguiente", "anterior", "subir", "bajar", "silencio"];
@@ -102,6 +124,11 @@ pub fn validar(b: &Boton) -> Result<(), String> {
         Accion::Multimedia { tecla } if !MULTIMEDIA.contains(&tecla.as_str()) => Err("tecla multimedia no válida".into()),
         Accion::Captura { modo } if modo != "recorte" && modo != "pantalla" => Err("modo de captura no válido".into()),
         Accion::Comando { linea } if linea.trim().is_empty() || !corto(linea, 2000) => Err(format!("«{}»: falta la orden", b.nombre)),
+        Accion::Discord { que } if que != "micro" && que != "cascos" => Err("acción de Discord no válida".into()),
+        Accion::Obs { que, .. } if !crate::obs::QUE.contains(&que.as_str()) => Err("acción de OBS no válida".into()),
+        Accion::Obs { que, escena } if que == "escena" && (escena.trim().is_empty() || !corto(escena, 200)) => {
+            Err(format!("«{}»: elige a qué escena cambiar", b.nombre))
+        }
         _ => Ok(()),
     }
 }
@@ -151,7 +178,29 @@ pub fn teclas_de(texto: &str) -> Option<Vec<u16>> {
 
 /// Hace lo que dice el botón. Se llama desde un hilo aparte (abrir un programa puede tardar un poco).
 pub fn ejecutar(a: &Accion) -> Result<(), String> {
-    sistema::ejecutar(a)
+    match a {
+        Accion::Discord { que } => {
+            if !crate::discord::conectado() {
+                return Err("Discord no está conectado (míralo en la página del PC)".into());
+            }
+            crate::discord::mandar(if que == "cascos" { crate::discord::Orden::Cascos } else { crate::discord::Orden::Micro });
+            Ok(())
+        }
+        Accion::Obs { que, escena } => {
+            if !crate::obs::conectado() {
+                return Err("OBS no está abierto o no está conectado".into());
+            }
+            use crate::obs::Orden;
+            crate::obs::mandar(match que.as_str() {
+                "grabar" => Orden::Grabar,
+                "emitir" => Orden::Emitir,
+                "pausa" => Orden::Pausa,
+                _ => Orden::Escena(escena.clone()),
+            });
+            Ok(())
+        }
+        _ => sistema::ejecutar(a),
+    }
 }
 
 #[cfg(windows)]
@@ -224,7 +273,7 @@ mod sistema {
                 .spawn()
                 .map(|_| ())
                 .map_err(|e| format!("no se ha podido ejecutar la orden: {e}")),
-            Accion::Nada => Ok(()),
+            _ => Ok(()),
         }
     }
 }

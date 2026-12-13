@@ -31,6 +31,10 @@ pub struct Config {
     pub botones: Vec<crate::acciones::Boton>,
     /// Filas de botones por página: 2 (grandes) o 3.
     pub botones_filas: u8,
+    /// Conexión con Discord (silenciar micro y cascos).
+    pub discord: Discord,
+    /// Conexión con OBS (grabar, emitir, escenas).
+    pub obs: Obs,
 }
 
 impl Default for Config {
@@ -42,6 +46,8 @@ impl Default for Config {
             apariencia: Apariencia::default(),
             botones: crate::acciones::de_serie(),
             botones_filas: 3,
+            discord: Discord::default(),
+            obs: Obs::default(),
         }
     }
 }
@@ -70,6 +76,38 @@ pub struct Ciudad {
     pub nombre: String,
     pub lat: f64,
     pub lon: f64,
+}
+
+/// Tu propia "aplicación" de Discord (se crea gratis en su web de desarrolladores). Nada de esto sale del PC.
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Discord {
+    pub client_id: String,
+    pub client_secret: String,
+    pub token: Option<TokenDiscord>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenDiscord {
+    pub acceso: String,
+    pub renovar: String,
+    /// segundos desde 1970
+    pub caduca: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Obs {
+    pub activo: bool,
+    pub puerto: u16,
+    pub contrasena: String,
+}
+
+impl Default for Obs {
+    fn default() -> Self {
+        Self { activo: false, puerto: 4455, contrasena: String::new() }
+    }
 }
 
 pub struct Almacen {
