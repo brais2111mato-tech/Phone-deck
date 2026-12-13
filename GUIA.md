@@ -125,8 +125,10 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Animaciones** (al estilo iPhone): al abrir el panel las tarjetas llegan todas a la vez, como al desbloquear el iPhone; los botones se hunden al tocar y vuelven con un muelle suave; la canción nueva entra con un fundido, como en Apple Music. Casi no gastan batería. Si prefieres sin ellas, quita «Animaciones suaves» en la página del PC (también se quitan solas si en el móvil tienes activado «Quitar animaciones»).
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
-  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
-    Spotify, Steam…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; los 4 primeros salen en Inicio.
+  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, Twitch, WhatsApp, Maps…), tus apps instaladas
+    (Minecraft, Spotify, Steam…), juegos (grabar clip, guardar jugada con la Game Bar), ventanas (cambiar de ventana,
+    escritorio, portapapeles…), navegador (pestaña nueva, recargar…), PC (suspender, apagar en 1 minuto y cancelarlo,
+    Bluetooth, Wi-Fi…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; salen en ese orden en el móvil.
   - **Pantalla de Inicio**: la música y 6 huecos iguales, como una Stream Deck. Clic en la música para ponerla a la
     izquierda, en medio o a la derecha. Clic en un
     hueco para elegir qué lleva (hora, CPU, RAM, gráfica, Claude o 2 de tus botones) o arrástralo encima de otro para

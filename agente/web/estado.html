@@ -128,10 +128,10 @@
   .modal-cabeza h2 { font-size: 19px; margin-right: auto; }
   .modal-cabeza input { width: 240px; }
   .cerrar { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 50%; }
-  .chips { display: flex; gap: 6px; padding: 0 20px 12px; overflow-x: auto; flex: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 12px; flex: none; }
   .chips button { white-space: nowrap; padding: 7px 14px; font-size: 13px; }
   .chips button.si { background: #fff; color: #0b1020; }
-  .galeria { padding: 6px 20px 22px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
+  .galeria { padding: 6px 20px 22px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; align-content: start; }
   .galeria h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
   .modelo { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
   .modelo .ti { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff;
@@ -629,13 +629,13 @@ async function cargarApps() {
 // dibujo y color según el nombre de la app (si no la conocemos: dibujo de app y un color)
 function pareceApp(nombre) {
   const n = nombre.toLowerCase();
-  const tabla = [["spotify", "musica", "#1db954"], ["minecraft", "cubo", "#62b47a"], ["steam", "mando", "#1b2838"], ["epic", "mando", "#2a2a2a"],
-    ["battle.net", "mando", "#148eff"], ["xbox", "mando", "#107c10"], ["roblox", "cubo", "#e2231a"], ["discord", "chat", "#5865f2"], ["whatsapp", "chat", "#25d366"],
-    ["telegram", "chat", "#2aabee"], ["chrome", "globo", "#4285f4"], ["edge", "globo", "#0c8ce9"], ["firefox", "globo", "#ff7139"], ["opera", "globo", "#ff1b2d"],
-    ["brave", "globo", "#fb542b"], ["obs", "grabar", "#302e31"], ["vlc", "video", "#ff8800"], ["word", "documento", "#2b579a"], ["excel", "documento", "#217346"],
+  const tabla = [["spotify", "logo-spotify", "#1db954"], ["minecraft", "cubo", "#62b47a"], ["steam", "logo-steam", "#1b2838"], ["epic", "mando", "#2a2a2a"],
+    ["battle.net", "mando", "#148eff"], ["xbox", "mando", "#107c10"], ["roblox", "cubo", "#e2231a"], ["discord", "logo-discord", "#5865f2"], ["whatsapp", "logo-whatsapp", "#25d366"],
+    ["telegram", "logo-telegram", "#2aabee"], ["chrome", "logo-google-chrome", "#4285f4"], ["edge", "navegador", "#0c8ce9"], ["firefox", "navegador", "#ff7139"], ["opera", "navegador", "#ff1b2d"],
+    ["brave", "navegador", "#fb542b"], ["obs", "grabar", "#302e31"], ["vlc", "peli", "#ff8800"], ["word", "logo-microsoft-word", "#2b579a"], ["excel", "logo-microsoft-excel", "#217346"],
     ["powerpoint", "documento", "#d24726"], ["visual studio", "codigo", "#007acc"], ["code", "codigo", "#007acc"], ["photoshop", "pincel", "#31a8ff"],
     ["calculadora", "calculadora", "#64748b"], ["calculator", "calculadora", "#64748b"], ["explorador", "carpeta", "#eab308"], ["terminal", "terminal", "#1f2937"],
-    ["configuración", "engranaje", "#64748b"], ["settings", "engranaje", "#64748b"], ["notepad", "documento", "#64748b"], ["bloc de notas", "documento", "#64748b"]];
+    ["configuración", "engranaje", "#64748b"], ["settings", "engranaje", "#64748b"], ["teams", "logo-microsoft-teams", "#5b5fc7"], ["outlook", "logo-microsoft-outlook", "#0078d4"], ["notion", "logo-notion", "#111111"], ["slack", "logo-slack", "#4a154b"], ["paint", "pincel", "#f97316"], ["notepad", "notas", "#64748b"], ["bloc de notas", "notas", "#64748b"]];
   const f = tabla.find(([k]) => n.includes(k));
   return f ? { icono: f[1], color: f[2] } : { icono: "app", color: COLORES_BOTON[nombre.length % 9] };
 }
@@ -739,6 +739,10 @@ cargarBotones();
 
 // ---- galería: añadir un botón ya hecho con un clic ----
 const W = (nombre, url, icono, color, desc) => ({ nombre, icono, color, desc: desc || url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""), accion: { tipo: "web", url } });
+const A = (nombre, ruta, icono, color, desc) => ({ nombre, icono, color, desc, accion: { tipo: "abrir", ruta, args: "" } });
+const K = (nombre, teclas, icono, color, desc) => ({ nombre, icono, color, desc: desc || teclas, accion: { tipo: "atajo", teclas } });
+const O = (nombre, linea, icono, color, desc) => ({ nombre, icono, color, desc, accion: { tipo: "comando", linea } });
+const PS = (orden) => `powershell -NoProfile -WindowStyle Hidden -Command "${orden}"`;
 const GALERIA = [
   { cat: "discord", titulo: "Discord", items: [
     { nombre: "Micro", icono: "microfono", color: "#5865f2", desc: "Silenciarte (se pone rojo)", accion: { tipo: "discord", que: "micro" } },
@@ -748,24 +752,48 @@ const GALERIA = [
     { nombre: "Directo", icono: "directo", color: "#8b5cf6", desc: "Empezar / parar", accion: { tipo: "obs", que: "emitir", escena: "" } },
     { nombre: "Pausa", icono: "pausa", color: "#f97316", desc: "Pausar la grabación", accion: { tipo: "obs", que: "pausa", escena: "" } },
     ...(estado.obs?.escenas || []).slice(0, 12).map((e) => ({ nombre: e.slice(0, 40), icono: "capas", color: "#334155", desc: "Escena de OBS", accion: { tipo: "obs", que: "escena", escena: e } })) ] },
+  { cat: "juegos", titulo: "Jugar y grabar (Xbox Game Bar de Windows)", items: [
+    K("Grabar clip", "Win+Alt+R", "grabar", "#ef4444", "Empieza / para de grabar el juego"),
+    K("Guardar jugada", "Win+Alt+G", "temporizador", "#f97316", "Guarda los últimos segundos (actívalo en la Game Bar)"),
+    K("Foto del juego", "Win+Alt+ImprPant", "camara", "#8b5cf6", "Captura del juego"),
+    K("Game Bar", "Win+G", "mando", "#107c10", "Abre la barra de juego"),
+    A("Steam", "steam://open/main", "logo-steam", "#1b2838", "Abre Steam"),
+    A("Epic Games", "com.epicgames.launcher://", "mando", "#2a2a2a", "Abre Epic Games"),
+    A("Xbox", "xbox:", "mando", "#107c10", "Abre la app de Xbox"),
+    A("Modo juego", "ms-settings:gaming-gamemode", "rayo", "#22c55e", "Ajustes del modo juego") ] },
   { cat: "webs", titulo: "Webs", items: [
-    W("YouTube", "https://www.youtube.com", "pantalla-play", "#ff0000"), W("Twitch", "https://www.twitch.tv", "directo", "#9146ff"),
-    W("X (Twitter)", "https://x.com", "equis", "#111111"), W("Instagram", "https://www.instagram.com", "camara", "#e1306c"),
-    W("TikTok", "https://www.tiktok.com", "musica", "#ff0050"), W("WhatsApp", "https://web.whatsapp.com", "chat", "#25d366"),
-    W("Gmail", "https://mail.google.com", "correo", "#ea4335"), W("Google", "https://www.google.com", "buscar", "#4285f4"),
-    W("Claude", "https://claude.ai", "chispa", "#d97757"), W("ChatGPT", "https://chatgpt.com", "chispa", "#10a37f"),
-    W("Netflix", "https://www.netflix.com", "video", "#e50914"), W("Reddit", "https://www.reddit.com", "chat", "#ff4500"),
-    W("GitHub", "https://github.com", "codigo", "#24292f"), W("Amazon", "https://www.amazon.es", "carrito", "#ff9900"),
-    W("Spotify (web)", "https://open.spotify.com", "musica", "#1db954"), W("Google Drive", "https://drive.google.com", "nube", "#1a73e8") ] },
+    W("YouTube", "https://www.youtube.com", "logo-youtube", "#ff0000"), W("Twitch", "https://www.twitch.tv", "logo-twitch", "#9146ff"),
+    W("Kick", "https://kick.com", "directo", "#53fc18"), W("X (Twitter)", "https://x.com", "logo-x", "#111111"),
+    W("Instagram", "https://www.instagram.com", "logo-instagram", "#e1306c"), W("TikTok", "https://www.tiktok.com", "logo-tiktok", "#111111"),
+    W("WhatsApp", "https://web.whatsapp.com", "logo-whatsapp", "#25d366"), W("Telegram (web)", "https://web.telegram.org", "logo-telegram", "#229ed9"),
+    W("Gmail", "https://mail.google.com", "correo", "#ea4335"), W("Outlook", "https://outlook.live.com", "logo-microsoft-outlook", "#0078d4"),
+    W("Google", "https://www.google.com", "logo-google", "#4285f4"), W("Google Maps", "https://maps.google.com", "mapa", "#34a853"),
+    W("Traductor", "https://translate.google.com", "traducir", "#4285f4"), W("Calendario", "https://calendar.google.com", "calendario", "#1a73e8"),
+    W("Google Drive", "https://drive.google.com", "logo-google-drive", "#1a73e8"), W("Google Fotos", "https://photos.google.com", "logo-google-photos", "#fbbc04"),
+    W("Claude", "https://claude.ai", "chispa", "#d97757"), W("ChatGPT", "https://chatgpt.com", "logo-open-ai", "#10a37f"),
+    W("Netflix", "https://www.netflix.com", "peli", "#e50914"), W("Prime Video", "https://www.primevideo.com", "peli", "#00a8e1"),
+    W("Disney+", "https://www.disneyplus.com", "peli", "#113ccf"), W("Spotify (web)", "https://open.spotify.com", "logo-spotify", "#1db954"),
+    W("Reddit", "https://www.reddit.com", "logo-reddit", "#ff4500"), W("Pinterest", "https://www.pinterest.es", "logo-pinterest", "#e60023"),
+    W("Facebook", "https://www.facebook.com", "logo-facebook", "#1877f2"), W("LinkedIn", "https://www.linkedin.com", "logo-linkedin", "#0a66c2"),
+    W("Wikipedia", "https://es.wikipedia.org", "libro", "#64748b"), W("GitHub", "https://github.com", "logo-github", "#24292f"),
+    W("Amazon", "https://www.amazon.es", "logo-amazon", "#ff9900") ] },
   { cat: "apps", titulo: "Apps", items: [
-    { nombre: "Spotify", icono: "musica", color: "#1db954", desc: "Abre la app", accion: { tipo: "abrir", ruta: "spotify:", args: "" } },
-    { nombre: "Steam", icono: "mando", color: "#1b2838", desc: "Abre Steam", accion: { tipo: "abrir", ruta: "steam://open/main", args: "" } },
-    { nombre: "Discord", icono: "chat", color: "#5865f2", desc: "Abre la app", accion: { tipo: "abrir", ruta: "discord://", args: "" } },
-    { nombre: "Explorador", icono: "carpeta", color: "#eab308", desc: "Tus archivos", accion: { tipo: "abrir", ruta: "explorer.exe", args: "" } },
-    { nombre: "Descargas", icono: "descarga", color: "#22c55e", desc: "Carpeta Descargas", accion: { tipo: "abrir", ruta: "shell:Downloads", args: "" } },
-    { nombre: "Calculadora", icono: "calculadora", color: "#64748b", desc: "calc", accion: { tipo: "abrir", ruta: "calc.exe", args: "" } },
-    { nombre: "Tareas", icono: "actividad", color: "#14b8a6", desc: "Administrador de tareas", accion: { tipo: "atajo", teclas: "Ctrl+Shift+Esc" } },
-    { nombre: "Ajustes", icono: "engranaje", color: "#64748b", desc: "Configuración de Windows", accion: { tipo: "abrir", ruta: "ms-settings:", args: "" } } ],
+    A("Spotify", "spotify:", "logo-spotify", "#1db954", "Abre la app"),
+    A("Discord", "discord://", "logo-discord", "#5865f2", "Abre la app"),
+    A("WhatsApp", "whatsapp:", "logo-whatsapp", "#25d366", "La app de WhatsApp"),
+    A("Telegram", "tg://", "logo-telegram", "#229ed9", "La app de Telegram"),
+    A("Chrome", "chrome.exe", "logo-google-chrome", "#4285f4", "Abre Chrome"),
+    A("Edge", "microsoft-edge:", "navegador", "#0078d4", "Abre Edge"),
+    A("Explorador", "explorer.exe", "carpeta", "#eab308", "Tus archivos"),
+    A("Descargas", "shell:Downloads", "descarga", "#22c55e", "Carpeta Descargas"),
+    A("Documentos", "shell:Personal", "documento", "#3b82f6", "Carpeta Documentos"),
+    A("Imágenes", "shell:My Pictures", "imagen", "#ec4899", "Carpeta Imágenes"),
+    A("Papelera", "shell:RecycleBinFolder", "papelera", "#64748b", "Abre la papelera"),
+    A("Bloc de notas", "notepad.exe", "notas", "#0ea5e9", "notepad"),
+    A("Paint", "mspaint.exe", "pincel", "#f97316", "Para dibujar"),
+    A("Calculadora", "calc.exe", "calculadora", "#64748b", "calc"),
+    A("Tienda", "ms-windows-store:", "tienda", "#0078d4", "Microsoft Store"),
+    K("Tareas", "Ctrl+Shift+Esc", "actividad", "#14b8a6", "Administrador de tareas") ],
     instaladas: true },
   { cat: "musica", titulo: "Música y volumen", items: [
     { nombre: "Play / pausa", icono: "play", color: "#22c55e", desc: "La canción que suena", accion: { tipo: "multimedia", tecla: "play" } },
@@ -775,13 +803,47 @@ const GALERIA = [
     { nombre: "Bajar", icono: "volumen-menos", color: "#4f8cff", desc: "Bajar el volumen", accion: { tipo: "multimedia", tecla: "bajar" } },
     { nombre: "Silenciar PC", icono: "silencio", color: "#ec4899", desc: "Quitar el sonido", accion: { tipo: "multimedia", tecla: "silencio" } },
     { nombre: "Salida", icono: "cascos", color: "#14b8a6", desc: "Cascos ↔ altavoces", accion: { tipo: "salida", salidas: [] } } ] },
+  { cat: "ventanas", titulo: "Ventanas y escritorio", items: [
+    K("Cambiar ventana", "Alt+Tab", "alt-tab", "#4f8cff", "Vuelve a la ventana de antes"),
+    K("Ver ventanas", "Win+Tab", "vista-tareas", "#8b5cf6", "Todas las ventanas abiertas"),
+    K("Escritorio", "Win+D", "escritorio", "#0ea5e9", "Minimizar todo"),
+    K("Maximizar", "Win+Arriba", "pantalla-completa", "#22c55e", "La ventana a toda la pantalla"),
+    K("Minimizar", "Win+Abajo", "marco", "#64748b", "Esconder la ventana"),
+    K("Cerrar ventana", "Alt+F4", "papelera", "#ef4444", ""),
+    K("Escritorio →", "Ctrl+Win+Derecha", "flecha-der", "#06b6d4", "Siguiente escritorio virtual"),
+    K("← Escritorio", "Ctrl+Win+Izquierda", "flecha-izq", "#06b6d4", "Escritorio virtual anterior"),
+    K("Portapapeles", "Win+V", "portapapeles", "#eab308", "Lo que has copiado"),
+    K("Buscar", "Win+S", "buscar", "#3b82f6", "Buscar en Windows"),
+    K("Notificaciones", "Win+N", "campana", "#f97316", ""),
+    K("Ajustes rápidos", "Win+A", "controles", "#64748b", "Wi-Fi, Bluetooth, brillo…"),
+    K("Dictar", "Win+H", "microfono", "#ec4899", "Escribir hablando"),
+    K("Otra pantalla", "Win+P", "monitor", "#14b8a6", "Duplicar / extender pantalla") ] },
+  { cat: "teclado", titulo: "Navegador y texto (en la ventana que tengas delante)", items: [
+    K("Pestaña nueva", "Ctrl+T", "pestana-nueva", "#4f8cff", ""),
+    K("Cerrar pestaña", "Ctrl+W", "pestana-cerrar", "#ef4444", ""),
+    K("Reabrir pestaña", "Ctrl+Shift+T", "pestana-reabrir", "#8b5cf6", "La última que cerraste"),
+    K("Otra pestaña", "Ctrl+Tab", "flecha-der", "#06b6d4", "Pasa a la siguiente"),
+    K("Atrás", "Alt+Izquierda", "flecha-izq", "#64748b", "Página anterior"),
+    K("Recargar", "F5", "recargar", "#22c55e", ""),
+    K("Pantalla completa", "F11", "pantalla-completa", "#1f2937", ""),
+    K("Copiar", "Ctrl+C", "copiar", "#3b82f6", ""),
+    K("Pegar", "Ctrl+V", "pegar", "#3b82f6", ""),
+    K("Deshacer", "Ctrl+Z", "deshacer", "#f97316", "") ] },
   { cat: "pc", titulo: "PC", items: [
     { nombre: "Captura", icono: "recorte", color: "#4f8cff", desc: "Recortar un trozo", accion: { tipo: "captura", modo: "recorte" } },
     { nombre: "Pantallazo", icono: "imagen", color: "#8b5cf6", desc: "Pantalla entera a Imágenes", accion: { tipo: "captura", modo: "pantalla" } },
     { nombre: "Bloquear", icono: "candado", color: "#64748b", desc: "Como Win+L", accion: { tipo: "bloquear" } },
-    { nombre: "Escritorio", icono: "escritorio", color: "#0ea5e9", desc: "Minimizar todo (Win+D)", accion: { tipo: "atajo", teclas: "Win+D" } },
-    { nombre: "Cerrar ventana", icono: "papelera", color: "#ef4444", desc: "Alt+F4", accion: { tipo: "atajo", teclas: "Alt+F4" } },
-    { nombre: "Sonido", icono: "altavoz", color: "#14b8a6", desc: "Ajustes de sonido", accion: { tipo: "abrir", ruta: "ms-settings:sound", args: "" } } ] },
+    O("Suspender", PS("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)"), "luna", "#4338ca", "Dormir el PC"),
+    O("Apagar", "shutdown /s /t 60", "apagar", "#ef4444", "En 1 minuto (se puede cancelar)"),
+    O("Reiniciar", "shutdown /r /t 60", "recargar", "#f97316", "En 1 minuto (se puede cancelar)"),
+    O("No apagar", "shutdown /a", "pestana-cerrar", "#22c55e", "Cancela el apagado o reinicio"),
+    O("Vaciar papelera", PS("Clear-RecycleBin -Force"), "papelera", "#64748b", "Sin preguntar"),
+    A("Sonido", "ms-settings:sound", "altavoz", "#14b8a6", "Ajustes de sonido"),
+    A("Bluetooth", "ms-settings:bluetooth", "bluetooth", "#0078d4", "Ajustes de Bluetooth"),
+    A("Wi-Fi", "ms-settings:network-wifi", "wifi", "#06b6d4", "Ajustes de Wi-Fi"),
+    A("Pantalla", "ms-settings:display", "monitor", "#8b5cf6", "Brillo, resolución…"),
+    A("Actualizar Windows", "ms-settings:windowsupdate", "descarga", "#22c55e", "Windows Update"),
+    A("Ajustes", "ms-settings:", "engranaje", "#64748b", "Configuración de Windows") ] },
   { cat: "propio", titulo: "A tu manera", items: [
     { nombre: "Otra web", icono: "globo", color: "#4f8cff", desc: "Escribe la dirección", accion: { tipo: "web", url: "https://" } },
     { nombre: "Programa o archivo", icono: "documento", color: "#64748b", desc: "Cualquier .exe, archivo o carpeta", accion: { tipo: "abrir", ruta: "", args: "" } },
@@ -789,7 +851,7 @@ const GALERIA = [
     { nombre: "Orden", icono: "terminal", color: "#1f2937", desc: "Para expertos", accion: { tipo: "comando", linea: "" } } ] },
 ];
 const NOMBRES_GALERIA = new Set(GALERIA.flatMap((g) => (typeof g.items === "function" ? [] : g.items).map((i) => i.nombre)));
-const CATS = [["todo", "Todo"], ["discord", "Discord y OBS"], ["webs", "Webs"], ["apps", "Apps"], ["musica", "Música y volumen"], ["pc", "PC"], ["propio", "A tu manera"]];
+const CATS = [["todo", "Todo"], ["discord", "Discord y OBS"], ["juegos", "Juegos"], ["webs", "Webs"], ["apps", "Apps"], ["musica", "Música y volumen"], ["ventanas", "Ventanas"], ["teclado", "Navegador y texto"], ["pc", "PC y ajustes"], ["propio", "A tu manera"]];
 let catActual = "todo";
 function abrirGaleria() {
   $("galeria").hidden = false; $("g-buscar").value = ""; catActual = "todo";

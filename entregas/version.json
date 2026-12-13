@@ -1,5 +1,5 @@
 {
-  "version": "1.7.1",
-  "sha256": "76a0e8a7ba18255c0d5abe0c0e8321b5a1286e463e45d4622fd47bff0d0b96b8",
-  "notas": "Animaciones al estilo iPhone: entrada como al desbloquear, muelles suaves y páginas planas."
+  "version": "1.8.0",
+  "sha256": "99577a9cc7dc6455e451964bb4bc9b8604cb39aa51636f8c3ecd54e974e7f43a",
+  "notas": "Muchos botones nuevos en «Añadir botón»: juegos, ventanas, navegador, apagar/suspender y logos de verdad."
 }
