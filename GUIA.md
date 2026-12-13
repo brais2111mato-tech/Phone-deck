@@ -99,7 +99,7 @@ HyperOS cierra las apps para ahorrar batería. Para que el panel aguante:
 
 ## Parte 3 · Conectar tus cosas (opcional, una sola vez)
 
-Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada apartado trae sus pasos.
+Todo esto está en la página del PC, sección **«Conexiones»** del menú de la izquierda (tecla 4). Cada apartado trae sus pasos.
 
 - **Discord** (botones de micro y cascos, con la luz roja cuando estás silenciado): unos 3 minutos. Creas tu propia
   «aplicación» en la web de Discord, pegas dos claves y pulsas **Autorizar**. Se queda guardado para siempre, también

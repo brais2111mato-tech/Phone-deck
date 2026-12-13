@@ -1,5 +1,5 @@
 {
-  "version": "1.8.1",
-  "sha256": "081005de767ae9d4a4f90945abb88305b528638b38bdf4fe80c6c1fc34000767",
-  "notas": "Botones de NVIDIA para clips: guardar clip, grabar, captura y menú."
+  "version": "1.9.0",
+  "sha256": "4d4bab68cd9130129d28117b2911806daf76d35d35cb7ace842b7fc20f55ec8f",
+  "notas": "Página del PC rediseñada: cristal líquido en tonos cálidos, menú lateral y teclas rápidas (1-5, N, Esc)."
 }
