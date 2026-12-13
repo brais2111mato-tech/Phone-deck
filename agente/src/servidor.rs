@@ -35,7 +35,7 @@ pub struct Estado {
 
 pub async fn servir(listener: std::net::TcpListener, estado: Estado) {
     let app = crate::recursos::anadir(Router::new())
-        .route("/", get(|| async { Html(PAGINA_ESTADO) }))
+        .route("/", get(|| async { Html(PAGINA_ESTADO.replace("{{VERSION}}", env!("CARGO_PKG_VERSION"))) }))
         .route("/ws", get(ws))
         .route("/api/moviles", get(moviles))
         .route("/api/moviles/{id}", delete(olvidar))

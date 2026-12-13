@@ -38,6 +38,7 @@
   .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
   button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
            background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+  h1 .version { font-size: 13px; font-weight: 600; opacity: .5; vertical-align: middle; margin-left: 6px; }
   button.principal { background: #fff; color: #0b1020; border-color: #fff; }
   button:hover { filter: brightness(1.15); }
   .codigo { font-size: 34px; font-weight: 700; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
@@ -130,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>Phone Deck</h1>
+  <h1>Phone Deck <span class="version">{{VERSION}}</span></h1>
   <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p>
 
   <div class="rejilla">

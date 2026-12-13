@@ -3,6 +3,8 @@
 Panel de escritorio para un móvil Android viejo puesto en horizontal junto al PC. Basado en la idea de
 [PhoneBox](https://github.com/ersinkoc/phonebox) (MIT), con un agente nuevo escrito en Rust.
 
+**¿Quieres instalarlo?** Sigue la [guía de instalación](GUIA.md) paso a paso (Windows y Android).
+
 ## Estructura
 
 - `agente/` — programa del PC (Rust). Un solo ejecutable, icono en la bandeja, sirve todo en `http://127.0.0.1:8765`.
@@ -168,6 +170,12 @@ En la página del PC, tarjeta **«Diseño de Inicio»**:
 - **Volver al diseño de serie** lo deja como venía.
 - **Tu foto de fondo**: en «Fondo», «+ Subir tu foto». Se reduce sola (máx. 2400 px, JPG) y se guarda en `%APPDATA%\PhoneDeck\fondos`.
 - **Copia de tu diseño**: «Descargar» guarda un `.json` con el aspecto y los botones (sin claves, contraseñas ni móviles emparejados); «Cargar» lo restaura. La foto propia no viaja en el archivo.
+
+## Versión 1.0 (fase final)
+
+- El `.exe` lleva su icono y su versión (se ven en el Explorador); la versión sale también arriba en la página del PC.
+- «Iniciar con Windows» se arregla solo si mueves el `.exe` o lo cambias por uno nuevo: basta con abrirlo una vez.
+- Guía para instalar y usar: [GUIA.md](GUIA.md).
 
 ## Protocolo con el panel (WebSocket `/ws`)
 

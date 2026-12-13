@@ -16,6 +16,7 @@ pub fn ejecutar(puerto: u16) {
     let url = format!("http://127.0.0.1:{puerto}/");
     let menu = Menu::new();
     let abrir = MenuItem::new("Abrir Phone Deck", true, None);
+    arreglar_autoarranque();
     let inicio = CheckMenuItem::new("Iniciar con Windows", true, autoarranque_activo(), None);
     let salir = MenuItem::new("Salir", true, None);
     let _ = menu.append_items(&[
@@ -83,6 +84,15 @@ fn autoarranque_activo() -> bool {
     match (clave.and_then(|k| k.get_value::<String, _>(NOMBRE)), orden_inicio()) {
         (Ok(v), Some(o)) => v.eq_ignore_ascii_case(&o),
         _ => false,
+    }
+}
+
+/// Si «Iniciar con Windows» estaba puesto pero apunta a otro .exe (lo moviste o bajaste uno nuevo con otro nombre),
+/// pasa a apuntar a este, el que acabas de abrir. Así al actualizar no hay que volver a marcarlo.
+fn arreglar_autoarranque() {
+    let Ok(clave) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(CLAVE_INICIO) else { return };
+    if clave.get_value::<String, _>(NOMBRE).is_ok() && !autoarranque_activo() {
+        let _ = set_autoarranque(true);
     }
 }
 
