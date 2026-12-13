@@ -18,7 +18,7 @@ hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["server", "server-auto", "http1", "tokio", "service"] }
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 time = "0.3"
-sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "network"] }
 # OBS (obs-websocket, solo en este PC) y Discord (para cambiar el permiso por la llave de acceso)
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "handshake"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

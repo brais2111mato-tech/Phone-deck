@@ -51,7 +51,7 @@
   .rejilla { height: 100%; display: grid; gap: var(--hueco); }
   /* Inicio: rejilla de 24×6; cada tarjeta se coloca donde digas en el PC (Diseño de Inicio) */
   .inicio { grid-template-columns: repeat(24, 1fr); grid-template-rows: repeat(6, 1fr); }
-  .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red disco"; }
+  .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red claude"; }
   .puntos { position: fixed; left: 50%; bottom: max(3px, calc(env(safe-area-inset-bottom) - 6px)); transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; pointer-events: none; }
   .puntos i { width: 5px; height: 5px; border-radius: 3px; background: var(--texto); opacity: .3; transition: width .3s, opacity .3s; }
   .puntos i.si { width: 14px; opacity: .85; }
@@ -98,24 +98,49 @@
   canvas.grafica { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50%; pointer-events: none; z-index: -2; }
 
   /* ---------- reloj y tiempo ---------- */
-  .reloj { grid-area: 1 / 1 / span 6 / span 7; container-type: size; justify-content: space-between; }
+  .reloj { grid-area: 1 / 1 / span 2 / span 7; container-type: size; }
+  .rd { height: 100%; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
   .estado { display: flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.45vw, 12px); font-weight: 500; color: var(--suave); }
   .punto { width: 7px; height: 7px; border-radius: 50%; background: #ff5a5f; box-shadow: 0 0 0 3px color-mix(in srgb, #ff5a5f 25%, transparent); flex: none; }
   .punto.ok { background: #3ddc84; box-shadow: 0 0 0 3px color-mix(in srgb, #3ddc84 25%, transparent); }
   .hora { font-size: min(33cqw, 34cqh); font-weight: 700; letter-spacing: -.055em; line-height: .9; font-variant-numeric: tabular-nums; margin-left: -.03em; }
   .fecha { font-size: min(7.2cqw, 7.5cqh); font-weight: 500; color: var(--suave); margin-top: .4em; }
   .fecha::first-letter { text-transform: uppercase; }
+  /* batería del móvil, junto al punto de conexión */
+  .bateria { margin-left: auto; display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+  .pila { position: relative; width: 22px; height: 11px; border-radius: 3.5px; border: 1.4px solid currentColor; opacity: .9; padding: 1.2px; }
+  .pila::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor; }
+  .pila i { display: block; height: 100%; border-radius: 1.5px; background: currentColor; width: 50%; }
+  .pila .rayo { position: absolute; left: 50%; top: 50%; width: 8px; height: 12px; transform: translate(-50%, -50%); fill: #fff; stroke: #111; stroke-width: 1.4px; paint-order: stroke; display: none; }
+  .bateria.cargando .rayo { display: block; }
+  .bateria.cargando .pila i { background: #3ddc84; }
+  .bateria.baja .pila i { background: #ff453a; }
+  .bateria.baja b { color: #ff6b61; }
   .tiempo { display: flex; align-items: center; gap: min(3cqw, 12px); min-height: 0; }
   .tiempo svg { width: min(21cqw, 20cqh); height: min(21cqw, 20cqh); flex: none; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.18)); }
   .grados { font-size: min(13cqw, 13cqh); font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
   .cielo { min-width: 0; }
   .cielo b { display: block; font-size: min(6.2cqw, 6cqh); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cielo span { display: block; font-size: min(5.4cqw, 5.2cqh); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  /* reloj apaisado (el de serie, arriba a la izquierda): hora y tiempo uno al lado del otro */
+  @container (aspect-ratio > 1.45) {
+    .rd { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 8px; }
+    .estado { grid-column: 1 / -1; }
+    .hf { align-self: end; min-width: 0; }
+    .hora { font-size: min(21cqw, 50cqh); }
+    .fecha { font-size: min(5.6cqw, 13cqh); margin-top: .25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tiempo { align-self: end; flex-direction: column; align-items: flex-end; gap: 0; text-align: right; }
+    .tiempo svg { width: min(15cqw, 34cqh); height: min(15cqw, 34cqh); margin-bottom: -4%; }
+    .grados { font-size: min(9cqw, 22cqh); }
+    .cielo b { display: none; }
+    .cielo span { font-size: min(4.6cqw, 11cqh); }
+    #t-icono:empty + .grados:empty + .cielo span:empty { display: none; }
+  }
 
   /* ---------- música (estilo "Ahora suena") ----------
      El fondo son dos copias muy desenfocadas de la carátula girando despacio (solo mientras suena y se ve la página):
      es una animación que hace la tarjeta gráfica del móvil, casi sin gastar. */
-  .musica { grid-area: 1 / 8 / span 6 / span 12; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
+  .musica { grid-area: 1 / 8 / span 6 / span 10; container-type: size; padding: clamp(14px, 2.3vw, 20px); gap: clamp(6px, 1.4vh, 10px); justify-content: space-between; }
   .caratula-fondo { position: absolute; inset: 0; z-index: -2; overflow: hidden; opacity: 0; transition: opacity .8s ease; background: #222 var(--img) center / cover; }
   .caratula-fondo i { position: absolute; width: 170%; aspect-ratio: 1; background: var(--img) center / cover; border-radius: 50%;
                       -webkit-mask-image: radial-gradient(closest-side, #000 35%, rgba(0,0,0,.5) 65%, transparent 100%);
@@ -131,7 +156,7 @@
   .musica.con-caratula { --texto: #fff; --suave: rgba(255,255,255,.62); --pista: rgba(255,255,255,.22); color: #fff; }
   .musica.con-caratula::after { box-shadow: inset 0 1px 0.5px rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1); background: none; }
   .musica .arriba { display: flex; gap: clamp(14px, 2.6vw, 22px); min-height: 0; flex: 1; align-items: center; }
-  .portada { height: 100%; max-height: 100%; aspect-ratio: 1; border-radius: clamp(9px, 1.5vw, 13px); flex: none; overflow: hidden; position: relative;
+  .portada { height: min(100%, 36cqw); max-height: 100%; aspect-ratio: 1; border-radius: clamp(9px, 1.5vw, 13px); flex: none; overflow: hidden; position: relative;
              background: linear-gradient(145deg, color-mix(in srgb, var(--a1) 60%, #222), color-mix(in srgb, var(--a2) 60%, #111));
              box-shadow: 0 18px 36px -10px rgba(0,0,0,.55), 0 0 0 .5px rgba(255,255,255,.1); display: grid; place-items: center;
              transition: transform .55s cubic-bezier(.34,1.45,.55,1), box-shadow .55s; }
@@ -147,8 +172,8 @@
   /* títulos largos: se desplazan solos de vez en cuando */
   .linea.larga span { animation: correr var(--dur, 12s) ease-in-out infinite; padding-right: 2.5em; }
   @keyframes correr { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--hasta)); } }
-  .titulo { font-size: clamp(17px, 2.8vw, 24px); font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
-  .artista { font-size: clamp(14px, 2.3vw, 19px); font-weight: 500; color: var(--suave); line-height: 1.25; }
+  .titulo { font-size: clamp(16px, min(2.8vw, 6.4cqw), 24px); font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+  .artista { font-size: clamp(13px, min(2.3vw, 5.2cqw), 19px); font-weight: 500; color: var(--suave); line-height: 1.25; }
   .app { font-size: clamp(10px, 1.4vw, 12px); font-weight: 600; color: var(--suave); margin-top: 6px; display: flex; align-items: center; gap: 5px; opacity: .85; }
   .app:empty { display: none; }
   .app::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
@@ -236,7 +261,17 @@
   .barra.lleno i { background: linear-gradient(90deg, #ff6b4a, #ff3b30); }
 
   .cpu { grid-area: cpu; --c: var(--a1); } .gpu { grid-area: gpu; --c: var(--a2); } .ram { grid-area: ram; --c: var(--a1); }
-  .red { grid-area: red; --c: var(--a1); } .disco { grid-area: disco; --c: var(--a2); }
+  .red { grid-area: red; --c: var(--a1); } .sistema .claude { grid-area: claude; --c: var(--a2); justify-content: space-between; }
+  .cl-fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .cl-fila > div:last-child { text-align: right; }
+  .valor.pequeno { font-size: clamp(18px, 3.2vw, 28px); }
+  .nota-cl { font-size: clamp(10px, 1.4vw, 12px); color: var(--suave); margin-top: 4px; }
+  .nota-cl:empty { display: none; }
+
+  /* los primeros botones, en Inicio */
+  .teclas-inicio { display: grid; gap: var(--hueco); min-width: 0; min-height: 0; align-content: center; justify-content: center;
+                   grid-template-columns: repeat(var(--cols, 2), var(--lado, 1fr)); grid-template-rows: repeat(var(--filas, 2), var(--lado, 1fr)); }
+  .teclas-inicio .tecla .tn { font-size: clamp(9px, 1.3vw, 12px); }
 
   /* RAM: anillo */
   .anillo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin-top: 6px; }
@@ -255,11 +290,6 @@
   .flecha { display: inline-block; font-size: .5em; vertical-align: .35em; margin-right: 3px; font-weight: 700; }
   .baja .flecha { color: var(--a1); } .sube .flecha { color: var(--a2); }
 
-  /* disco */
-  .unidades { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
-  .unidad { font-size: clamp(10px, 1.4vw, 12px); color: var(--suave); font-variant-numeric: tabular-nums; }
-  .unidad div { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
-  .unidad div b { color: var(--texto); font-weight: 600; }
   .barra { height: 5px; border-radius: 3px; background: var(--pista); margin-top: 3px; overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--a1), var(--a2)); transition: width .8s cubic-bezier(.3,.7,.2,1); }
 
@@ -284,9 +314,10 @@
 <div class="paginas" id="paginas">
   <!-- ===== Página 1: inicio ===== -->
   <div class="pagina"><div class="rejilla inicio">
-    <section class="tarjeta reloj">
-      <div class="estado"><span class="punto" id="punto"></span><span id="via">Conectando…</span></div>
-      <div>
+    <section class="tarjeta reloj"><div class="rd">
+      <div class="estado"><span class="punto" id="punto"></span><span id="via">Conectando…</span>
+        <span class="bateria" id="bateria" hidden><span class="pila"><i id="pila-n"></i><svg class="rayo" viewBox="0 0 10 16"><path d="M6 0 0 9h4l-1 7 7-10H6z"/></svg></span><b id="bateria-n"></b></span></div>
+      <div class="hf">
         <div class="hora" id="hora">--:--</div>
         <div class="fecha" id="fecha"></div>
       </div>
@@ -295,7 +326,7 @@
         <div class="grados" id="t-grados"></div>
         <div class="cielo"><b id="t-cielo"></b><span id="t-mas"></span></div>
       </div>
-    </section>
+    </div></section>
 
     <section class="tarjeta musica vacia" id="musica">
       <div class="caratula-fondo" id="m-fondo"><i></i><i></i><i></i></div>
@@ -326,6 +357,8 @@
       <div class="nada">No suena nada en el PC.<br>Pon música en Spotify (o donde quieras) y aparecerá aquí.</div>
     </section>
 
+    <div class="teclas-inicio" id="teclas-inicio" hidden></div>
+
     <section class="tarjeta mini" id="mini-cpu" hidden>
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">CPU</span><span class="pastilla" id="mc-t"></span></div>
       <div class="valor" id="mc">–</div><div class="barra"><i id="mc-b"></i></div>
@@ -344,7 +377,8 @@
     </section>
   </div></div>
 
-  <!-- ===== Página 2: sistema ===== -->
+  <!-- ===== Página 2: botones (se crea con los botones que llegan del PC) ===== -->
+  <!-- ===== Página 3: el PC ===== -->
   <div class="pagina" id="p-sistema"><div class="rejilla sistema">
     <section class="tarjeta cpu">
       <div class="cabeza"><span class="icono" data-i="cpu"></span><span class="etiqueta">Procesador</span><span class="pastilla" id="cpu-t"></span></div>
@@ -370,10 +404,12 @@
       <div class="fila"><div class="valor baja" id="baja">–</div><div class="valor sube" id="sube">–</div></div>
       <canvas class="grafica" id="g-red"></canvas>
     </section>
-    <section class="tarjeta disco">
-      <div class="cabeza"><span class="icono" data-i="disco"></span><span class="etiqueta">Disco</span></div>
-      <div class="valor" id="disco">–</div>
-      <div class="unidades" id="unidades"></div>
+    <section class="tarjeta claude">
+      <div class="cabeza"><span class="icono" data-i="chispa"></span><span class="etiqueta">Uso de Claude</span><span class="pastilla" id="cl-plan"></span></div>
+      <div class="cl-fila"><div><div class="valor" id="cl-s">–</div><div class="detalle" id="cl-s-d">Sesión de 5 horas</div></div>
+        <div><div class="valor pequeno" id="cl-w">–</div><div class="detalle" id="cl-w-d">Semana</div></div></div>
+      <div class="barra" id="cl-s-bb"><i id="cl-s-b"></i></div>
+      <div class="nota-cl" id="cl-n"></div>
     </section>
   </div></div>
 </div>
@@ -398,7 +434,6 @@ const ICONOS = {
   gpu: '<rect x="2.5" y="6" width="19" height="11" rx="2.5"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h3.5M15 13.5h3.5M5 17v2.5M9 17v2.5"/>',
   ram: '<rect x="2.5" y="7" width="19" height="9" rx="2"/><path d="M6.5 10.5v2M10 10.5v2M13.5 10.5v2M17 10.5v2M5 16v2.5M19 16v2.5"/>',
   red: '<path d="M8 4v14M8 18l-3.5-3.5M8 18l3.5-3.5M16 20V6M16 6l-3.5 3.5M16 6l3.5 3.5"/>',
-  disco: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 14.5h18"/><circle cx="16.5" cy="17" r=".9" fill="currentColor"/>',
   aleatorio: '<path d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 3.8c1.1 1.7 2.3 2.6 4.3 2.6H21M17.5 13.5 21 17l-3.5 3.5M3 17h3.5c1.3 0 2.2-.4 3-1.1M21 7h-3.5c-1.3 0-2.2.4-3 1.1M17.5 3.5 21 7l-3.5 3.5"/>',
   anterior: '<path fill="currentColor" stroke="none" d="M11.6 6.3c.6-.4 1.4 0 1.4.7v10c0 .7-.8 1.1-1.4.7L4.6 12.7a.8.8 0 0 1 0-1.4zM21.6 6.3c.6-.4 1.4 0 1.4.7v10c0 .7-.8 1.1-1.4.7l-7-5a.8.8 0 0 1 0-1.4z" transform="translate(-1.8 0)"/>',
   siguiente: '<path fill="currentColor" stroke="none" d="M12.4 6.3c-.6-.4-1.4 0-1.4.7v10c0 .7.8 1.1 1.4.7l7-5a.8.8 0 0 0 0-1.4zM2.4 6.3C1.8 5.9 1 6.3 1 7v10c0 .7.8 1.1 1.4.7l7-5a.8.8 0 0 0 0-1.4z" transform="translate(1.8 0)"/>',
@@ -427,7 +462,7 @@ function marcarPagina() {
   [...$("puntos").children].forEach((p, k) => p.classList.toggle("si", k === i));
   if (i !== paginaActual) { paginaActual = i; if (restaurada) localStorage.setItem("pd-pagina", i); }
   document.body.classList.toggle("lejos-musica", paginaActual !== 0);
-  document.body.classList.toggle("lejos-teclas", !paginas.children[paginaActual]?.classList.contains("pagina-teclas"));
+  document.body.classList.toggle("lejos-teclas", paginas.children[paginaActual] === pSistema);
 }
 paginas.addEventListener("scroll", marcarPagina, { passive: true });
 const irAPagina = (i) => { paginas.scrollLeft = Math.min(i, paginas.children.length - 1) * paginas.clientWidth; marcarPagina(); };
@@ -680,12 +715,6 @@ function pintar(d) {
     fija($("baja"), '<span class="flecha">↓</span>' + num(b, bu)); fija($("sube"), '<span class="flecha">↑</span>' + num(s, su));
     gRed.series[0].meter(e.red.bajadaKbs); gRed.series[1].meter(e.red.subidaKbs);
   }
-  if (d.disco) { const [r, ru] = vel(e.disco.lecturaKbs + e.disco.escrituraKbs); fija($("disco"), num(r, ru)); }
-  if (d.unidades) {
-    $("unidades").innerHTML = e.unidades.slice(0, 2).map((u) =>
-      `<div class="unidad"><div><b>${limpio(u.nombre)}</b><span>${Math.round(u.totalGb - u.usadoGb)} GB libres</span></div>
-       <div class="barra"><i style="width:${(u.usadoGb / u.totalGb * 100).toFixed(1)}%"></i></div></div>`).join("");
-  }
   if ("musica" in d) pintarMusica(e.musica);
   if (d.botones) construirTeclas();
   else if (d.discord || d.obs) pintarLuces();
@@ -693,16 +722,17 @@ function pintar(d) {
 }
 
 // ---------- tarjetas pequeñas de Inicio (se eligen en el PC: CPU, GPU, RAM, Claude o un plugin) ----------
-const DISENO_SERIE = { reloj: [0, 0, 7, 6], musica: [7, 0, 12, 6], s1: [19, 0, 5, 2], s2: [19, 2, 5, 2], s3: [19, 4, 5, 2] };
+// De serie: hora pequeña arriba a la izquierda, CPU y RAM debajo, la música en medio, 4 botones y Claude a la derecha.
+const DISENO_SERIE = { reloj: [0, 0, 7, 2], s1: [0, 2, 7, 2], s2: [0, 4, 7, 2], musica: [7, 0, 10, 6], teclas: [17, 0, 7, 4], s3: [17, 4, 7, 2] };
 const zona = ([x, y, w, h]) => `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
 function pintarMinis() {
   const a = estado.apariencia || {};
-  const minis = a.minis || ["cpu", "gpu", "claude"];
+  const minis = a.minis || ["cpu", "ram", "claude"];
   const diseno = a.diseno || DISENO_SERIE;
   const inicio = document.querySelector(".inicio");
   for (const el of inicio.querySelectorAll(".mini")) el.hidden = true;
-  for (const n of ["reloj", "musica"]) {
-    const el = inicio.querySelector("." + n);
+  for (const n of ["reloj", "musica", "teclas"]) {
+    const el = n === "teclas" ? $("teclas-inicio") : inicio.querySelector("." + n);
     el.hidden = !diseno[n];
     if (diseno[n]) el.style.gridArea = zona(diseno[n]);
   }
@@ -722,6 +752,7 @@ function pintarMinis() {
     puntos();
     irAPagina(Math.min(paginaActual, paginas.children.length - 1));
   }
+  disposicion = ""; construirTeclas();   // el hueco de los botones de Inicio puede haber cambiado
   colocar();
 }
 function crearPlugin(id) {
@@ -764,8 +795,16 @@ function pintarClaude() {
   if (!c || c.estado !== "ok" || !c.sesion) {
     $("mcl").textContent = "–"; $("mcl-b").style.width = "0"; $("mcl-t").textContent = "";
     $("mcl-n").textContent = c ? nota || "No disponible ahora" : "Leyendo…";
+    $("cl-s").textContent = "–"; $("cl-w").textContent = "–"; $("cl-s-b").style.width = "0"; $("cl-plan").textContent = "";
+    $("cl-n").textContent = c ? nota || "No disponible ahora" : "Leyendo…";
     return;
   }
+  // tarjeta grande (página PC)
+  fija($("cl-s"), num(c.sesion.uso, "%")); $("cl-s-b").style.width = c.sesion.uso + "%"; nivelBarra($("cl-s-bb"), c.sesion.uso);
+  $("cl-s-d").textContent = "Sesión de 5 h" + (c.sesion.renueva ? " · " + cuantoFalta(c.sesion.renueva) : "");
+  if (c.semana) { fija($("cl-w"), num(c.semana.uso, "%")); $("cl-w-d").textContent = "Semana" + (c.semana.renueva ? " · " + cuantoFalta(c.semana.renueva) : ""); }
+  $("cl-plan").textContent = c.plan ? c.plan[0].toUpperCase() + c.plan.slice(1) : "";
+  $("cl-n").textContent = c.sesion.uso >= 90 ? "Casi en el límite: espera a que se renueve" : "";
   fija($("mcl"), num(c.sesion.uso, "%"));
   $("mcl-b").style.width = c.sesion.uso + "%"; nivelBarra($("mcl-bb"), c.sesion.uso);
   $("mcl-t").textContent = c.sesion.renueva ? cuantoFalta(c.sesion.renueva) : "";
@@ -943,9 +982,29 @@ function pintarVolumen(v) {
 }
 
 // ---------- botones (tipo Stream Deck) ----------
-// Caben tantos como dé la pantalla: con 3 filas, unos 6-7 por fila en un móvil normal. Si hay más, se crean más páginas.
-// El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
+// Todos caben en UNA página: el tamaño se calcula para que los botones salgan lo más grandes posible. Los primeros de la
+// lista salen también en Inicio. El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
 let disposicion = "";
+// la mejor rejilla para n botones en un hueco de W×H: [columnas, filas, lado]
+function rejillaPara(n, W, H, hueco, maxFilas) {
+  let mejor = [1, 1, 0];
+  for (let filas = 1; filas <= maxFilas; filas++) {
+    const cols = Math.ceil(n / filas);
+    const lado = Math.floor(Math.min((H - hueco * (filas - 1)) / filas, (W - hueco * (cols - 1)) / cols));
+    if (lado > mejor[2]) mejor = [cols, filas, lado];
+  }
+  return mejor;
+}
+function crearTecla(t) {
+  const el = document.createElement("button");
+  el.className = "tarjeta tecla" + (claroColor(t.color) ? " claro" : "");
+  el.style.setProperty("--color", t.color);
+  el.dataset.id = t.id;
+  if (t.luz) { el.dataset.luz = t.luz; el.dataset.icono = t.icono; }
+  el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span class="tn"></span><span class="destello"></span>`;
+  el.querySelector(".tn").textContent = t.nombre;
+  return el;
+}
 function construirTeclas() {
   const b = estado.botones;
   if (!b) return;
@@ -953,40 +1012,39 @@ function construirTeclas() {
   const W = ref.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const H = ref.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const hueco = parseFloat(getComputedStyle(document.querySelector(".inicio")).columnGap) || 10;
-  const filas = b.filas || 3;
-  const lado = Math.floor((H - hueco * (filas - 1)) / filas);
-  const cols = Math.max(1, Math.floor((W + hueco) / (lado + hueco)));
-  const clave = JSON.stringify([b, lado, cols]);
+  const ti = $("teclas-inicio"), hayInicio = !ti.hidden;
+  const wi = ti.clientWidth, hi = ti.clientHeight;
+  const clave = JSON.stringify([b, W, H, hayInicio, wi, hi]);
   if (clave === disposicion) return;
   disposicion = clave;
+  const lista = b.lista;
+
+  // página Botones: todos
   for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
-  const porPagina = filas * cols, lista = b.lista;
-  const grupos = [];
-  for (let i = 0; i < lista.length; i += porPagina) grupos.push(lista.slice(i, i + porPagina));
-  if (!grupos.length) grupos.push([]);
-  for (const grupo of grupos) {
-    const pag = document.createElement("div");
-    pag.className = "pagina pagina-teclas";
-    if (!grupo.length) pag.innerHTML = '<div class="sin-teclas">Añade botones desde la página del PC («Botones del panel»).</div>';
-    else {
-      const rej = document.createElement("div");
-      rej.className = "teclas";
-      rej.style.cssText = `--cols:${cols};--filas:${filas};--lado:${lado}px`;
-      for (const t of grupo) {
-        const el = document.createElement("button");
-        el.className = "tarjeta tecla" + (claroColor(t.color) ? " claro" : "");
-        el.style.setProperty("--color", t.color);
-        el.dataset.id = t.id;
-        if (t.luz) { el.dataset.luz = t.luz; el.dataset.icono = t.icono; }
-        el.innerHTML = `<span class="ti">${iconoBoton(t.icono)}</span><span class="tn"></span><span class="destello"></span>`;
-        el.querySelector(".tn").textContent = t.nombre;
-        rej.appendChild(el);
-      }
-      // huecos libres, como las teclas vacías de un Stream Deck
-      for (let i = grupo.length; i < porPagina; i++) rej.appendChild(Object.assign(document.createElement("div"), { className: "hueco-tecla" }));
-      pag.appendChild(rej);
+  const pag = document.createElement("div");
+  pag.className = "pagina pagina-teclas";
+  if (!lista.length) pag.innerHTML = '<div class="sin-teclas">Añade botones desde la página del PC.</div>';
+  else {
+    const [cols, filas, lado] = rejillaPara(Math.max(lista.length, 4), W, H, hueco, 4);
+    const rej = document.createElement("div");
+    rej.className = "teclas";
+    rej.style.cssText = `--cols:${cols};--filas:${filas};--lado:${lado}px`;
+    for (const t of lista) rej.appendChild(crearTecla(t));
+    for (let i = lista.length; i < cols * filas; i++) rej.appendChild(Object.assign(document.createElement("div"), { className: "hueco-tecla" }));
+    pag.appendChild(rej);
+  }
+  if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
+
+  // Inicio: los que quepan bien (unos 4) en su hueco
+  ti.textContent = "";
+  if (hayInicio && wi && hi && lista.length) {
+    // la mejor rejilla para 4 botones en ese hueco (2×2, o 4×1 si es alargado); si sobra sitio, caben algunos más
+    const [cols, filas, lado] = rejillaPara(4, wi, hi, hueco, 3);
+    const elegido = lado >= 44 ? { cols, filas, lado, n: cols * filas } : null;
+    if (elegido) {
+      ti.style.cssText = `--cols:${elegido.cols};--filas:${elegido.filas};--lado:${elegido.lado}px;grid-area:${ti.style.gridArea}`;
+      for (const t of lista.slice(0, elegido.n)) ti.appendChild(crearTecla(t));
     }
-    if (pSistema.isConnected) paginas.insertBefore(pag, pSistema); else paginas.appendChild(pag);
   }
   puntos(); colocar(); pintarLuces();
   if (!restaurada) { restaurada = true; irAPagina(paginaInicial); } else irAPagina(paginaActual);
@@ -1036,8 +1094,9 @@ paginas.addEventListener("click", (ev) => {
 });
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);
-  const t = paginas.querySelector(`.tecla[data-id="${CSS.escape(id)}"]`);
-  if (t) { t.classList.remove("ok", "error"); void t.offsetWidth; t.classList.add(ok ? "ok" : "error"); }
+  for (const t of paginas.querySelectorAll(`.tecla[data-id="${CSS.escape(id)}"]`)) {
+    t.classList.remove("ok", "error"); void t.offsetWidth; t.classList.add(ok ? "ok" : "error");
+  }
   if (!ok) { vibrar(); mensaje(error || "No se ha podido hacer"); }
 }
 let mensajeTimer = 0;
@@ -1123,6 +1182,19 @@ async function tiempo() {
   } catch { if (!cache || cache.clave !== clave) sinTiempo("Sin datos del tiempo ahora mismo"); }
 }
 
+// ---------- batería del móvil ----------
+// Dentro de la app la manda la propia app; abierto en Chrome directamente, se lee aquí.
+function pintarBateria() {
+  const b = bateriaMovil;
+  $("bateria").hidden = !b;
+  if (!b) return;
+  const n = Math.round(b.nivel * 100);
+  $("bateria-n").textContent = n + " %";
+  $("pila-n").style.width = Math.max(6, n) + "%";
+  $("bateria").classList.toggle("cargando", !!b.cargando);
+  $("bateria").classList.toggle("baja", n <= 20 && !b.cargando);
+}
+
 // ---------- dentro de la app fija del móvil ----------
 // La app (en GitHub Pages) mete este panel dentro de sí y le pasa la clave del móvil en la dirección (#t=…), o un código
 // para emparejar (#c=…). Aquí no hay cookies: la clave va en la conexión. Lo que pasa se le cuenta a la app.
@@ -1198,6 +1270,10 @@ function conectar() {
 // antes de que llegue nada del PC: el último fondo usado, para no ver un fondo vacío al abrir
 ponerFondo(localStorage.getItem("pd-fondo") || "aurora");
 if (enApp) prepararApp().then((ok) => ok && conectar()); else conectar();
+if (!enApp && navigator.getBattery) navigator.getBattery().then((bt) => {
+  const leer = () => { bateriaMovil = { nivel: bt.level, cargando: bt.charging }; pintarBateria(); };
+  bt.addEventListener("levelchange", leer); bt.addEventListener("chargingchange", leer); leer();
+}).catch(() => {});
 
 // ---------- pantalla siempre encendida ----------
 let bloqueo = null;

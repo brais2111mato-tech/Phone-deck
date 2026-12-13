@@ -479,6 +479,8 @@ fn minimo(nombre: &str) -> Option<(u8, u8)> {
         "reloj" => Some((4, 2)),
         "musica" => Some((9, 4)),
         "s1" | "s2" | "s3" => Some((4, 2)),
+        // los primeros botones de tu lista, en Inicio
+        "teclas" => Some((4, 2)),
         _ => None,
     }
 }

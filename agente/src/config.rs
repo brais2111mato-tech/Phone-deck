@@ -77,7 +77,7 @@ pub struct Apariencia {
 
 impl Default for Apariencia {
     fn default() -> Self {
-        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "gpu".into(), "claude".into()], diseno: None, sistema: true }
+        Self { fondo: "aurora".into(), ciudad: None, acento: None, cristal: "normal".into(), minis: vec!["cpu".into(), "ram".into(), "claude".into()], diseno: None, sistema: true }
     }
 }
 
@@ -132,6 +132,14 @@ impl Almacen {
         let a = Self { ruta, datos: Mutex::new(datos) };
         if a.leer().version < 2 {
             a.cambiar(poner_al_dia);
+        }
+        if a.leer().version < 3 {
+            // versión 3: Inicio nuevo (hora pequeña, música compacta, 4 botones…): el diseño vuelve al de serie
+            a.cambiar(|c| {
+                c.apariencia.diseno = None;
+                c.apariencia.minis = vec!["cpu".into(), "ram".into(), "claude".into()];
+                c.version = 3;
+            });
         }
         a
     }

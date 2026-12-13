@@ -9,13 +9,11 @@ use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use sysinfo::{
-    CpuRefreshKind, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
+    CpuRefreshKind, MemoryRefreshKind, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
     System,
 };
 
 const INTERVALO: Duration = Duration::from_secs(1);
-/// El espacio libre de los discos cambia despacio: basta con mirarlo cada 30 s.
-const CADA_ESPACIO: u32 = 30;
 /// Las temperaturas cambian despacio: cada 3 s.
 const CADA_TEMP: u32 = 3;
 /// El consumo del propio agente, cada 5 s.
@@ -47,7 +45,6 @@ pub async fn bucle(hub: Arc<Hub>) {
 struct Lector {
     sys: System,
     redes: Option<Networks>,
-    discos: Option<Disks>,
     #[cfg(windows)]
     gpus: Option<crate::gpu_windows::LectorGpu>,
     #[cfg(windows)]
@@ -66,13 +63,12 @@ impl Lector {
         )
         .expect("no se pudo leer la información del sistema");
         let nucleos = sys.cpus().len().max(1) as f32;
-        Self { sys, redes: None, discos: None, #[cfg(windows)] gpus: None, temps: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
+        Self { sys, redes: None, #[cfg(windows)] gpus: None, temps: None, ultima: Instant::now(), pid: sysinfo::get_current_pid().ok(), nucleos }
     }
 
     fn reiniciar(&mut self) {
         self.sys.refresh_cpu_usage();
         self.redes = Networks::new_with_refreshed_list().ok();
-        self.discos = Disks::new_with_refreshed_list().ok();
         #[cfg(windows)]
         {
             self.gpus = crate::gpu_windows::LectorGpu::nuevo();
@@ -87,7 +83,6 @@ impl Lector {
 
     fn vaciar(&mut self) {
         self.redes = None;
-        self.discos = None;
         self.temps = None;
         #[cfg(windows)]
         {
@@ -124,36 +119,6 @@ impl Lector {
                 sube += datos.transmitted();
             }
             m.insert("red".into(), json!({ "bajadaKbs": kb_s(baja, seg), "subidaKbs": kb_s(sube, seg) }));
-        }
-
-        // Disco: lectura/escritura cada segundo; espacio cada 30 s
-        if let Some(discos) = self.discos.as_mut() {
-            let espacio = vuelta % CADA_ESPACIO == 0;
-            // disco a disco, sin volver a buscar la lista de discos cada segundo
-            let que = if espacio { DiskRefreshKind::nothing().with_io_usage().with_storage() } else { DiskRefreshKind::nothing().with_io_usage() };
-            let (mut lee, mut escribe) = (0u64, 0u64);
-            let mut unidades = Vec::new();
-            let mut vistos = Vec::new();
-            for d in discos.iter_mut() {
-                d.refresh_specifics(que);
-                let u = d.usage();
-                lee += u.read_bytes;
-                escribe += u.written_bytes;
-                let total = d.total_space();
-                let nombre = d.mount_point().to_string_lossy().trim_end_matches('\\').to_string();
-                if total < 1_000_000_000 || vistos.contains(&nombre) || !es_unidad_real(&nombre) {
-                    continue;
-                }
-                vistos.push(nombre.clone());
-                let usado = total.saturating_sub(d.available_space());
-                // a 0,1 GB: el espacio libre baila un poco todo el rato
-                unidades.push(json!({ "nombre": nombre, "usadoGb": dec1(usado as f64 / 1e9), "totalGb": dec1(total as f64 / 1e9) }));
-            }
-            m.insert("disco".into(), json!({ "lecturaKbs": kb_s(lee, seg), "escrituraKbs": kb_s(escribe, seg) }));
-            // las unidades van en su propia clave, para que no se reenvíen cada segundo con la lectura/escritura
-            if espacio {
-                m.insert("unidades".into(), Value::Array(unidades));
-            }
         }
 
         // GPU (uso como en el Administrador de tareas y memoria de vídeo de toda la gráfica)
@@ -249,11 +214,3 @@ fn es_red_virtual(nombre: &str) -> bool {
             .any(|x| n.contains(x))
 }
 
-fn es_unidad_real(nombre: &str) -> bool {
-    if cfg!(windows) {
-        true
-    } else {
-        // en Linux hay montones de montajes internos; solo interesan la raíz, /home y los discos montados
-        nombre == "/" || nombre.starts_with("/home") || nombre.starts_with("/mnt") || nombre.starts_with("/media")
-    }
-}
