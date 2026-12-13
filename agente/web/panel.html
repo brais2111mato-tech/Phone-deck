@@ -247,18 +247,6 @@
   .tecla.sin-luz .ti { filter: saturate(.45) brightness(.9); opacity: .62; }
   .tecla.sin-luz .tn { opacity: .6; }
 
-  /* ordenar botones: mantener pulsado uno → se menean, se arrastran encima de otro para ponerlo en su sitio y «Listo» */
-  body.editando .pagina-teclas .tecla { animation: menear .3s ease-in-out infinite alternate; touch-action: none; }
-  body.editando .pagina-teclas .tecla:nth-child(3n+1) { animation-delay: -.1s; animation-duration: .34s; }
-  body.editando .pagina-teclas .tecla:nth-child(3n+2) { animation-delay: -.2s; animation-duration: .28s; }
-  @keyframes menear { from { rotate: -1.3deg; } to { rotate: 1.3deg; } }
-  .tecla.destino { outline: 2px solid rgba(255,255,255,.8); outline-offset: 3px; }
-  body.editando .pagina-teclas .tecla.arrastrando { animation: none; z-index: 6; transition: none; opacity: .92; box-shadow: 0 24px 44px -10px rgba(0,0,0,.55); }
-  .barra-editar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); z-index: 14; transform: translate(-50%, -160%); display: flex; align-items: center; gap: 12px;
-    padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(20,20,40,.6); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 10px 30px -8px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.14); font-size: 12px; font-weight: 600; transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
-  body.editando .barra-editar { transform: translate(-50%, 0); }
-  .barra-editar button { padding: 5px 14px; border-radius: 999px; background: #fff; color: #15162a; font-weight: 700; font-size: 13px; }
 
   /* ---------- pestaña Botones: los botones y, al lado, el mezclador de volumen ---------- */
   .control { height: 100%; display: flex; gap: var(--hueco); }
@@ -514,7 +502,6 @@
 </div>
 <div class="puntos" id="puntos"></div>
 <div class="mensaje" id="mensaje"></div>
-<div class="barra-editar" id="barra-editar"><span>Arrastra un botón encima de otro para cambiar el orden</span><button id="b-listo">Listo</button></div>
 
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
 <div class="girar">Gira el móvil para ver el panel en horizontal</div>
@@ -1140,7 +1127,7 @@ function construirTeclas() {
   const clave = JSON.stringify([b, W, H, enInicio.map((e) => e.dataset.desde + ":" + e.clientWidth + "x" + e.clientHeight), conMezclador, canalesVisibles]);
   if (clave === disposicion) return;
   disposicion = clave;
-  const lista = b.lista, filas = b.filas === 2 ? 2 : 3;
+  const lista = b.lista;
 
   // el mezclador va a la derecha de la primera página de botones
   let anchoMz = 0, icono = 0, ancho = 0;
@@ -1149,8 +1136,10 @@ function construirTeclas() {
     const pad = Math.min(14, Math.max(10, innerWidth * 0.016));
     anchoMz = Math.max(200, Math.min(W * 0.46, canalesVisibles * ancho + (canalesVisibles - 1) * 4 + 2 * pad));
   }
-  // los botones van seguidos, en el orden de tu lista, sin huecos: cuando se llena una página, la siguiente
+  // los botones van seguidos, en el orden de tu lista: 2 o 3 filas, lo que deje los botones más grandes cabiendo todos
   const anchoDe = (p) => (p === 0 && conMezclador ? W - anchoMz - hueco : W);
+  let filas = 3;
+  if (columnasPara(anchoDe(0), H, 2, hueco) * 2 >= lista.length) filas = 2;
   for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
   let i = 0, p = 0;
   do {
@@ -1376,68 +1365,17 @@ function claroColor(hex) {
 }
 // pulsar: se hunde al tocar, vibra, y al contestar el PC destella (o tiembla en rojo si algo ha fallado)
 const pendientes = new Map();
-let editando = false, mantener = null;
-function entrarEdicion() {
-  if (editando) return;
-  editando = true; document.body.classList.add("editando"); vibrar(true);
-}
-function salirEdicion() { editando = false; document.body.classList.remove("editando"); vibrar(); }
-$("b-listo").onclick = salirEdicion;
-paginas.addEventListener("pointerdown", (ev) => {
-  const t = ev.target.closest(".tecla");
-  if (!t) return;
-  const libre = t.closest(".pagina-teclas");
-  if (editando) { if (libre) empezarArrastre(t, ev); return; }
-  t.classList.add("pulsada"); vibrar();
-  // mantener pulsado medio segundo un botón de la pestaña de botones: modo colocar
-  if (libre) mantener = { t, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { t.classList.remove("pulsada"); t.dataset.largo = "1"; mantener = null; entrarEdicion(); }, 550) };
-});
-paginas.addEventListener("pointermove", (ev) => {
-  if (mantener && Math.hypot(ev.clientX - mantener.x, ev.clientY - mantener.y) > 9) { clearTimeout(mantener.timer); mantener = null; }
-});
+paginas.addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".tecla"); if (t) { t.classList.add("pulsada"); vibrar(); } });
 for (const tipo of ["pointerup", "pointercancel", "pointerleave"])
-  paginas.addEventListener(tipo, () => {
-    if (mantener) { clearTimeout(mantener.timer); mantener = null; }
-    for (const t of paginas.querySelectorAll(".tecla.pulsada")) t.classList.remove("pulsada");
-  }, true);
+  paginas.addEventListener(tipo, () => { for (const t of paginas.querySelectorAll(".tecla.pulsada")) t.classList.remove("pulsada"); }, true);
 paginas.addEventListener("click", (ev) => {
   const t = ev.target.closest(".tecla");
   if (!t) return;
-  if (t.dataset.largo) { delete t.dataset.largo; return; }
-  if (editando) return;
   if (!ws || ws.readyState !== 1) return respuestaTecla(t.dataset.id, false, "No hay conexión con el PC");
   ws.send(JSON.stringify({ t: "tecla", id: t.dataset.id }));
   clearTimeout(pendientes.get(t.dataset.id));
   pendientes.set(t.dataset.id, setTimeout(() => respuestaTecla(t.dataset.id, false, "El PC no ha contestado"), 4000));
 });
-function empezarArrastre(t, ev) {
-  t.setPointerCapture(ev.pointerId);
-  const x0 = ev.clientX, y0 = ev.clientY;
-  let destino = null;
-  t.classList.add("arrastrando"); vibrar();
-  const mover = (e) => {
-    t.style.transform = `translate(${e.clientX - x0}px, ${e.clientY - y0}px) scale(1.06)`;
-    const d = [...t.parentElement.querySelectorAll(".tecla")].find((o) => {
-      if (o === t) return false;
-      const r = o.getBoundingClientRect();
-      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    }) || null;
-    if (d !== destino) { destino?.classList.remove("destino"); destino = d; destino?.classList.add("destino"); if (d) vibrar(); }
-  };
-  const soltar = () => {
-    t.removeEventListener("pointermove", mover); t.removeEventListener("pointerup", soltar); t.removeEventListener("pointercancel", soltar);
-    t.classList.remove("arrastrando"); t.style.transform = "";
-    destino?.classList.remove("destino");
-    if (!destino) return;
-    // el botón pasa al sitio del otro y los de en medio se corren uno, como en los iPhone de antes
-    const de = +t.dataset.i, a = +destino.dataset.i, l = estado.botones.lista;
-    if (!ws || ws.readyState !== 1) return mensaje("No hay conexión con el PC");
-    ws.send(JSON.stringify({ t: "mover", id: t.dataset.id, a }));
-    l.splice(a, 0, l.splice(de, 1)[0]);
-    construirTeclas();
-  };
-  t.addEventListener("pointermove", mover); t.addEventListener("pointerup", soltar); t.addEventListener("pointercancel", soltar);
-}
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);
   for (const t of paginas.querySelectorAll(`.tecla[data-id="${CSS.escape(id)}"]`)) {

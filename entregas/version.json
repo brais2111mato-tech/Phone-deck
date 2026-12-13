@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
-  "sha256": "8b5c1f963e831457018baaa432132a3dfa2fdae70d779b17b3493843a60e522b",
-  "notas": "Botones seguidos y solo se cambia el orden. Inicio con 6 huecos iguales, como una Stream Deck. Esquinas más cerradas."
+  "version": "1.6.1",
+  "sha256": "7136141c2062f17b9d79aba58c62af45f7e48e58ebc920915dbe7ad2ddf79d77",
+  "notas": "Más simple: los botones se colocan solos, sin modos raros."
 }

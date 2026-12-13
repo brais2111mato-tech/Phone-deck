@@ -134,10 +134,7 @@ Todo esto está en la página del PC, pestaña **«Discord, OBS y más»**. Cada
   a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
 - **Botón «Cambiar salida»**: en «+ Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
   salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
-- **Ordenar los botones** (pestaña Botones): van seguidos, sin huecos, como en los iPhone de antes. Para cambiar el
-  orden, mantén pulsado un botón medio segundo, suelta, arrástralo encima de otro (se pone en su sitio y los demás se
-  corren) y pulsa **Listo**. También se ordenan arrastrándolos en la página del PC. El tamaño (2 o 3 filas) se elige en
-  la página del PC, debajo de tus botones.
+- **Botones**: salen seguidos en el orden de la página del PC; el panel elige solo cuántos caben por fila.
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
   - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, X, Twitch…), tus apps instaladas (Minecraft,
