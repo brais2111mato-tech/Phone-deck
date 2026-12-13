@@ -256,3 +256,26 @@ fn falsa(hub: Arc<Hub>, rx: Receiver<Orden>) {
         }
     }
 }
+
+/// "C:\...\Spotify.exe" o "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" → "spotify": para emparejar la app que suena
+/// con su proceso de sonido.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn clave_app(id: &str) -> String {
+    let id = id.rsplit('!').next().unwrap_or(id);
+    let nombre = id.rsplit(['\\', '/']).next().unwrap_or(id).to_lowercase();
+    nombre.strip_suffix(".exe").unwrap_or(&nombre).to_string()
+}
+
+
+#[cfg(test)]
+mod pruebas {
+    use super::clave_app;
+    #[test]
+    fn apps() {
+        assert_eq!(clave_app(r"C:\Users\yo\AppData\Roaming\Spotify\Spotify.exe"), "spotify");
+        assert_eq!(clave_app("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), "spotify");
+        assert_eq!(clave_app("Spotify.exe"), "spotify");
+        assert_eq!(clave_app("Chrome"), "chrome");
+        assert_eq!(clave_app("MSEdge"), "msedge");
+    }
+}

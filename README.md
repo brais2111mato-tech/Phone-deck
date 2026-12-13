@@ -102,7 +102,8 @@ cargo build --release --target x86_64-pc-windows-gnu  # Windows (.exe), necesita
 - Sale de los **controles multimedia de Windows** (los que aparecen al subir el volumen con el teclado): vale para Spotify,
   el navegador, el reproductor de Windows… sin cuentas. Cada botón solo se enciende si el reproductor lo permite (Spotify,
   por ejemplo, no deja cambiar aleatorio/repetir por aquí).
-- El volumen es el **general de Windows** (el del altavoz de la barra de tareas).
+- El volumen es el **de la app que suena** (como en el mezclador de volumen de Windows): mover la barra con Spotify
+  sonando solo cambia Spotify. Si no se encuentra el sonido de esa app, se usa el volumen general.
 - La barra de la canción avanza sola en el móvil; para ir exacta, el panel calcula la diferencia de hora entre el móvil y el PC.
 - Todo lo de la música va en un hilo aparte del agente, para que preguntarle a Windows nunca retrase los datos.
 - En la página del PC también se elige el **color** (el del fondo o uno fijo) y el **cristal** (transparente, normal, esmerilado).
