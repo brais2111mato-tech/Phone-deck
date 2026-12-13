@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1",
-  "sha256": "80ac3e07beddbc16638878a7ddaafb40d93afb298a9f38b5a051ffa482498f68",
-  "notas": "Selector de salida de sonido nuevo (cascos, altavoces, monitor) a juego con el resto del panel."
+  "version": "1.4.0",
+  "sha256": "e73180f67f8c63eadd33a9fde1e213a4bcdc273a03a4d6399b5e35a36de3abf0",
+  "notas": "Iconos más gruesos, barras de volumen nuevas en las que se ve el sonido y selector de salida como el de AirPlay."
 }

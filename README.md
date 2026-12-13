@@ -228,3 +228,7 @@ Fase 3 (con música): 6,6-6,8 MB con el panel conectado, 0,0 % de CPU; el .exe p
 | Reposo de nuevo | 3,2 MB | 0,000 % |
 
 En 60 s el cliente recibió 46 mensajes (3,8 KB en total): los segundos en los que no cambia nada no se envía nada.
+
+## Créditos
+
+Iconos de los botones: [Phosphor Icons](https://phosphoricons.com) (licencia MIT, © 2023 Phosphor Icons).
