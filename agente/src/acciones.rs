@@ -14,6 +14,9 @@ pub struct Boton {
     pub icono: String,
     pub color: String,
     pub accion: Accion,
+    /// La carpeta (otro botón con la acción «carpeta») dentro de la que va este botón. Sin ella, va en la página principal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carpeta: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -66,6 +69,8 @@ pub enum Accion {
         #[serde(default)]
         salidas: Vec<SalidaBoton>,
     },
+    /// abre en el móvil los botones que van dentro de ella (en el PC no hace nada)
+    Carpeta,
     Nada,
 }
 
@@ -100,6 +105,7 @@ pub fn de_serie() -> Vec<Boton> {
         icono: icono.into(),
         color: color.into(),
         accion,
+        carpeta: None,
     };
     vec![
         b("d1", "Micro", "microfono", "#5865f2", Accion::Discord { que: "micro".into() }),
@@ -118,6 +124,7 @@ pub fn ejemplos_antiguos() -> Vec<Boton> {
         icono: icono.into(),
         color: color.into(),
         accion,
+        carpeta: None,
     };
     let abrir = |r: &str| Accion::Abrir { ruta: r.into(), args: String::new() };
     vec![
@@ -254,6 +261,7 @@ pub fn ejecutar(a: &Accion) -> Result<(), String> {
             crate::mezcla::mandar(crate::mezcla::Orden::SiguienteSalida(salidas.iter().map(|x| x.id.clone()).collect()));
             Ok(())
         }
+        Accion::Carpeta => Ok(()),
         _ => sistema::ejecutar(a),
     }
 }

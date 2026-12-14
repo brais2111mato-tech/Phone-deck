@@ -4,21 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone Deck</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%231c1a18%22/%3E%3Cg%20fill%3D%22%233a3632%22%3E%3Crect%20x%3D%2296%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%2296%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22324%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3C/g%3E%3Crect%20x%3D%22324%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22%20fill%3D%22%23e8a33d%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23161a33%22/%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.24%22%3E%3Crect%20x%3D%2296%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%2296%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22324%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3C/g%3E%3Crect%20x%3D%22324%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <style>
 
   /* ===== Phone Deck · página del PC =====
-     Dirección: táctil, exacta, un poco cálida. Un escritorio de jugador de noche: una Stream Deck física, teclas
-     mecánicas y una lámpara cálida. Superficies de grafito cálido sólidas; el color solo vive en tus botones y en la
-     vista previa del móvil. Un acento ámbar para lo elegido y el foco. Firma: teclas tipo keycap.
-     Diseño repasado con unslop de Damir Sokolovsky (@heydamir), CC BY 4.0. */
+     Se ve igual que el panel del móvil: detrás, el mismo fondo de pantalla que tengas elegido; encima, tarjetas de cristal
+     con texto blanco. Lo elegido y el foco van en blanco, como en el móvil. Firma: teclas tipo keycap.
+     Orden y medidas repasados con unslop de Damir Sokolovsky (@heydamir), CC BY 4.0. */
   @font-face { font-family: "Inter"; src: url(/fuentes/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root { color-scheme: dark; font-family: Inter, "Segoe UI", system-ui, sans-serif; font-feature-settings: "cv11", "ss03";
-          --hondo: #12110f; --fondo: #161513; --carta: #1c1a18; --alza: #262421; --alza2: #2f2c28;
-          --tinta: #efe9de; --suave: #aaa398; --apagado: #8a847a; --linea: rgba(239,233,222,.08); --linea2: rgba(239,233,222,.14);
-          --acento: #e8a33d; --acento-tinta: #1a1408; --bien: #4cc38a; --mal: #e5484d;
+          --hondo: rgba(0,0,0,.24); --fondo: #0b1020; --carta: rgba(255,255,255,.08); --alza: rgba(255,255,255,.14); --alza2: rgba(255,255,255,.22);
+          --tinta: #fff; --suave: rgba(255,255,255,.7); --apagado: rgba(255,255,255,.52); --linea: rgba(255,255,255,.13); --linea2: rgba(255,255,255,.22);
+          --acento: #fff; --acento-tinta: #15161c; --bien: #5fd38d; --mal: #ff6b6b; --oscuro: #15161c;
           --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
-          --curva: cubic-bezier(.22,1,.36,1); --brillo: inset 0 1px 0 rgba(255,255,255,.06);
+          --curva: cubic-bezier(.32,.72,0,1); --brillo: inset 0 1px .5px rgba(255,255,255,.35);
           /* mantenido por compatibilidad con el resto de la página */
           --caja: var(--alza); }
   * { box-sizing: border-box; min-width: 0; }
@@ -28,7 +27,7 @@
   h1, h2, h3 { margin: 0; font-weight: 500; }
   a { color: inherit; }
   b, strong { font-weight: 500; }
-  ::selection { background: rgba(232,163,61,.35); }
+  ::selection { background: rgba(255,255,255,.3); }
   :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 4px; font: 500 11px/1 var(--mono);
         color: var(--suave); background: var(--alza); border: 1px solid var(--linea2); border-bottom-width: 2px; }
@@ -86,9 +85,9 @@
            gap: 8px; transition: background-color .15s var(--curva), border-color .15s var(--curva), transform .12s var(--curva); }
   button:hover, .boton-enlace:hover { background: var(--alza2); }
   button:active, .boton-enlace:active { transform: scale(.98); }
-  button.principal { background: var(--tinta); color: #161513; border-color: var(--tinta); box-shadow: none; }
+  button.principal { background: var(--tinta); color: var(--oscuro); border-color: var(--tinta); box-shadow: none; }
   button.principal:hover { background: #fff; }
-  button.peligro { color: #f2a19a; border-color: rgba(229,72,77,.3); background: rgba(229,72,77,.08); }
+  button.peligro { color: #ffb3ad; border-color: rgba(229,72,77,.3); background: rgba(229,72,77,.08); }
   input[type=text], input[type=password], input[type=search], select, textarea {
     font: inherit; font-size: 14px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--linea2); background: var(--hondo); color: var(--tinta);
     outline: none; transition: border-color .15s var(--curva); }
@@ -98,7 +97,7 @@
   textarea { height: auto; min-height: 64px; padding: 8px 12px; font-family: var(--mono); font-size: 13px; resize: vertical; }
   input[type=checkbox] { accent-color: var(--acento); width: 16px; height: 16px; margin: 0; }
   label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; cursor: pointer; }
-  .aviso { font-size: 13px; color: #f2a19a; min-height: 1em; }
+  .aviso { font-size: 13px; color: #ffb3ad; min-height: 1em; }
   .aviso.bien { color: var(--bien); }
   /* estado: texto tranquilo con un punto de color */
   .estado-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--suave); white-space: nowrap; vertical-align: 2px; }
@@ -162,14 +161,14 @@
   .rejilla-iconos { display: flex; flex-wrap: wrap; gap: 4px; max-height: 208px; overflow-y: auto; padding: 8px 0 0; }
   .rejilla-iconos button { width: 40px; height: 40px; padding: 0; border-radius: 8px; justify-content: center; }
   .rejilla-iconos button svg { width: 20px; height: 20px; }
-  .rejilla-iconos button.elegido { background: var(--tinta); color: #161513; }
+  .rejilla-iconos button.elegido { background: var(--tinta); color: var(--oscuro); }
   .lista-apps { max-height: 224px; overflow-y: auto; border: 1px solid var(--linea2); border-radius: 8px; margin-top: 8px; background: var(--hondo); }
   .lista-apps button { width: 100%; height: 36px; border: 0; border-radius: 0; background: none; box-shadow: none; justify-content: flex-start; padding: 0 12px; font-weight: 400; }
   .lista-apps button:hover, .lista-apps button.elegido { background: var(--alza); }
   .lista-apps .vacia { padding: 12px; font-size: 13px; color: var(--suave); }
 
   /* ---------- ventana para añadir botones ---------- */
-  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(8,7,6,.66); display: grid; place-items: center; padding: 24px; animation: velo .2s var(--curva); }
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(6,8,20,.5); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 24px; animation: velo .2s var(--curva); }
   .modal-caja { width: min(960px, 100%); max-height: min(760px, 92vh); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden;
                 background: var(--carta); border: 1px solid var(--linea2); box-shadow: 0 24px 64px rgba(0,0,0,.5); animation: subir .3s var(--curva); }
   @keyframes velo { from { opacity: 0; } }
@@ -228,7 +227,7 @@
   .colores button.auto { width: auto; padding: 0 12px; border-radius: 16px; background: var(--alza); border-color: var(--linea2); color: var(--tinta); font-size: 13px; }
   .colores button.elegido { border-color: var(--fondo); box-shadow: 0 0 0 2px var(--tinta); }
   .colores button.auto.elegido { border-color: var(--tinta); box-shadow: none; }
-  #cristales button.elegido, #vibraciones button.principal { background: var(--tinta); color: #161513; border-color: var(--tinta); }
+  #cristales button.elegido, #vibraciones button.principal { background: var(--tinta); color: var(--oscuro); border-color: var(--tinta); }
   #ciudades li button { height: 32px; padding: 0 12px; }
 
   /* ---------- móvil ---------- */
@@ -276,6 +275,63 @@
     main { padding: 24px 16px 48px; }
     .cabeza-vista h2 { font-size: 24px; line-height: 28px; }
   }
+
+  /* ---------- cristal, como en el móvil ---------- */
+  body { background: transparent; }   /* si el body tuviera color, taparía el fondo de pantalla */
+  .fondo-web { position: fixed; inset: 0; z-index: -2; background: var(--fondo) var(--fondo-img, none) center / cover no-repeat; }
+  .fondo-web::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,20,.38), rgba(6,8,20,.58)); }
+  .lado { background: rgba(10,12,28,.34); backdrop-filter: blur(28px) saturate(1.3); border-right-color: var(--linea); }
+  .tarjeta, .modal-caja, .numero-chip, .actualizacion {
+    background: linear-gradient(160deg, rgba(255,255,255,.15), rgba(255,255,255,.05)), rgba(18,22,44,.22);
+    backdrop-filter: blur(30px) saturate(1.4); border: 0; isolation: isolate;
+    box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.13), inset 0 -1px 1px rgba(255,255,255,.12),
+                0 14px 34px -10px rgba(4,8,24,.45), 0 2px 6px -2px rgba(4,8,24,.4); }
+  .tarjeta { border-radius: 20px; }
+  .modal-caja { background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(16,20,40,.62); }
+  .tarjeta h2, .cabeza-vista h2 { font-weight: 600; letter-spacing: -.01em; }
+  .cabeza-vista h2 { font-weight: 650; letter-spacing: -.02em; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+  button, .boton-enlace { border-radius: 999px; border-color: transparent; background: rgba(255,255,255,.16); font-weight: 600; }
+  button:hover, .boton-enlace:hover { background: rgba(255,255,255,.24); }
+  button.principal { background: #fff; color: var(--oscuro); border-color: #fff; }
+  button.principal:hover { background: rgba(255,255,255,.88); }
+  button.peligro { background: rgba(255,107,107,.16); border-color: transparent; }
+  .pestanas button { border-radius: 12px; background: none; }
+  .pestanas button:hover { background: rgba(255,255,255,.1); }
+  .pestanas button.si { background: rgba(255,255,255,.18); border-color: transparent; }
+  .chips button, .rejilla-iconos button, .lista-apps button, .muestras button, .colores button, .fondos button, .cerrar { border-radius: 10px; }
+  .muestras button, .colores button { border-radius: 50%; }
+  .colores button.auto { border-radius: 999px; }
+  .chips button.si { background: rgba(255,255,255,.2); border-color: transparent; }
+  input[type=text], input[type=password], input[type=search], select, textarea { background: rgba(0,0,0,.24); border-color: rgba(255,255,255,.16); border-radius: 12px; }
+  input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,.6); }
+  select option { background: #1c2040; color: #fff; }
+  .estado-pill { padding: 3px 10px 3px 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; }
+  kbd { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: rgba(255,255,255,.8); }
+  .numero-chip b, .numero-grande b, .numero-fila b { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
+  .botonera { background: rgba(0,0,0,.18); border-color: rgba(255,255,255,.1); }
+  .qr { background: rgba(0,0,0,.18); }
+  .estado-movil { background: rgba(255,255,255,.14); border-color: transparent; border-radius: 999px; }
+  /* los botones del PC son como los del móvil: cristal, icono de color y nombre */
+  .mini-tecla { background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); border: 0; border-radius: 16px;
+                box-shadow: inset 0 1px .5px rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.12); font-weight: 600; }
+  .mini-tecla:hover { background: linear-gradient(160deg, rgba(255,255,255,.24), rgba(255,255,255,.1)); }
+  .mini-tecla .ti { background: linear-gradient(160deg, color-mix(in srgb, var(--color) 72%, white) 0%, var(--color) 55%, color-mix(in srgb, var(--color) 82%, black) 100%);
+                    box-shadow: inset 0 1px .5px rgba(255,255,255,.5), 0 4px 10px -4px rgba(0,0,0,.45); }
+  .mini-tecla.elegida { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(255,255,255,.3); }
+  .mini-tecla.nueva { background: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); border: 0; }
+  .mini-tecla.nueva:hover { background: rgba(255,255,255,.08); }
+  .ed-cabeza .mini-tecla:hover { background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); }
+  .modelo { background: rgba(255,255,255,.08); border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .modelo:hover { background: rgba(255,255,255,.16); }
+  /* carpetas: pestañita encima y cuántos botones lleva, igual que en el móvil */
+  .mini-tecla.es-carpeta .ti::before { content: ""; position: absolute; left: 10%; top: -9%; width: 42%; height: 18%; border-radius: 40% 40% 0 0 / 80% 80% 0 0;
+                                       background: color-mix(in srgb, var(--color) 72%, white); z-index: -1; }
+  .mini-tecla .cuenta { position: absolute; top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
+                        font-size: 11px; font-weight: 700; color: var(--oscuro); background: #fff; font-variant-numeric: tabular-nums; }
+  .mini-tecla.volver .ti { background: rgba(255,255,255,.2); color: #fff; }
+  .mini-tecla.volver .ti svg { width: 50%; height: 50%; }
+  .inicio-botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
+  .tarjeta + .tarjeta { margin-top: 16px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   .tarjeta { position: relative; }
   .ti { position: relative; }
@@ -285,10 +341,11 @@
 </style>
 </head>
 <body>
+<div class="fondo-web" id="fondo-web"></div>
 <div class="app">
 <aside class="lado">
   <div class="marca">
-    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#262421"/><g fill="#4a4540"><rect x="96" y="148" width="92" height="92" rx="22"/><rect x="210" y="148" width="92" height="92" rx="22"/><rect x="96" y="272" width="92" height="92" rx="22"/><rect x="210" y="272" width="92" height="92" rx="22"/><rect x="324" y="272" width="92" height="92" rx="22"/></g><rect x="324" y="148" width="92" height="92" rx="22" fill="#e8a33d"/></svg>
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#161a33"/><g fill="#fff" fill-opacity=".24"><rect x="96" y="148" width="92" height="92" rx="22"/><rect x="210" y="148" width="92" height="92" rx="22"/><rect x="96" y="272" width="92" height="92" rx="22"/><rect x="210" y="272" width="92" height="92" rx="22"/><rect x="324" y="272" width="92" height="92" rx="22"/></g><rect x="324" y="148" width="92" height="92" rx="22" fill="#fff"/></svg>
     <div><h1>Phone Deck<span class="version">{{VERSION}}</span></h1>
       <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p></div>
   </div>
@@ -314,8 +371,8 @@
     <div class="cabeza-vista"><h2>Botones</h2></div>
     <div class="botones-vista">
       <div class="tarjeta">
-        <div class="titulo-fila"><h2>Tus botones</h2><button class="principal" id="b-anadir">Añadir botón</button></div>
-        <p class="ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. En el móvil salen en este mismo orden.</p>
+        <div class="titulo-fila"><h2 id="b-titulo">Tus botones</h2><button id="b-carpeta">Nueva carpeta</button><button class="principal" id="b-anadir">Añadir botón</button></div>
+        <p class="ayuda" id="b-ayuda">Haz clic en uno para cambiarlo y arrástralos para ordenarlos. Suelta un botón encima de una carpeta para meterlo dentro.</p>
         <div class="botonera" id="botonera"></div>
         <div class="fila"><span class="aviso" id="b-guardado"></span></div>
       </div>
@@ -326,7 +383,9 @@
             <div class="mini-tecla" id="ed-muestra"><span class="ti"></span><span class="tn"></span></div>
             <label class="campo" style="margin:0"><span>Nombre</span><input type="text" id="e-nombre" maxlength="40"></label>
           </div>
-          <label class="campo"><span>Qué hace</span>
+          <p class="ayuda" id="e-es-carpeta" hidden>Es una carpeta: en el móvil, al tocarla se abren los botones que lleva dentro, con una flecha para volver.
+            Para meter botones, arrástralos encima o elige la carpeta en cada botón.</p>
+          <label class="campo" id="e-tipo-caja"><span>Qué hace</span>
             <select id="e-tipo">
               <option value="app">Abrir una app (Spotify, Minecraft, Steam…)</option>
               <option value="web">Abrir una página web</option>
@@ -342,6 +401,7 @@
               <option value="nada">Nada (solo decorativo)</option>
             </select></label>
           <div id="e-campos"></div>
+          <label class="campo" id="e-carpeta-caja"><span>Va en</span><select id="e-carpeta"></select></label>
           <div class="campo"><span>Color</span><div class="muestras" id="e-colores"></div></div>
           <details class="mas"><summary>Cambiar el dibujo</summary><div class="rejilla-iconos" id="e-iconos"></div></details>
           <div class="fila" style="margin-top:20px">
@@ -365,10 +425,16 @@
       <div class="opciones-hueco" id="opciones-hueco" hidden></div>
       <span class="aviso" id="d-aviso"></span>
     </div>
+    <div class="tarjeta" id="inicio-botones-tarjeta">
+      <div class="titulo-fila"><h2>Botones de Inicio</h2><button id="inicio-auto">Los primeros de mi lista</button></div>
+      <p class="ayuda">Elige qué botón va en cada sitio de la pantalla de Inicio, en orden de arriba abajo. Puede ser también una carpeta.</p>
+      <div class="inicio-botones" id="inicio-botones"></div>
+      <span class="aviso" id="inicio-aviso"></span>
+    </div>
     <div class="rejilla2" style="margin-top:16px">
       <div class="tarjeta">
         <h2>Pestañas del móvil</h2>
-        <p class="ayuda">Inicio · Botones (todos tus botones y el mezclador de volumen) · PC (procesador, gráfica, memoria, red y Claude en grande).</p>
+        <p class="ayuda">Inicio · Botones (tus botones, tus carpetas y el mezclador de volumen) · PC (procesador, gráfica, memoria y red en grande).</p>
         <div class="fila"><label class="check"><input type="checkbox" id="c-mezclador"> Mezclador de volumen junto a los botones</label></div>
         <div class="fila" style="margin-top:8px"><label class="check"><input type="checkbox" id="c-sistema"> Enseñar la pestaña «PC»</label></div>
         <div class="fila" style="margin-top:8px"><label class="check"><input type="checkbox" id="c-animaciones"> Animaciones suaves (casi no gastan batería)</label></div>
@@ -453,11 +519,6 @@
         </details>
         <div class="fila"><label class="check"><input type="checkbox" id="obs-activo"> Usar OBS</label></div>
         <span class="aviso" id="obs-aviso"></span>
-      </div>
-
-      <div class="tarjeta">
-        <div class="titulo-fila"><h2>Uso de Claude</h2><span class="estado-pill" id="claude-resumen">…</span></div>
-        <p class="ayuda" id="claude-estado">Sale solo si tienes Claude Code con tu cuenta en este PC. No hay que configurar nada.</p>
       </div>
 
       <div class="tarjeta">
@@ -598,11 +659,12 @@ function conectar() {
 conectar();
 
 // ==================== BOTONES ====================
-let botones = { filas: 2, lista: [] }, elegido = null, guardarTimer = 0;
+let botones = { filas: 2, lista: [] }, elegido = null, guardarTimer = 0, carpetaPC = "";
 const ACCION_NUEVA = { app: { id: "", nombre: "" }, abrir: { ruta: "", args: "" }, web: { url: "https://" }, atajo: { teclas: "" }, multimedia: { tecla: "play" },
                        captura: { modo: "recorte" }, bloquear: {}, comando: { linea: "" }, nada: {}, salida: { salidas: [] }, discord: { que: "micro" }, obs: { que: "grabar", escena: "" } };
 async function cargarBotones() { botones = await (await fetch("/api/botones")).json(); pintarBotonera(); }
 const actual = () => botones.lista.find((t) => t.id === elegido);
+const esCarpeta = (t) => t.accion.tipo === "carpeta";
 
 // la dirección del icono de verdad de una app o programa (o null si no tiene: webs, atajos…)
 function srcIcono(a) {
@@ -623,12 +685,29 @@ function pintarBotonera() {
   if (apariencia) pintarLienzo();
   const caja = $("botonera");
   caja.innerHTML = "";
+  const abierta = botones.lista.find((t) => esCarpeta(t) && t.id === carpetaPC);
+  if (!abierta) carpetaPC = "";
+  $("b-titulo").textContent = abierta ? "Carpeta «" + (abierta.nombre || "Sin nombre") + "»" : "Tus botones";
+  $("b-carpeta").hidden = !!abierta;
+  // dentro de una carpeta: primero «Atrás» (soltar un botón encima lo saca de la carpeta)
+  if (abierta) {
+    const at = document.createElement("button");
+    at.className = "mini-tecla volver"; at.innerHTML = `<span class="ti">${iconoBoton("atras")}</span><span class="tn">Atrás</span>`;
+    at.onclick = () => { carpetaPC = ""; pintarBotonera(); };
+    at.ondragover = (ev) => { ev.preventDefault(); at.classList.add("encima"); };
+    at.ondragleave = () => at.classList.remove("encima");
+    at.ondrop = (ev) => { ev.preventDefault(); if (arrastrado >= 0) { delete botones.lista[arrastrado].carpeta; pintarBotonera(); guardar(); } };
+    caja.appendChild(at);
+  }
   botones.lista.forEach((t, i) => {
+    if ((t.carpeta || "") !== carpetaPC) return;
     const el = document.createElement("button");
-    el.className = "mini-tecla" + (t.id === elegido ? " elegida" : "");
+    el.className = "mini-tecla" + (t.id === elegido ? " elegida" : "") + (esCarpeta(t) ? " es-carpeta" : "");
+    el.dataset.id = t.id;
     el.innerHTML = '<span class="ti"></span><span class="tn"></span>';
     htmlTecla(el, t);
-    el.onclick = () => { elegido = t.id; pintarBotonera(); };
+    if (esCarpeta(t)) el.querySelector(".ti").insertAdjacentHTML("afterend", `<span class="cuenta">${botones.lista.filter((x) => x.carpeta === t.id).length}</span>`);
+    el.onclick = () => { elegido = t.id; if (esCarpeta(t)) carpetaPC = t.id; pintarBotonera(); };
     el.draggable = true;
     el.ondragstart = (ev) => { arrastrado = i; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", String(i)); el.classList.add("arrastrando"); };
     el.ondragend = () => { el.classList.remove("arrastrando"); arrastrado = -1; };
@@ -637,8 +716,10 @@ function pintarBotonera() {
     el.ondrop = (ev) => {
       ev.preventDefault(); el.classList.remove("encima");
       if (arrastrado < 0 || arrastrado === i) return;
-      const [m] = botones.lista.splice(arrastrado, 1);
-      botones.lista.splice(i, 0, m);
+      const m = botones.lista[arrastrado];
+      // soltar un botón encima de una carpeta lo mete dentro; si no, lo pone en ese sitio
+      if (esCarpeta(t) && !esCarpeta(m)) m.carpeta = t.id;
+      else { botones.lista.splice(arrastrado, 1); botones.lista.splice(botones.lista.indexOf(t) + (arrastrado < i ? 1 : 0), 0, m); }
       pintarBotonera(); guardar();
     };
     caja.appendChild(el);
@@ -657,6 +738,12 @@ function pintarEdicion() {
   htmlTecla($("ed-muestra"), t);
   if (document.activeElement !== $("e-nombre")) $("e-nombre").value = t.nombre;
   $("e-tipo").value = t.accion.tipo;
+  const carpeta = esCarpeta(t);
+  $("e-es-carpeta").hidden = !carpeta; $("e-tipo-caja").hidden = carpeta; $("e-campos").hidden = carpeta; $("e-probar").hidden = carpeta;
+  $("e-carpeta-caja").hidden = carpeta || !botones.lista.some(esCarpeta);
+  $("e-carpeta").innerHTML = '<option value="">La página principal</option>' + botones.lista.filter(esCarpeta).map((c) => `<option value="${c.id}"></option>`).join("");
+  for (const o of $("e-carpeta").options) if (o.value) o.textContent = "Carpeta «" + (botones.lista.find((c) => c.id === o.value).nombre || "Sin nombre") + "»";
+  $("e-carpeta").value = t.carpeta || "";
   const col = $("e-colores");
   col.innerHTML = "";
   for (const c of COLORES_BOTON) {
@@ -705,7 +792,7 @@ function pintarCampos(t) {
     obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar el directo</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
              "Necesita OBS conectado (sección «Discord, OBS y más»).") +
          `<div id="c-escena-caja" ${a.que === "escena" ? "" : "hidden"}>` + campo("Escena", '<input type="text" id="c-escena" list="lista-escenas" placeholder="Nombre de la escena, tal cual está en OBS">') + "</div>",
-  }[a.tipo];
+  }[a.tipo] ?? "";
   caja.innerHTML = html;
   const enlazar = (id, prop) => { const el = $(id); if (!el) return; el.value = a[prop] ?? ""; el.oninput = () => cambiar((x) => (x.accion[prop] = el.value.replace(/^"(.*)"$/, "$1")), true); };
   enlazar("c-ruta", "ruta"); enlazar("c-args", "args"); enlazar("c-url", "url"); enlazar("c-teclas", "teclas");
@@ -823,14 +910,27 @@ function cambiar(fn, sinRepintar) {
   fn(t);
   if (sinRepintar) {
     htmlTecla($("ed-muestra"), t);
-    const el = $("botonera").children[botones.lista.indexOf(t)];
+    const el = $("botonera").querySelector(`[data-id="${CSS.escape(t.id)}"]`);
     if (el) htmlTecla(el, t);
   } else { camposDe = t.accion.tipo === "app" ? null : camposDe; pintarBotonera(); }
   guardar();
 }
 $("e-nombre").oninput = () => cambiar((x) => (x.nombre = $("e-nombre").value), true);
 $("e-tipo").onchange = () => cambiar((x) => (x.accion = { tipo: $("e-tipo").value, ...structuredClone(ACCION_NUEVA[$("e-tipo").value]) }));
-$("e-borrar").onclick = () => { botones.lista = botones.lista.filter((t) => t.id !== elegido); elegido = null; pintarBotonera(); guardar(); };
+$("e-borrar").onclick = () => {
+  const t = actual();
+  if (t && esCarpeta(t) && botones.lista.some((x) => x.carpeta === t.id) && !confirm("¿Borrar la carpeta? Sus botones pasan a la página principal.")) return;
+  // al borrar una carpeta, sus botones no se pierden: vuelven a la página principal
+  for (const x of botones.lista) if (x.carpeta === elegido) delete x.carpeta;
+  botones.lista = botones.lista.filter((x) => x.id !== elegido); elegido = null; pintarBotonera(); guardar();
+};
+$("e-carpeta").onchange = () => cambiar((x) => { if ($("e-carpeta").value) x.carpeta = $("e-carpeta").value; else delete x.carpeta; });
+$("b-carpeta").onclick = () => {
+  const id = "c" + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+  botones.lista.push({ id, nombre: "Carpeta", icono: "carpeta", color: "#f59e0b", accion: { tipo: "carpeta" } });
+  elegido = id; carpetaPC = ""; pintarBotonera(); guardar();
+  setTimeout(() => { $("e-nombre").focus(); $("e-nombre").select(); }, 30);
+};
 $("e-probar").onclick = async () => {
   const r = await enviarJson("/api/botones/probar", actual());
   aviso("e-estado", r.ok ? "Hecho" : (await r.json().catch(() => ({}))).error || "No se ha podido", r.ok);
@@ -1025,7 +1125,7 @@ function modelo(it, ya) {
   b.querySelector("b").textContent = it.nombre; b.querySelector("small").textContent = ya.has(JSON.stringify(it.accion)) ? "Ya lo tienes" : it.desc;
   b.onclick = () => {
     const id = "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
-    botones.lista.push({ id, nombre: it.nombre, icono: it.icono, color: it.color, accion: structuredClone(it.accion) });
+    botones.lista.push({ id, nombre: it.nombre, icono: it.icono, color: it.color, accion: structuredClone(it.accion), ...(carpetaPC ? { carpeta: carpetaPC } : {}) });
     elegido = id; camposDe = null; cerrarGaleria(); pintarBotonera(); guardar();
     // los que necesitan algo más (dirección, ruta…) ponen el cursor ahí
     setTimeout(() => { const f = $("c-url") || $("c-ruta") || $("c-teclas") || $("c-linea"); if (f && (!f.value || f.value === "https://")) f.focus(); }, 60);
@@ -1035,13 +1135,13 @@ function modelo(it, ya) {
 
 // ==================== PANTALLA DE INICIO ====================
 let apariencia = null, listaPlugins = [];
-const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
+const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "botones"];
 const COLUMNAS = { izquierda: [10, 17, 0], medio: [0, 17, 7], derecha: [0, 7, 14] };
 const sitiosHuecos = (m) => { const [a, b] = COLUMNAS[m] || COLUMNAS.medio; return [a, a, a, b, b, b].map((x, i) => [x, (i % 3) * 2]); };
 const huecosActuales = () => [...(apariencia.huecos || HUECOS_SERIE)];
 let huecoElegido = -1;
 function opcionesHueco() {
-  return [["reloj", "Hora y tiempo"], ["cpu", "CPU"], ["ram", "RAM"], ["gpu", "Gráfica"], ["claude", "Uso de Claude"], ["botones", "2 botones"],
+  return [["reloj", "Hora y tiempo"], ["cpu", "CPU"], ["ram", "RAM"], ["gpu", "Gráfica"], ["botones", "2 botones"],
           ...listaPlugins.filter((p) => !p.error).map((p) => ["p:" + p.id, p.nombre])];
 }
 const nombreHueco = (m) => opcionesHueco().find(([v]) => v === m)?.[1] || "(plugin quitado)";
@@ -1049,9 +1149,43 @@ const nombreHueco = (m) => opcionesHueco().find(([v]) => v === m)?.[1] || "(plug
 function textoHueco(h, i) {
   if (h[i] !== "botones") return nombreHueco(h[i]);
   const k = h.slice(0, i).filter((x) => x === "botones").length * 2;
-  const n = (botones.lista || []).slice(k, k + 2).map((t) => t.nombre);
+  const n = botonesDeInicio().slice(k, k + 2).filter(Boolean).map((t) => t.nombre);
   return n.length ? n.join(" · ") : "2 botones";
 }
+// los botones de Inicio: los que elegiste (por orden) o, si no elegiste, los primeros de la página principal
+function botonesDeInicio() {
+  const l = botones.lista || [];
+  if (apariencia?.inicio) return apariencia.inicio.map((id) => l.find((t) => t.id === id) || null);
+  return l.filter((t) => !t.carpeta);
+}
+function pintarBotonesInicio() {
+  const caja = $("inicio-botones");
+  if (!caja || !apariencia) return;
+  const n = huecosActuales().filter((x) => x === "botones").length * 2;
+  $("inicio-botones-tarjeta").hidden = !n;
+  const actuales = botonesDeInicio();
+  caja.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const sel = document.createElement("select");
+    sel.innerHTML = '<option value="">Vacío</option>' + botones.lista.map((t) => `<option value="${t.id}"></option>`).join("");
+    for (const o of sel.options) if (o.value) { const t = botones.lista.find((x) => x.id === o.value); o.textContent = (esCarpeta(t) ? "Carpeta: " : "") + (t.nombre || "Sin nombre"); }
+    sel.value = actuales[i]?.id || "";
+    sel.onchange = async () => {
+      const ids = [...caja.querySelectorAll("select")].map((s) => s.value);
+      const r = await enviarJson("/api/apariencia", { inicio: ids });
+      if (r.ok) { apariencia.inicio = ids; aviso("inicio-aviso", "Guardado, ya está en el móvil", true); } else aviso("inicio-aviso", "No se ha podido guardar");
+      pintarLienzo();
+    };
+    const l = document.createElement("label");
+    l.className = "campo"; l.innerHTML = `<span>Botón ${i + 1}</span>`; l.appendChild(sel);
+    caja.appendChild(l);
+  }
+}
+$("inicio-auto").onclick = async () => {
+  const r = await enviarJson("/api/apariencia", { inicio: null });
+  if (r.ok) { apariencia.inicio = null; aviso("inicio-aviso", "Vuelven a ser los primeros de tu lista", true); }
+  pintarLienzo();
+};
 async function guardarHuecos(h) {
   const r = await enviarJson("/api/apariencia", { huecos: h });
   if (r.ok) { apariencia.huecos = h; aviso("d-aviso", ""); } else aviso("d-aviso", "No se ha podido guardar");
@@ -1061,6 +1195,7 @@ function pintarLienzo() {
   if (!apariencia) return;
   const lz = $("lienzo"), h = huecosActuales();
   lz.style.backgroundImage = `url("/fondos/${apariencia.fondo}.jpg")`;
+  $("fondo-web").style.setProperty("--fondo-img", `url("/fondos/${apariencia.fondo}.jpg")`);   // la página lleva el mismo fondo que el móvil
   lz.innerHTML = "";
   // la música: clic para elegir si va a la izquierda, en medio o a la derecha
   const sitioM = apariencia.musica || "medio", SITIO_HUECO = sitiosHuecos(sitioM);
@@ -1079,6 +1214,7 @@ function pintarLienzo() {
     lz.appendChild(el);
   });
   pintarOpcionesHueco();
+  pintarBotonesInicio();
   $("c-sistema").checked = apariencia.sistema !== false;
   $("c-mezclador").checked = apariencia.mezclador !== false;
   $("c-animaciones").checked = apariencia.animaciones !== false;
@@ -1300,6 +1436,7 @@ cargarIntegraciones();
 
 function pintarClaudePc() {
   const c = estado.claude;
+  if (!$("claude-estado")) return;   // la tarjeta de Claude ya no sale en la página
   if (!c) return;
   $("claude-estado").textContent = {
     ok: c.sesion ? `Llevas un ${c.sesion.uso} % de la sesión de 5 horas${c.semana ? " y un " + c.semana.uso + " % de la semana" : ""}. Sale en el móvil.` : "Sin datos todavía.",

@@ -110,7 +110,6 @@ Todo esto está en la página del PC, sección **«Discord, OBS y más»** del m
   al actualizar.
 - **OBS** (grabar, emitir, cambiar de escena): en OBS, **Herramientas → Ajustes del servidor WebSocket**, activas el
   servidor, copias la contraseña y la pegas.
-- **Claude**: no hay que hacer nada. Si tienes Claude Code iniciado en este PC, la tarjeta de uso sale sola.
 - **Música**: no hay que hacer nada. Sale lo que suene en Spotify, el navegador, etc.
 
 ---
@@ -118,14 +117,17 @@ Todo esto está en la página del PC, sección **«Discord, OBS y más»** del m
 ## Uso diario
 
 - **Encender**: enciendes el PC (Phone Deck arranca solo) y abres la app en el móvil.
-- **El móvil tiene 3 pestañas**: **Inicio** (la música en medio y 6 huecos: hora y tiempo, CPU, RAM, tus 4 primeros botones y Claude),
-  **Botones** (todos tus botones y el mezclador de volumen) y **PC** (procesador, gráfica, memoria, red y Claude en grande).
+- **El móvil tiene 3 pestañas**: **Inicio** (hora y tiempo, CPU, RAM, la música y 6 botones que eliges tú),
+  **Botones** (tus botones, tus carpetas y el mezclador de volumen) y **PC** (procesador, gráfica, memoria y red, con su gráfica).
 - **Mezclador de volumen** (pestaña Botones): una barra por cada app que suena. Arrastra arriba o abajo para cambiar su
   volumen; toca su icono para silenciarla. Lo blanco fuerte que se mueve dentro es el sonido que está saliendo ahora. Arriba
   a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
 - **Botón «Cambiar salida»**: en «Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
   salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
 - **Botones**: salen seguidos en el orden de la página del PC; el panel elige solo cuántos caben por fila.
+- **Carpetas**: una carpeta lleva una pestañita encima y un número con los botones que tiene dentro. Tócala y se abren sus
+  botones; el primero, **Atrás**, te devuelve. Se crean en la página del PC con **Nueva carpeta**, y para meter un botón lo
+  arrastras encima de la carpeta (o eliges la carpeta en «Va en»).
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Animaciones** (al estilo iPhone): al abrir el panel las tarjetas llegan todas a la vez, como al desbloquear el iPhone; los botones se hunden al tocar y vuelven con un muelle suave; la canción nueva entra con un fundido, como en Apple Music. Casi no gastan batería. Si prefieres sin ellas, quita «Animaciones suaves» en la página del PC (también se quitan solas si en el móvil tienes activado «Quitar animaciones»).
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
@@ -133,11 +135,12 @@ Todo esto está en la página del PC, sección **«Discord, OBS y más»** del m
     (Minecraft, Spotify, Steam…), juegos (guardar clip con NVIDIA o con la Game Bar de Windows), ventanas (cambiar de ventana,
     escritorio, portapapeles…), navegador (pestaña nueva, recargar…), PC (suspender, apagar en 1 minuto y cancelarlo,
     Bluetooth, Wi-Fi…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; salen en ese orden en el móvil.
+    **Nueva carpeta** crea una carpeta (por ejemplo «OBS»): clic en ella para verla por dentro, **Atrás** para salir.
   - **Pantalla de Inicio**: la música y 6 huecos iguales, como una Stream Deck. Clic en la música para ponerla a la
     izquierda, en medio o a la derecha. Clic en un
-    hueco para elegir qué lleva (hora, CPU, RAM, gráfica, Claude o 2 de tus botones) o arrástralo encima de otro para
-    cambiarlos de sitio.
-  - **Fondo y colores**: elige un fondo o sube tu foto.
+    hueco para elegir qué lleva (hora, CPU, RAM, gráfica o 2 de tus botones) o arrástralo encima de otro para
+    cambiarlos de sitio. Debajo, en **Botones de Inicio**, eliges qué botón (o carpeta) va en cada sitio.
+  - **Fondo y colores**: elige un fondo o sube tu foto. La página del PC lleva el mismo fondo que el móvil.
 - **Copia de seguridad**: pestaña **Móvil → Guardar copia** guarda tus botones, tu Inicio y tu aspecto en un archivo.
 
 ## Actualizar a una versión nueva
@@ -165,8 +168,6 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 | La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Abre la página del PC y escanea el QR grande. |
 | Chrome dice «La conexión no es privada» | Falta el certificado o se instaló como «VPN y apps». Repite la Parte 2, paso 2, eligiendo **Certificado de CA**. |
 | El botón de Discord sale en gris | Discord tiene que estar abierto en el PC. Si sigue igual, en la página del PC, apartado Discord, mira el aviso. |
-| La tarjeta de Claude dice «Abre Claude Code para actualizar» | Abre Claude Code en el PC una vez para que renueve la sesión. Se actualiza en unos minutos. |
-| La tarjeta de Claude dice «Inicia sesión en Claude Code» | En el PC, abre Claude Code y entra con tu cuenta (`/login`). |
 | El mezclador no sale | Solo aparece cuando el PC tiene sonido. Mira también que esté marcado en la página del PC → Pantalla de Inicio. |
 | No vibra | En Ajustes del móvil → Sonido y vibración, mira que esté activada la vibración al tocar. Y en la página del PC, que no esté en «Sin vibración». |
 | La música no sale | Solo sale lo que Windows ve como reproductor (lo que aparece al subir el volumen con las teclas). |
@@ -186,7 +187,6 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 - El volumen, la salida de sonido y los iconos de tus apps solo los ven los móviles emparejados.
 - Las actualizaciones solo se bajan de tu proyecto de GitHub y se comprueban antes de instalarse. Por eso tu cuenta de
   GitHub es importante: ponle la **verificación en dos pasos** (GitHub → Settings → Password and authentication).
-- Las claves de Discord, la contraseña de OBS y la sesión de Claude Code **se quedan en el PC**: nunca se mandan al
+- Las claves de Discord y la contraseña de OBS **se quedan en el PC**: nunca se mandan al
   móvil ni salen en la página.
-- Lo único que sale a internet: el tiempo (Open-Meteo, solo con la zona aproximada de tu ciudad), el uso de Claude (a Anthropic, con tu propia
-  sesión) y Discord (para conectar tu aplicación).
+- Lo único que sale a internet: el tiempo (Open-Meteo, solo con la zona aproximada de tu ciudad) y Discord (para conectar tu aplicación).

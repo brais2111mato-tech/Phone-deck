@@ -51,7 +51,7 @@
   .rejilla { height: 100%; display: grid; gap: var(--hueco); }
   /* Inicio: rejilla de 24×6; cada tarjeta se coloca donde digas en el PC (Diseño de Inicio) */
   .inicio { grid-template-columns: repeat(24, 1fr); grid-template-rows: repeat(6, 1fr); }
-  .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red claude"; }
+  .sistema { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "cpu gpu ram" "red red red"; }
   .puntos { position: fixed; left: 50%; bottom: max(3px, calc(env(safe-area-inset-bottom) - 6px)); transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; pointer-events: none; }
   .puntos i { width: 5px; height: 5px; border-radius: 3px; background: var(--texto); opacity: .3; transition: width .3s, opacity .3s; }
   .puntos i.si { width: 14px; opacity: .85; }
@@ -231,6 +231,14 @@
   .ti.con-real > svg { display: none; }
   .tecla .tn { font-size: clamp(10.5px, calc(var(--icono) * .22), 13.5px); font-weight: 600; letter-spacing: -.005em; max-width: 100%; padding: 0 4px;
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+  /* carpeta: una pestañita encima del icono (como una carpeta de verdad) y cuántos botones lleva dentro */
+  .tecla.es-carpeta .ti::before { content: ""; position: absolute; left: 10%; top: -9%; width: 42%; height: 18%; border-radius: 40% 40% 0 0 / 80% 80% 0 0;
+                                  background: color-mix(in srgb, var(--color) 72%, white); z-index: -1; }
+  .tecla .cuenta { position: absolute; right: -10%; top: -10%; min-width: 38%; height: 38%; padding: 0 4px; border-radius: 999px; display: grid; place-items: center;
+                   font-size: calc(var(--icono) * .21); font-weight: 700; color: #111; background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(0,0,0,.35);
+                   font-variant-numeric: tabular-nums; }
+  /* «Atrás» dentro de una carpeta: cristal claro, sin color propio */
+  .tecla.es-volver .ti { background: rgba(255,255,255,.2); box-shadow: inset 0 1px 1px rgba(255,255,255,.5); }
   .tecla.pulsada { transform: scale(.92); transition-duration: .09s; }
   .tecla.pulsada .ti { filter: brightness(.85); }
   /* al contestar el PC: un anillo que se abre y se apaga (o tiembla en rojo si algo ha fallado) */
@@ -298,9 +306,12 @@
   .mz-menu[hidden] { display: none; }
   @keyframes entrar-menu { from { opacity: 0; transform: translateY(10px) scale(.98); } }
   .mz-menu .mz-cabeza { margin-bottom: 6px; }
-  .mz-cerrar { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--pista); display: grid; place-items: center; flex: none; transition: transform .15s; }
-  .mz-cerrar:active { transform: scale(.88); }
-  .mz-cerrar svg { width: 14px; height: 14px; }
+  /* cerrar el menú de salidas: grande para el dedo (40 px a la vista, 52 px al tocar) */
+  .mz-cerrar { position: relative; margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none;
+               color: var(--texto); transition: transform .15s; }
+  .mz-cerrar::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  .mz-cerrar:active { transform: scale(.9); }
+  .mz-cerrar svg { width: 20px; height: 20px; }
   .mz-opcion { display: flex; align-items: center; gap: 11px; text-align: left; padding: 7px 10px 7px 7px; border-radius: 16px; color: var(--texto);
                transition: background .2s, transform .15s; flex: none; }
   .mz-opcion:active { transform: scale(.97); }
@@ -376,7 +387,7 @@
   .barra.lleno i { background: linear-gradient(90deg, #ff6b4a, #ff3b30); }
 
   .cpu { grid-area: cpu; --c: var(--a1); } .gpu { grid-area: gpu; --c: var(--a2); } .ram { grid-area: ram; --c: var(--a1); }
-  .red { grid-area: red; --c: var(--a1); } .sistema .claude { grid-area: claude; --c: var(--a2); justify-content: space-between; }
+  .red { grid-area: red; --c: var(--a1); }
   .cl-fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
   .cl-fila > div:last-child { text-align: right; }
   .valor.pequeno { font-size: clamp(18px, 3.2vw, 28px); }
@@ -386,16 +397,6 @@
   /* los primeros botones, en Inicio */
   .teclas-inicio { min-width: 0; min-height: 0; }
 
-  /* RAM: anillo */
-  .anillo { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin-top: 6px; }
-  .anillo svg { position: absolute; height: 100%; max-width: 100%; aspect-ratio: 1; overflow: visible; }
-  .anillo circle { fill: none; stroke-width: 9; }
-  .anillo .pista { stroke: var(--pista); }
-  .anillo .lleno { stroke: url(#g-anillo); stroke-linecap: round; transition: stroke-dashoffset .8s var(--ios); }
-  .anillo .centro { position: relative; text-align: center; }
-  .anillo .centro b { font-size: clamp(18px, 3.4vw, 30px); font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .anillo .centro b small { font-size: .55em; color: var(--suave); }
-  .anillo .detalle { font-size: clamp(9px, 1.3vw, 11.5px); }
 
   /* red */
   .red .fila { display: flex; gap: clamp(14px, 3.4vw, 32px); margin-top: clamp(4px, 1vw, 8px); }
@@ -505,23 +506,14 @@
     </section>
     <section class="tarjeta ram">
       <div class="cabeza"><span class="icono" data-i="ram"></span><span class="etiqueta">Memoria</span></div>
-      <div class="anillo">
-        <svg viewBox="0 0 100 100"><circle class="pista" cx="50" cy="50" r="42"/><circle class="lleno" id="ram-a" cx="50" cy="50" r="42"
-          stroke-dasharray="263.9" stroke-dashoffset="263.9" transform="rotate(-90 50 50)"/></svg>
-        <div class="centro"><b id="ram">–</b><div class="detalle" id="ram-d"></div></div>
-      </div>
+      <div class="valor" id="ram">–</div>
+      <div class="detalle" id="ram-d"></div>
+      <canvas class="grafica" id="g-ram"></canvas>
     </section>
     <section class="tarjeta red">
       <div class="cabeza"><span class="icono" data-i="red"></span><span class="etiqueta">Red</span></div>
       <div class="fila"><div class="valor baja" id="baja">–</div><div class="valor sube" id="sube">–</div></div>
       <canvas class="grafica" id="g-red"></canvas>
-    </section>
-    <section class="tarjeta claude">
-      <div class="cabeza"><span class="icono" data-i="chispa"></span><span class="etiqueta">Uso de Claude</span><span class="pastilla" id="cl-plan"></span></div>
-      <div class="cl-fila"><div><div class="valor" id="cl-s">–</div><div class="detalle" id="cl-s-d">Sesión de 5 horas</div></div>
-        <div><div class="valor pequeno" id="cl-w">–</div><div class="detalle" id="cl-w-d">Semana</div></div></div>
-      <div class="barra" id="cl-s-bb"><i id="cl-s-b"></i></div>
-      <div class="nota-cl" id="cl-n"></div>
     </section>
   </div></div>
 </div>
@@ -613,9 +605,10 @@ class Serie {
 const graficas = [
   { c: $("g-cpu"), series: [new Serie("122,162,255")], max: () => 100 },
   { c: $("g-gpu"), series: [new Serie("195,139,255")], max: () => 100 },
+  { c: $("g-ram"), series: [new Serie("122,162,255")], max: () => 100 },
   { c: $("g-red"), series: [new Serie("122,162,255"), new Serie("195,139,255")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
 ];
-const [gCpu, gGpu, gRed] = graficas;
+const [gCpu, gGpu, gRam, gRed] = graficas;
 
 function dibujarGraficas(ahora) {
   for (const g of graficas) {
@@ -777,7 +770,7 @@ function ponerColores() {
   const r = document.documentElement.style;
   r.setProperty("--a1", `rgb(${a1})`); r.setProperty("--a2", `rgb(${a2})`);
   $("g-a1").setAttribute("stop-color", `rgb(${a1})`); $("g-a2").setAttribute("stop-color", `rgb(${a2})`);
-  gCpu.series[0].color = a1; gGpu.series[0].color = a2;
+  gCpu.series[0].color = a1; gGpu.series[0].color = a2; gRam.series[0].color = a1;
   gRed.series[0].color = a1; gRed.series[1].color = a2;
 }
 function hexHue(hex) {
@@ -829,7 +822,7 @@ function pintar(d) {
     const p = e.ram.usadaMb / e.ram.totalMb * 100;
     fija($("ram"), num(Math.round(p), "%"));
     $("ram-d").textContent = `${gb(e.ram.usadaMb)} / ${gb(e.ram.totalMb)} GB`;
-    $("ram-a").style.strokeDashoffset = 263.9 * (1 - p / 100);
+    gRam.series[0].meter(p);
     fija($("mr"), num(gb(e.ram.usadaMb), "GB")); $("mr-b").style.width = p + "%";
   }
   if (d.red) {
@@ -849,8 +842,8 @@ function pintar(d) {
 const canalesHechosVisibles = () => +($("mezclador")?.dataset.visibles || 0);
 
 // ---------- Inicio: la música en medio y 6 huecos iguales (3 a cada lado), como una Stream Deck ----------
-// Cada hueco lleva una tarjeta (hora, CPU, RAM, gráfica, Claude, un plugin) o 2 de tus botones. Se eligen en el PC.
-const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "claude"];
+// Cada hueco lleva una tarjeta (hora, CPU, RAM, gráfica, un plugin) o 2 de tus botones. Se eligen en el PC.
+const HUECOS_SERIE = ["reloj", "cpu", "ram", "botones", "botones", "botones"];
 // la música (10 de ancho) a la izquierda, en medio o a la derecha; los huecos (7 de ancho) en las dos columnas que quedan
 const COLUMNAS = { izquierda: [10, 17, 0], medio: [0, 17, 7], derecha: [0, 7, 14] };
 const sitiosHuecos = (m) => { const [a, b] = COLUMNAS[m] || COLUMNAS.medio; return [a, a, a, b, b, b].map((x, i) => [x, (i % 3) * 2]); };
@@ -933,16 +926,8 @@ function pintarClaude() {
   if (!c || c.estado !== "ok" || !c.sesion) {
     $("mcl").textContent = "–"; $("mcl-b").style.width = "0"; $("mcl-t").textContent = "";
     $("mcl-n").textContent = c ? nota || "No disponible ahora" : "Leyendo…";
-    $("cl-s").textContent = "–"; $("cl-w").textContent = "–"; $("cl-s-b").style.width = "0"; $("cl-plan").textContent = "";
-    $("cl-n").textContent = c ? nota || "No disponible ahora" : "Leyendo…";
     return;
   }
-  // tarjeta grande (página PC)
-  fija($("cl-s"), num(c.sesion.uso, "%")); $("cl-s-b").style.width = c.sesion.uso + "%"; nivelBarra($("cl-s-bb"), c.sesion.uso);
-  $("cl-s-d").textContent = "Sesión de 5 h" + (c.sesion.renueva ? " · " + cuantoFalta(c.sesion.renueva) : "");
-  if (c.semana) { fija($("cl-w"), num(c.semana.uso, "%")); $("cl-w-d").textContent = "Semana" + (c.semana.renueva ? " · " + cuantoFalta(c.semana.renueva) : ""); }
-  $("cl-plan").textContent = c.plan ? c.plan[0].toUpperCase() + c.plan.slice(1) : "";
-  $("cl-n").textContent = c.sesion.uso >= 90 ? "Casi en el límite: espera a que se renueve" : "";
   fija($("mcl"), num(c.sesion.uso, "%"));
   $("mcl-b").style.width = c.sesion.uso + "%"; nivelBarra($("mcl-bb"), c.sesion.uso);
   $("mcl-t").textContent = c.sesion.renueva ? cuantoFalta(c.sesion.renueva) : "";
@@ -1125,7 +1110,7 @@ function pintarVolumen(v) {
 // ---------- botones (tipo Stream Deck) ----------
 // Todos caben en UNA página: el tamaño se calcula para que los botones salgan lo más grandes posible. Los primeros de la
 // lista salen también en Inicio. El móvil solo dice "he pulsado el botón X"; lo que hace cada uno está guardado en el PC.
-let disposicion = "";
+let disposicion = "", carpetaAbierta = "";
 // la mejor rejilla para n botones en un hueco de W×H: [columnas, filas, lado]
 function interior(el) {
   const cs = getComputedStyle(el);
@@ -1146,6 +1131,13 @@ function crearTecla(t) {
   const dibujo = t.icono === "real" ? iconoReal(`/icono-boton/${encodeURIComponent(t.id)}?v=${t.iv || ""}${claveApp ? "&t=" + encodeURIComponent(claveApp) : ""}`) : iconoBoton(t.icono);
   el.innerHTML = `<span class="ti">${dibujo}<span class="destello"></span></span><span class="tn"></span>`;
   el.querySelector(".tn").textContent = t.nombre;
+  // una carpeta lleva una pestañita encima, como una carpeta de verdad, y cuántos botones tiene dentro
+  if (t.abre) {
+    el.classList.add("es-carpeta"); el.dataset.abre = t.id;
+    const n = (estado.botones?.lista || []).filter((x) => x.carpeta === t.id).length;
+    el.querySelector(".ti").insertAdjacentHTML("beforeend", `<span class="cuenta">${n}</span>`);
+  }
+  if (t.volver) { el.classList.add("es-volver"); el.dataset.volver = "1"; }
   return el;
 }
 function construirTeclas() {
@@ -1158,10 +1150,17 @@ function construirTeclas() {
   const enInicio = [...document.querySelectorAll(".ti-hueco")];
   const conMezclador = estado.apariencia?.mezclador !== false;
   const canalesVisibles = Math.min(Math.max(estado.mezcla?.apps?.length || 0, 3), 5);
-  const clave = JSON.stringify([b, W, H, enInicio.map((e) => e.dataset.desde + ":" + e.clientWidth + "x" + e.clientHeight), conMezclador, canalesVisibles]);
+  const carpetaDe = b.lista.find((x) => x.abre && x.id === carpetaAbierta);
+  if (!carpetaDe) carpetaAbierta = "";
+  const clave = JSON.stringify([b, W, H, enInicio.map((e) => e.dataset.desde + ":" + e.clientWidth + "x" + e.clientHeight), conMezclador, canalesVisibles,
+    carpetaAbierta, estado.apariencia?.inicio]);
   if (clave === disposicion) return;
   disposicion = clave;
-  const lista = b.lista;
+  // en la página principal van los botones sin carpeta; dentro de una carpeta, «Atrás» y sus botones
+  const principal = b.lista.filter((x) => !x.carpeta);
+  const lista = carpetaDe
+    ? [{ id: "__volver", nombre: "Atrás", icono: "atras", color: "#5b5b66", volver: true }, ...b.lista.filter((x) => x.carpeta === carpetaAbierta)]
+    : principal;
 
   // el mezclador va a la derecha de la primera página de botones
   let anchoMz = 0, icono = 0, ancho = 0;
@@ -1173,7 +1172,8 @@ function construirTeclas() {
   // los botones van seguidos, en el orden de tu lista: 2 o 3 filas, lo que deje los botones más grandes cabiendo todos
   const anchoDe = (p) => (p === 0 && conMezclador ? W - anchoMz - hueco : W);
   let filas = 3;
-  if (columnasPara(anchoDe(0), H, 2, hueco) * 2 >= lista.length) filas = 2;
+  // el tamaño lo marca la página principal: dentro de una carpeta los botones miden lo mismo que fuera
+  if (columnasPara(anchoDe(0), H, 2, hueco) * 2 >= Math.max(lista.length, principal.length)) filas = 2;
   for (const p of [...paginas.querySelectorAll(".pagina-teclas")]) p.remove();
   let i = 0, p = 0;
   do {
@@ -1203,13 +1203,16 @@ function construirTeclas() {
   } while (i < lista.length);
   if (conMezclador) { canalesHechos.clear(); pintarMezcla(); }
 
-  // Inicio: cada hueco de botones lleva los 2 siguientes de tu lista
+  // Inicio: los botones elegidos en el PC (o, si no hay, los primeros de tu lista), 2 en cada hueco
+  const porId = new Map(b.lista.map((x) => [x.id, x]));
+  const elegidos = estado.apariencia?.inicio;
+  const deInicio = elegidos ? elegidos.map((id) => porId.get(id) || null) : principal;   // un hueco sin botón se queda vacío
   for (const h of enInicio) {
     const rej = h.firstChild, desde = +h.dataset.desde;
     rej.textContent = "";
     const lado = Math.min((h.clientWidth - hueco) / 2, h.clientHeight);
     rej.style.cssText = `--cols:2;--filas:1;--icono:${Math.round(Math.min(lado * 0.46, 56))}px`;
-    for (const t of lista.slice(desde, desde + 2)) rej.appendChild(crearTecla(t));
+    for (const t of deInicio.slice(desde, desde + 2)) rej.appendChild(t ? crearTecla(t) : Object.assign(document.createElement("div"), { className: "tecla-vacia" }));
   }
   puntos(); colocar(); pintarLuces();
   if (!restaurada) { restaurada = true; irAPagina(paginaInicial); entrada(); } else irAPagina(Math.min(paginaActual, paginas.children.length - 1));
@@ -1418,11 +1421,19 @@ for (const tipo of ["pointerup", "pointercancel", "pointerleave"])
 paginas.addEventListener("click", (ev) => {
   const t = ev.target.closest(".tecla");
   if (!t) return;
+  if (t.dataset.abre || t.dataset.volver) return abrirCarpeta(t.dataset.abre || "");
   if (!ws || ws.readyState !== 1) return respuestaTecla(t.dataset.id, false, "No hay conexión con el PC");
   ws.send(JSON.stringify({ t: "tecla", id: t.dataset.id }));
   clearTimeout(pendientes.get(t.dataset.id));
   pendientes.set(t.dataset.id, setTimeout(() => respuestaTecla(t.dataset.id, false, "El PC no ha contestado"), 4000));
 });
+// abrir una carpeta (o volver con «Atrás»): se rehacen las páginas de botones y se va a la primera
+function abrirCarpeta(id) {
+  carpetaAbierta = id;
+  construirTeclas();
+  const p = paginas.querySelector(".pagina-teclas");
+  if (p) irAPagina([...paginas.children].indexOf(p));
+}
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);
   for (const t of paginas.querySelectorAll(`.tecla[data-id="${CSS.escape(id)}"]`)) {

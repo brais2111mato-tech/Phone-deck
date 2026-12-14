@@ -9,6 +9,7 @@
 mod acciones;
 mod actualizar;
 mod adb;
+#[allow(dead_code)]
 mod claude;
 mod config;
 mod discord;
@@ -85,6 +86,8 @@ fn main() {
     actualizar::iniciar(hub.clone());
     discord::iniciar(hub.clone(), almacen.clone());
     obs::iniciar(hub.clone(), almacen.clone());
+    // el uso de Claude ya no sale en el panel: no se consulta (ni se gasta internet en ello)
+    #[cfg(any())]
     claude::iniciar(hub.clone());
     plugins::iniciar(hub.clone());
     let pc = servidor::Estado { hub: hub.clone(), almacen: almacen.clone(), emparejar: emparejar.clone(), adb: adb.clone(), wifi: wifi.clone() };

@@ -1,6 +1,6 @@
 [package]
 name = "phone-deck"
-version = "1.13.0"
+version = "1.14.0"
 edition = "2021"
 description = "Agente del PC para Phone Deck: manda los datos del sistema al panel del móvil."
 license = "MIT"

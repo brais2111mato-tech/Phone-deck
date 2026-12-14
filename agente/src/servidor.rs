@@ -182,6 +182,13 @@ pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
     let c = almacen.leer();
     let lista: Vec<_> = c.botones.iter().map(|b| {
             let mut t = json!({ "id": b.id, "nombre": b.nombre, "icono": b.icono, "color": b.color, "luz": b.accion.luz() });
+            // carpetas: la carpeta en sí se marca, y cada botón dice en cuál va
+            if matches!(b.accion, crate::acciones::Accion::Carpeta) {
+                t["abre"] = json!(true);
+            }
+            if let Some(c) = &b.carpeta {
+                t["carpeta"] = json!(c);
+            }
             // «Cambiar salida»: el botón enseña el nombre y el dibujo de la salida que suena ahora
             if let crate::acciones::Accion::Salida { salidas } = &b.accion {
                 t["salidas"] = json!(salidas);
@@ -238,8 +245,20 @@ async fn apps() -> impl IntoResponse {
 }
 
 async fn guardar_botones(State(e): State<Estado>, Json(b): Json<CambioBotones>) -> Response {
-    if !(2..=3).contains(&b.filas) || b.lista.len() > 60 {
-        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Demasiados botones (máximo 60)" }))).into_response();
+    if !(2..=3).contains(&b.filas) || b.lista.len() > 150 {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "error": "Demasiados botones (máximo 150)" }))).into_response();
+    }
+    // una carpeta va siempre en la página principal, y un botón solo puede ir en una carpeta que exista
+    let carpetas: std::collections::HashSet<&str> =
+        b.lista.iter().filter(|x| matches!(x.accion, crate::acciones::Accion::Carpeta)).map(|x| x.id.as_str()).collect();
+    for x in &b.lista {
+        let mal = match &x.carpeta {
+            Some(c) => matches!(x.accion, crate::acciones::Accion::Carpeta) || !carpetas.contains(c.as_str()),
+            None => false,
+        };
+        if mal {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": format!("«{}»: esa carpeta no existe", x.nombre) }))).into_response();
+        }
     }
     let mut ids = std::collections::HashSet::new();
     for x in &b.lista {
@@ -299,6 +318,9 @@ struct CambioApariencia {
     /// `null` vuelve a los huecos de serie
     #[serde(default, deserialize_with = "presente")]
     huecos: Option<Option<Vec<String>>>,
+    /// `null` vuelve a los primeros botones de la lista
+    #[serde(default, deserialize_with = "presente")]
+    inicio: Option<Option<Vec<String>>>,
     musica: Option<String>,
     sistema: Option<bool>,
     mezclador: Option<bool>,
@@ -358,6 +380,11 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
     if a.huecos.as_ref().is_some_and(|h| h.as_ref().is_some_and(|l| !huecos_validos(l))) {
         return StatusCode::BAD_REQUEST;
     }
+    if a.inicio.as_ref().is_some_and(|i| i.as_ref().is_some_and(|l| {
+        l.len() > 6 || l.iter().any(|id| id.len() > 40 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    })) {
+        return StatusCode::BAD_REQUEST;
+    }
     if a.musica.as_deref().is_some_and(|m| !["izquierda", "medio", "derecha"].contains(&m)) {
         return StatusCode::BAD_REQUEST;
     }
@@ -382,6 +409,9 @@ async fn guardar_apariencia(State(e): State<Estado>, Json(a): Json<CambioAparien
         }
         if let Some(h) = a.huecos {
             c.apariencia.huecos = h;
+        }
+        if let Some(i) = a.inicio {
+            c.apariencia.inicio = i;
         }
         if let Some(m) = a.musica {
             c.apariencia.musica = m;

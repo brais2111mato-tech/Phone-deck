@@ -75,6 +75,9 @@ pub struct Apariencia {
     /// "ram", "claude", "botones" (2 de tus botones) o "p:<plugin>". Sin ellos, los de serie.
     #[serde(default)]
     pub huecos: Option<Vec<String>>,
+    /// Los botones de Inicio, por su id y en orden (hasta 6). Sin ellos, los primeros de tu lista.
+    #[serde(default)]
+    pub inicio: Option<Vec<String>>,
     /// Dónde va la música en Inicio: "izquierda", "medio" o "derecha".
     #[serde(default = "musica_medio")]
     pub musica: String,
@@ -104,9 +107,10 @@ impl Default for Apariencia {
             ciudad: None,
             acento: None,
             cristal: "normal".into(),
-            minis: vec!["cpu".into(), "ram".into(), "claude".into()],
+            minis: vec!["cpu".into(), "ram".into(), "gpu".into()],
             diseno: None,
             huecos: None,
+            inicio: None,
             musica: musica_medio(),
             sistema: true,
             mezclador: true,
@@ -174,6 +178,20 @@ impl Almacen {
                 c.apariencia.diseno = None;
                 c.apariencia.minis = vec!["cpu".into(), "ram".into(), "claude".into()];
                 c.version = 3;
+            });
+        }
+        if a.leer().version < 4 {
+            // versión 4: Claude sale de Inicio; en su sitio, 2 botones más (6 en total)
+            a.cambiar(|c| {
+                if let Some(h) = c.apariencia.huecos.as_mut() {
+                    for m in h.iter_mut().filter(|m| *m == "claude") {
+                        *m = "botones".into();
+                    }
+                }
+                for m in c.apariencia.minis.iter_mut().filter(|m| *m == "claude") {
+                    *m = "gpu".into();
+                }
+                c.version = 4;
             });
         }
         a
