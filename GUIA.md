@@ -136,11 +136,13 @@ Todo esto está en la página del PC, sección **«Discord, OBS y más»** del m
     escritorio, portapapeles…), navegador (pestaña nueva, recargar…), PC (suspender, apagar en 1 minuto y cancelarlo,
     Bluetooth, Wi-Fi…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; salen en ese orden en el móvil.
     **Nueva carpeta** crea una carpeta (por ejemplo «OBS»): clic en ella para verla por dentro, **Atrás** para salir.
+    En **Añadir botón → Carpetas listas** tienes carpetas ya llenas, como las páginas de una Stream Deck: OBS, Discord,
+    Clips (NVIDIA), Música, Ventanas, Navegador y PC. Un clic cada una, o «Añadir todas las que me faltan».
   - **Pantalla de Inicio**: la música y 6 huecos iguales, como una Stream Deck. Clic en la música para ponerla a la
     izquierda, en medio o a la derecha. Clic en un
     hueco para elegir qué lleva (hora, CPU, RAM, gráfica o 2 de tus botones) o arrástralo encima de otro para
     cambiarlos de sitio. Debajo, en **Botones de Inicio**, eliges qué botón (o carpeta) va en cada sitio.
-  - **Fondo y colores**: elige un fondo o sube tu foto. La página del PC lleva el mismo fondo que el móvil.
+  - **Fondo y colores**: elige un fondo (Grafito, que es el de serie, o Bosque) o sube tu foto. La página del PC lleva el mismo fondo que el móvil.
 - **Copia de seguridad**: pestaña **Móvil → Guardar copia** guarda tus botones, tu Inicio y tu aspecto en un archivo.
 
 ## Actualizar a una versión nueva

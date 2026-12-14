@@ -58,7 +58,7 @@ impl Default for Config {
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Apariencia {
-    /// Nombre de uno de los fondos incluidos (aurora, atardecer…).
+    /// Nombre de uno de los fondos incluidos (grafito, bosque).
     pub fondo: String,
     /// Ciudad para el tiempo. Sin ciudad, el móvil usa su ubicación (si le das permiso).
     pub ciudad: Option<Ciudad>,
@@ -103,7 +103,7 @@ fn musica_medio() -> String {
 impl Default for Apariencia {
     fn default() -> Self {
         Self {
-            fondo: "aurora".into(),
+            fondo: "grafito".into(),
             ciudad: None,
             acento: None,
             cristal: "normal".into(),
@@ -179,6 +179,10 @@ impl Almacen {
                 c.apariencia.minis = vec!["cpu".into(), "ram".into(), "claude".into()];
                 c.version = 3;
             });
+        }
+        // los fondos azules y morados ya no están: quien tuviera uno pasa al grafito
+        if !crate::recursos::existe_fondo(&a.leer().apariencia.fondo) {
+            a.cambiar(|c| c.apariencia.fondo = "grafito".into());
         }
         if a.leer().version < 4 {
             // versión 4: Claude sale de Inicio; en su sitio, 2 botones más (6 en total)

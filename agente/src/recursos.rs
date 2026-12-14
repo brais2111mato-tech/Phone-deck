@@ -12,12 +12,8 @@ const INTER: &[u8] = include_bytes!("../web/fuentes/inter-latin.woff2");
 
 /// (nombre, nombre para enseñar, imagen)
 pub const FONDOS: &[(&str, &str, &[u8])] = &[
-    ("aurora", "Aurora", include_bytes!("../web/fondos/aurora.jpg")),
-    ("atardecer", "Atardecer", include_bytes!("../web/fondos/atardecer.jpg")),
-    ("oceano", "Océano", include_bytes!("../web/fondos/oceano.jpg")),
-    ("bosque", "Bosque", include_bytes!("../web/fondos/bosque.jpg")),
     ("grafito", "Grafito", include_bytes!("../web/fondos/grafito.jpg")),
-    ("pastel", "Pastel", include_bytes!("../web/fondos/pastel.jpg")),
+    ("bosque", "Bosque", include_bytes!("../web/fondos/bosque.jpg")),
 ];
 
 pub fn existe_fondo(n: &str) -> bool {

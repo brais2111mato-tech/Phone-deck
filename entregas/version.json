@@ -1,5 +1,1 @@
-{
-  "version": "1.14.0",
-  "sha256": "073f989f2ced85ea562dca0abbe87b864e171ab14fd30e922983f02a1db3a082",
-  "notas": "Carpetas de botones, 6 botones a tu gusto en Inicio, la memoria con gráfica, sin Claude, y la página del PC con el mismo fondo y cristal que el móvil."
-}
+{"version":"1.15.0","sha256":"9eb5e463eb06eedaa4c17667194991e57a4ee7fb9e18c40c1e3d3c0588ca3d3c","notas":"Fuera los fondos azules y morados: Grafito (el oscuro) es el de serie. Carpetas listas tipo Stream Deck (OBS, Discord, Clips, Música, Ventanas, Navegador, PC). Animaciones estilo iOS más suaves. Vibración arreglada."}

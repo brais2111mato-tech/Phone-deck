@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/iconos/icono-192.png">
 <link rel="preload" href="/fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,8 +20,8 @@
     --suave: rgba(255,255,255,.66);
     --pista: rgba(255,255,255,.16);
     --tinte: rgba(255,255,255,.07);
-    --sombra: rgba(4,8,24,.38);
-    --a1: #7aa2ff; --a2: #c38bff;
+    --sombra: rgba(0,0,0,.45);
+    --a1: #e5e5ea; --a2: #aeaeb2;
   }
   :root[data-tema="claro"] {
     color-scheme: light;
@@ -35,11 +35,11 @@
   :root[data-tema="claro"][data-cristal="esmerilado"] { --tinte: rgba(255,255,255,.62); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
-  body { color: var(--texto); background: #0b1020; }
+  body { color: var(--texto); background: #000; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   button:focus { outline: none; }
   /* fondo de pantalla (dos capas para pasar de uno a otro con un fundido) */
-  .fondo { position: fixed; inset: 0; z-index: -10; background: #0b1020 center / cover no-repeat; transition: opacity .7s ease; }
+  .fondo { position: fixed; inset: 0; z-index: -10; background: #000 center / cover no-repeat; transition: opacity .7s ease; }
 
   /* ---------- páginas: se pasan deslizando el dedo (desplazamiento nativo del navegador: suave y sin gastar) ---------- */
   .paginas { position: fixed; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
@@ -350,6 +350,23 @@
   /* volumen: si cambia desde el PC, la barra se desliza; con el dedo encima sigue al dedo al instante */
   :root:not([data-anim="no"]) .canal .lleno-v { transition: transform .4s var(--ios); }
   :root:not([data-anim="no"]) .canal.activo .lleno-v { transition-duration: .05s; }
+  /* carpetas: al abrir, sus botones salen de pequeños hacia fuera con el muelle (como al abrir una carpeta en el iPhone);
+     al volver, la página principal llega desde un poco más grande. Uno tras otro, con 15 ms entre cada uno */
+  :root:not([data-anim="no"]) .carpeta-abre .teclas .tecla { animation: carpeta-abre .5s var(--muelle) backwards; animation-delay: calc(var(--i, 0) * 15ms); }
+  @keyframes carpeta-abre { from { opacity: 0; transform: scale(.8); } }
+  :root:not([data-anim="no"]) .carpeta-cierra .teclas .tecla { animation: carpeta-cierra .42s var(--ios) backwards; animation-delay: calc(var(--i, 0) * 10ms); }
+  @keyframes carpeta-cierra { from { opacity: 0; transform: scale(1.12); } }
+  /* menú de la salida de sonido: sube un poco y aparece, como los menús de iOS; la lista de canales se aparta a la vez */
+  :root:not([data-anim="no"]) .mz-menu:not([hidden]) { animation: menu-ios .38s var(--ios); }
+  @keyframes menu-ios { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+  /* aviso de abajo: entra subiendo con el muelle */
+  :root:not([data-anim="no"]) .aviso[style*="flex"], :root:not([data-anim="no"]) .aviso.visible { animation: aviso-ios .5s var(--muelle); }
+  @keyframes aviso-ios { from { opacity: 0; transform: translate(-50%, 24px); } }
+  /* cada vez que llega un número nuevo (CPU, RAM…), un fundido cortito en vez de un salto seco */
+  :root:not([data-anim="no"]) .valor.cambia { animation: numero-ios .32s var(--ios); }
+  @keyframes numero-ios { from { opacity: .45; transform: translateY(3px); } }
+  /* botones con estado (micro, grabar…): el color cambia suave, no de golpe */
+  :root:not([data-anim="no"]) .tecla .ti { transition: filter .2s, background .35s var(--ios), box-shadow .35s var(--ios); }
   /* sin animaciones: el fondo de la música tampoco gira */
   :root[data-anim="no"] .caratula-fondo i { animation-play-state: paused; }
 
@@ -410,11 +427,11 @@
   .aviso {
     position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10;
     padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; align-items: center; gap: 12px; color: #fff;
-    background: rgba(20,24,40,.8); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    background: rgba(28,28,30,.85); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 30px rgba(0,0,0,.3);
   }
-  .aviso button { font-weight: 600; color: #0b1020; background: #fff; border-radius: 999px; padding: 6px 12px; }
+  .aviso button { font-weight: 600; color: #000; background: #fff; border-radius: 999px; padding: 6px 12px; }
   .aviso .x { background: transparent; color: #fff; opacity: .7; padding: 6px; }
-  .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #0b1020; color: #fff; font-size: 18px; padding: 30px; z-index: 20; }
+  .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #000; color: #fff; font-size: 18px; padding: 30px; z-index: 20; }
   @media (orientation: portrait) { .girar { display: grid; } }
 </style>
 </head>
@@ -422,7 +439,7 @@
 <div class="fondo" id="fondo-a"></div>
 <div class="fondo" id="fondo-b" style="opacity:0"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><linearGradient id="g-anillo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="g-a1" stop-color="#7aa2ff"/><stop offset="1" id="g-a2" stop-color="#c38bff"/></linearGradient></defs>
+  <defs><linearGradient id="g-anillo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="g-a1" stop-color="#e5e5ea"/><stop offset="1" id="g-a2" stop-color="#aeaeb2"/></linearGradient></defs>
 </svg>
 
 <div class="paginas" id="paginas">
@@ -531,12 +548,25 @@ const $ = (id) => document.getElementById(id) || (pSistema && pSistema.querySele
 const estado = {};
 // vibración al tocar, cortita como la del teclado (se elige en el PC). Dentro de la app, la hace la app: Chrome no deja
 // vibrar a una página metida dentro de otra.
+// Vibrar al tocar. Tres cosas que hacían que fallara:
+//  · 9 ms es tan poco que muchos móviles (Xiaomi, Redmi…) no llegan a mover el motor: ahora 18 ms (suave) o 35 ms (fuerte);
+//  · un mismo toque podía pedir dos vibraciones seguidas y se notaba un zumbido raro: ahora una cada 70 ms como mucho;
+//  · Chrome no deja vibrar hasta que has tocado la página una vez: ese primer toque vibra al soltar el dedo.
+let ultimaVibracion = 0;
 function vibrar(fuerte) {
   const modo = estado.apariencia?.vibracion || "suave";
   if (modo === "no") return;
-  const ms = (modo === "normal" ? 22 : 9) + (fuerte ? 8 : 0);
-  if (enApp) return aApp({ t: "vibrar", ms });
-  try { navigator.vibrate && navigator.vibrate(ms); } catch {}
+  const ahora = performance.now();
+  if (ahora - ultimaVibracion < 70) return;
+  const ms = (modo === "normal" ? 35 : 18) + (fuerte ? 10 : 0);
+  if (enApp) { ultimaVibracion = ahora; return aApp({ t: "vibrar", ms }); }
+  if (!navigator.vibrate) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    addEventListener("pointerup", () => vibrar(fuerte), { once: true });   // todavía no se puede: al soltar el dedo sí
+    return;
+  }
+  ultimaVibracion = ahora;
+  try { navigator.vibrate(ms); } catch {}
 }
 
 // ---------- iconos (dibujados aquí mismo: nada que descargar) ----------
@@ -603,10 +633,10 @@ class Serie {
   meter(x) { if (!this.v.length) this.v = new Array(PUNTOS).fill(x); this.v.push(x); if (this.v.length > PUNTOS + 1) this.v.shift(); this.t = performance.now(); }
 }
 const graficas = [
-  { c: $("g-cpu"), series: [new Serie("122,162,255")], max: () => 100 },
-  { c: $("g-gpu"), series: [new Serie("195,139,255")], max: () => 100 },
-  { c: $("g-ram"), series: [new Serie("122,162,255")], max: () => 100 },
-  { c: $("g-red"), series: [new Serie("122,162,255"), new Serie("195,139,255")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
+  { c: $("g-cpu"), series: [new Serie("229,229,234")], max: () => 100 },
+  { c: $("g-gpu"), series: [new Serie("174,174,178")], max: () => 100 },
+  { c: $("g-ram"), series: [new Serie("229,229,234")], max: () => 100 },
+  { c: $("g-red"), series: [new Serie("229,229,234"), new Serie("174,174,178")], max: (g) => Math.max(64, ...g.series.flatMap((s) => s.v)) * 1.15 },
 ];
 const [gCpu, gGpu, gRam, gRed] = graficas;
 
@@ -746,7 +776,7 @@ function analizar(img) {
   luz /= px.length / 4;
   const claro = luz > 0.6;
   document.documentElement.dataset.tema = claro ? "claro" : "oscuro";
-  document.querySelector('meta[name="theme-color"]').content = claro ? "#e6e8f4" : "#0b1020";
+  document.querySelector('meta[name="theme-color"]').content = claro ? "#e6e8f4" : "#000000";
   // los dos tonos con más presencia, separados al menos 50°
   const suave = cubos.map((v, i) => cubos[(i + 35) % 36] * 0.5 + v + cubos[(i + 1) % 36] * 0.5);
   const orden = suave.map((v, i) => [v, i * 10 + 5]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]);
@@ -754,12 +784,12 @@ function analizar(img) {
   const h1 = orden.length ? orden[0][1] : 225;
   const otro = orden.find(([, h]) => dist(h, h1) >= 50);
   const h2 = otro ? otro[1] : (h1 + 60) % 360;
-  autoColores = { h1, h2, s: vivos < 40 ? 35 : 90 };          // fondo casi sin color (grafito): colores suaves
+  autoColores = { h1, h2, s: vivos < 8 ? 0 : vivos < 40 ? 35 : 90 };   // fondo negro: blanco y grises; casi sin color (grafito): colores suaves
   ponerColores();
 }
 
 // Colores: los del fondo, o el que elijas en el PC (el segundo color sale del tuyo, girado un poco).
-let autoColores = { h1: 225, h2: 285, s: 90 };
+let autoColores = { h1: 0, h2: 0, s: 0 };
 function ponerColores() {
   const claro = document.documentElement.dataset.tema === "claro";
   let { h1, h2, s } = autoColores;
@@ -792,7 +822,12 @@ function hslRgb(h, s, l) {
 const vel = (kbs) => kbs >= 1024 ? [(kbs / 1024).toFixed(kbs >= 10240 ? 0 : 1), "MB/s"] : [Math.round(kbs), "KB/s"];
 const num = (n, u) => `${n}<small>${u}</small>`;
 const gb = (mb) => (mb / 1024).toFixed(1);
-const fija = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };   // no tocar la página si no cambia
+// no tocar la página si no cambia; si cambia un número grande, un fundido corto (ver .valor.cambia)
+const fija = (el, html) => {
+  if (el.innerHTML === html) return;
+  el.innerHTML = html;
+  if (el.classList.contains("valor") && document.visibilityState === "visible") { el.classList.remove("cambia"); void el.offsetWidth; el.classList.add("cambia"); }
+};
 function temp(el, t) { el.textContent = t != null ? `${t}°` : ""; el.classList.toggle("calor", t >= 80); }
 const limpio = (s) => String(s).replace(/[<>&"]/g, "");
 
@@ -1432,7 +1467,12 @@ function abrirCarpeta(id) {
   carpetaAbierta = id;
   construirTeclas();
   const p = paginas.querySelector(".pagina-teclas");
-  if (p) irAPagina([...paginas.children].indexOf(p));
+  if (!p) return;
+  irAPagina([...paginas.children].indexOf(p));
+  const clase = id ? "carpeta-abre" : "carpeta-cierra";
+  [...p.querySelectorAll(".teclas .tecla")].forEach((t, i) => t.style.setProperty("--i", i));
+  p.classList.add(clase);
+  setTimeout(() => p.classList.remove(clase), 900);
 }
 function respuestaTecla(id, ok, error) {
   clearTimeout(pendientes.get(id)); pendientes.delete(id);
@@ -1610,7 +1650,7 @@ function conectar() {
   };
 }
 // antes de que llegue nada del PC: el último fondo usado, para no ver un fondo vacío al abrir
-ponerFondo(localStorage.getItem("pd-fondo") || "aurora");
+ponerFondo(localStorage.getItem("pd-fondo") || "grafito");
 if (enApp) prepararApp().then((ok) => ok && conectar()); else conectar();
 if (!enApp && navigator.getBattery) navigator.getBattery().then((bt) => {
   const leer = () => { bateriaMovil = { nivel: bt.level, cargando: bt.charging }; pintarBateria(); };

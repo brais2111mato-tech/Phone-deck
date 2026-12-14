@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone Deck</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23161a33%22/%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.24%22%3E%3Crect%20x%3D%2296%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%2296%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22324%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3C/g%3E%3Crect%20x%3D%22324%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%231c1c1e%22/%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.24%22%3E%3Crect%20x%3D%2296%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%2296%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22210%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3Crect%20x%3D%22324%22%20y%3D%22272%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22/%3E%3C/g%3E%3Crect%20x%3D%22324%22%20y%3D%22148%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <style>
 
   /* ===== Phone Deck · página del PC =====
@@ -13,7 +13,7 @@
      Orden y medidas repasados con unslop de Damir Sokolovsky (@heydamir), CC BY 4.0. */
   @font-face { font-family: "Inter"; src: url(/fuentes/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root { color-scheme: dark; font-family: Inter, "Segoe UI", system-ui, sans-serif; font-feature-settings: "cv11", "ss03";
-          --hondo: rgba(0,0,0,.24); --fondo: #0b1020; --carta: rgba(255,255,255,.08); --alza: rgba(255,255,255,.14); --alza2: rgba(255,255,255,.22);
+          --hondo: rgba(0,0,0,.24); --fondo: #000; --carta: rgba(255,255,255,.08); --alza: rgba(255,255,255,.14); --alza2: rgba(255,255,255,.22);
           --tinta: #fff; --suave: rgba(255,255,255,.7); --apagado: rgba(255,255,255,.52); --linea: rgba(255,255,255,.13); --linea2: rgba(255,255,255,.22);
           --acento: #fff; --acento-tinta: #15161c; --bien: #5fd38d; --mal: #ff6b6b; --oscuro: #15161c;
           --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
@@ -168,7 +168,7 @@
   .lista-apps .vacia { padding: 12px; font-size: 13px; color: var(--suave); }
 
   /* ---------- ventana para añadir botones ---------- */
-  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(6,8,20,.5); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 24px; animation: velo .2s var(--curva); }
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 24px; animation: velo .2s var(--curva); }
   .modal-caja { width: min(960px, 100%); max-height: min(760px, 92vh); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden;
                 background: var(--carta); border: 1px solid var(--linea2); box-shadow: 0 24px 64px rgba(0,0,0,.5); animation: subir .3s var(--curva); }
   @keyframes velo { from { opacity: 0; } }
@@ -279,15 +279,15 @@
   /* ---------- cristal, como en el móvil ---------- */
   body { background: transparent; }   /* si el body tuviera color, taparía el fondo de pantalla */
   .fondo-web { position: fixed; inset: 0; z-index: -2; background: var(--fondo) var(--fondo-img, none) center / cover no-repeat; }
-  .fondo-web::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,20,.38), rgba(6,8,20,.58)); }
-  .lado { background: rgba(10,12,28,.34); backdrop-filter: blur(28px) saturate(1.3); border-right-color: var(--linea); }
+  .fondo-web::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.5)); }
+  .lado { background: rgba(0,0,0,.35); backdrop-filter: blur(28px) saturate(1.3); border-right-color: var(--linea); }
   .tarjeta, .modal-caja, .numero-chip, .actualizacion {
-    background: linear-gradient(160deg, rgba(255,255,255,.15), rgba(255,255,255,.05)), rgba(18,22,44,.22);
+    background: linear-gradient(160deg, rgba(255,255,255,.15), rgba(255,255,255,.05)), rgba(20,20,22,.3);
     backdrop-filter: blur(30px) saturate(1.4); border: 0; isolation: isolate;
     box-shadow: inset 0 1px .5px rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.13), inset 0 -1px 1px rgba(255,255,255,.12),
-                0 14px 34px -10px rgba(4,8,24,.45), 0 2px 6px -2px rgba(4,8,24,.4); }
+                0 14px 34px -10px rgba(0,0,0,.45), 0 2px 6px -2px rgba(0,0,0,.4); }
   .tarjeta { border-radius: 20px; }
-  .modal-caja { background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(16,20,40,.62); }
+  .modal-caja { background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(18,18,20,.72); }
   .tarjeta h2, .cabeza-vista h2 { font-weight: 600; letter-spacing: -.01em; }
   .cabeza-vista h2 { font-weight: 650; letter-spacing: -.02em; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
   button, .boton-enlace { border-radius: 999px; border-color: transparent; background: rgba(255,255,255,.16); font-weight: 600; }
@@ -304,7 +304,7 @@
   .chips button.si { background: rgba(255,255,255,.2); border-color: transparent; }
   input[type=text], input[type=password], input[type=search], select, textarea { background: rgba(0,0,0,.24); border-color: rgba(255,255,255,.16); border-radius: 12px; }
   input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,.6); }
-  select option { background: #1c2040; color: #fff; }
+  select option { background: #1c1c1e; color: #fff; }
   .estado-pill { padding: 3px 10px 3px 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; }
   kbd { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: rgba(255,255,255,.8); }
   .numero-chip b, .numero-grande b, .numero-fila b { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
@@ -330,6 +330,9 @@
                         font-size: 11px; font-weight: 700; color: var(--oscuro); background: #fff; font-variant-numeric: tabular-nums; }
   .mini-tecla.volver .ti { background: rgba(255,255,255,.2); color: #fff; }
   .mini-tecla.volver .ti svg { width: 50%; height: 50%; }
+  .modelo.pack .ti { position: relative; }
+  .modelo.pack .ti::before { content: ""; position: absolute; left: 10%; top: -10%; width: 42%; height: 18%; border-radius: 40% 40% 0 0 / 80% 80% 0 0;
+                             background: color-mix(in srgb, var(--color) 72%, white); z-index: -1; }
   .inicio-botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
   .tarjeta + .tarjeta { margin-top: 16px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -345,7 +348,7 @@
 <div class="app">
 <aside class="lado">
   <div class="marca">
-    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#161a33"/><g fill="#fff" fill-opacity=".24"><rect x="96" y="148" width="92" height="92" rx="22"/><rect x="210" y="148" width="92" height="92" rx="22"/><rect x="96" y="272" width="92" height="92" rx="22"/><rect x="210" y="272" width="92" height="92" rx="22"/><rect x="324" y="272" width="92" height="92" rx="22"/></g><rect x="324" y="148" width="92" height="92" rx="22" fill="#fff"/></svg>
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1c1c1e"/><g fill="#fff" fill-opacity=".24"><rect x="96" y="148" width="92" height="92" rx="22"/><rect x="210" y="148" width="92" height="92" rx="22"/><rect x="96" y="272" width="92" height="92" rx="22"/><rect x="210" y="272" width="92" height="92" rx="22"/><rect x="324" y="272" width="92" height="92" rx="22"/></g><rect x="324" y="148" width="92" height="92" rx="22" fill="#fff"/></svg>
     <div><h1>Phone Deck<span class="version">{{VERSION}}</span></h1>
       <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p></div>
   </div>
@@ -1066,7 +1069,7 @@ const GALERIA = [
     { nombre: "Orden", icono: "terminal", color: "#1f2937", desc: "Para expertos", accion: { tipo: "comando", linea: "" } } ] },
 ];
 const NOMBRES_GALERIA = new Set(GALERIA.flatMap((g) => (typeof g.items === "function" ? [] : g.items).map((i) => i.nombre)));
-const CATS = [["todo", "Todo"], ["discord", "Discord y OBS"], ["juegos", "Juegos"], ["webs", "Webs"], ["apps", "Apps"], ["musica", "Música y volumen"], ["ventanas", "Ventanas"], ["teclado", "Navegador y texto"], ["pc", "PC y ajustes"], ["propio", "A tu manera"]];
+const CATS = [["todo", "Todo"], ["carpetas", "Carpetas listas"], ["discord", "Discord y OBS"], ["juegos", "Juegos"], ["webs", "Webs"], ["apps", "Apps"], ["musica", "Música y volumen"], ["ventanas", "Ventanas"], ["teclado", "Navegador y texto"], ["pc", "PC y ajustes"], ["propio", "A tu manera"]];
 let catActual = "todo";
 function abrirGaleria() {
   $("galeria").hidden = false; $("g-buscar").value = ""; catActual = "todo";
@@ -1090,7 +1093,22 @@ async function pintarGaleria() {
   const ya = new Set(botones.lista.map((t) => JSON.stringify(t.accion)));
   const caja = $("g-lista");
   caja.innerHTML = "";
+  // carpetas ya hechas, como las páginas de una Stream Deck
+  if (catActual === "carpetas" || catActual === "todo") {
+    const ps = PACKS.filter((p) => !q || (p.nombre + " " + p.de.map(([, n]) => n).join(" ")).toLowerCase().includes(q));
+    if (ps.length) {
+      const h = document.createElement("h4"); h.textContent = "Carpetas listas (como una Stream Deck): un clic y la tienes llena"; caja.appendChild(h);
+      for (const pk of ps) caja.appendChild(modeloPack(pk));
+      if (catActual === "carpetas" && !q) {
+        const todas = document.createElement("button"); todas.className = "modelo";
+        todas.innerHTML = "<span><b>Añadir todas las que me faltan</b><small>Cada una con sus botones dentro</small></span>";
+        todas.onclick = () => { for (const pk of PACKS) if (!yaPack(pk)) crearPack(pk); cerrarGaleria(); carpetaPC = ""; pintarBotonera(); guardar(); };
+        caja.appendChild(todas);
+      }
+    }
+  }
   for (const g of GALERIA) {
+    if (catActual === "carpetas") break;
     if (catActual !== "todo" && g.cat !== catActual) continue;
     let items = typeof g.items === "function" ? g.items() : g.items;
     if (g.instaladas && apps && typeof apps.then !== "function") {}  // (se rellena abajo)
@@ -1116,6 +1134,44 @@ async function pintarGaleria() {
     }
   }
   if (!caja.children.length) caja.innerHTML = '<div class="cargando">Nada con ese nombre. Prueba en «A tu manera».</div>';
+}
+// ---- carpetas listas: cada una con botones de la galería (grupo, nombre) ----
+const PACKS = [
+  { nombre: "OBS", icono: "grabar", color: "#ef4444", de: [["OBS", "Grabar"], ["OBS", "Directo"], ["OBS", "Pausa"]] },
+  { nombre: "Discord", icono: "chat", color: "#5865f2", de: [["Discord", "Micro"], ["Discord", "Cascos"]] },
+  { nombre: "Clips", icono: "temporizador", color: "#76b900", de: [["NVIDIA", "Guardar clip"], ["NVIDIA", "Grabar"], ["NVIDIA", "Captura"], ["NVIDIA", "Repetición on/off"], ["NVIDIA", "Menú NVIDIA"]] },
+  { nombre: "Música", icono: "musica", color: "#22c55e", de: [["Música", "Anterior"], ["Música", "Play / pausa"], ["Música", "Siguiente"], ["Música", "Bajar"], ["Música", "Subir"], ["Música", "Silenciar PC"], ["Música", "Salida"]] },
+  { nombre: "Ventanas", icono: "ventanas", color: "#06b6d4", de: [["Ventanas", "Cambiar ventana"], ["Ventanas", "Ver ventanas"], ["Ventanas", "Escritorio"], ["Ventanas", "Maximizar"], ["Ventanas", "Minimizar"], ["Ventanas", "Cerrar ventana"], ["Ventanas", "← Escritorio"], ["Ventanas", "Escritorio →"]] },
+  { nombre: "Navegador", icono: "navegador", color: "#4f8cff", de: [["Navegador", "Pestaña nueva"], ["Navegador", "Cerrar pestaña"], ["Navegador", "Reabrir pestaña"], ["Navegador", "Otra pestaña"], ["Navegador", "Atrás"], ["Navegador", "Recargar"], ["Navegador", "Pantalla completa"]] },
+  { nombre: "PC", icono: "monitor", color: "#64748b", de: [["PC", "Suspender"], ["PC", "Apagar"], ["PC", "No apagar"], ["PC", "Reiniciar"], ["PC", "Sonido"], ["PC", "Bluetooth"], ["PC", "Wi-Fi"], ["PC", "Ajustes"]] },
+];
+function itemGaleria(grupo, nombre) {
+  for (const g of GALERIA) {
+    if (!g.titulo.startsWith(grupo)) continue;
+    const it = (typeof g.items === "function" ? g.items() : g.items).find((x) => x.nombre === nombre);
+    if (it) return it;
+  }
+  return null;
+}
+const yaPack = (pk) => botones.lista.some((t) => esCarpeta(t) && t.nombre === pk.nombre);
+function crearPack(pk) {
+  const base = Date.now().toString(36) + Math.floor(Math.random() * 1e3), id = "c" + base;
+  botones.lista.push({ id, nombre: pk.nombre, icono: pk.icono, color: pk.color, accion: { tipo: "carpeta" } });
+  pk.de.forEach(([g, n], i) => {
+    const it = itemGaleria(g, n);
+    if (it) botones.lista.push({ id: "b" + base + "x" + i, nombre: it.nombre, icono: it.icono, color: it.color, accion: structuredClone(it.accion), carpeta: id });
+  });
+  return id;
+}
+function modeloPack(pk) {
+  const b = document.createElement("button"), ya = yaPack(pk);
+  b.className = "modelo pack" + (ya ? " ya" : "");
+  b.style.setProperty("--color", pk.color);
+  b.innerHTML = `<span class="ti">${iconoBoton(pk.icono)}</span><span><b></b><small></small></span>`;
+  b.querySelector("b").textContent = "Carpeta " + pk.nombre;
+  b.querySelector("small").textContent = ya ? "Ya la tienes" : pk.de.map(([, n]) => n).join(" · ");
+  b.onclick = () => { const id = crearPack(pk); elegido = id; carpetaPC = id; cerrarGaleria(); pintarBotonera(); guardar(); };
+  return b;
 }
 function modelo(it, ya) {
   const b = document.createElement("button");

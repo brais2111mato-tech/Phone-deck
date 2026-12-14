@@ -701,7 +701,7 @@ async fn importar(State(e): State<Estado>, cuerpo: axum::body::Bytes) -> Respons
     let a = &mut d.apariencia;
     // lo que no sirva en este PC se deja como estaba de serie (la foto propia no viaja en el archivo)
     if !crate::recursos::existe_fondo(&a.fondo) {
-        a.fondo = "aurora".into();
+        a.fondo = "grafito".into();
     }
     if a.diseno.as_ref().is_some_and(|x| validar_diseno(x).is_err()) {
         a.diseno = None;
