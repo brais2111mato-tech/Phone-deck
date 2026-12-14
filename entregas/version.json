@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
-  "sha256": "4bea24a76ffeb40f2dfffdffd5ea2c133a601aa1b2f3d9e74336700f89fa2eac",
-  "notas": "Página del PC más limpia: colores sólidos, un solo acento ámbar, teclas de atajo como teclas de verdad y textos más cortos."
+  "version": "1.12.0",
+  "sha256": "53d1e3741fbd4260b611f3782d296b02b9b4ad893a63cf8a28dabc9f54ca0d94",
+  "notas": "La página del PC se abre en «Conectar el móvil» con el QR ya puesto y renovándose solo, y te dice si el móvil está conectado ahora mismo."
 }

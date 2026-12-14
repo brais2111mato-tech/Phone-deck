@@ -52,10 +52,10 @@ fondo, diseño, Discord, OBS… Déjala abierta para la Parte 2.
 
 ### 1. Empareja el móvil
 
-1. En la página del PC, pestaña **Móvil**, pulsa **Emparejar un móvil**. Salen **dos códigos QR**.
-2. **Solo la primera vez en un móvil nuevo**: escanea con la cámara el QR de la derecha (el del certificado) y sigue
+1. Abre la página del PC: sale directamente **Conectar el móvil**, con el QR ya puesto (se renueva solo).
+2. **Solo la primera vez en un móvil nuevo**: abre «¿Es un móvil nuevo? Primero el certificado», escanea ese QR y sigue
    el paso 2. Si ese móvil ya tiene el certificado, sáltatelo.
-3. Escanea el QR de la izquierda: se abre la app **Phone Deck** en Chrome **ya emparejada**. Pon el móvil en horizontal.
+3. Escanea el QR grande: se abre la app **Phone Deck** en Chrome **ya emparejada**. Pon el móvil en horizontal.
 4. La primera vez Chrome pregunta si la página puede **buscar dispositivos en tu red local**: pulsa **Permitir**
    (es como encuentra tu PC).
 
@@ -84,7 +84,7 @@ para internet.
 
 El panel se abre en la dirección de tu PC en esa red. **Si el router le da otra dirección al PC, no hace falta hacer
 nada**: el móvil sale en «Sin conexión», busca tu PC en la red de casa y entra solo en unos segundos (solo con tu PC:
-lo comprueba). Solo si cambias de casa o de router y no lo encuentra, en el PC pulsa **Emparejar un móvil** y vuelve
+lo comprueba). Solo si cambias de casa o de router y no lo encuentra, abre la página del PC y vuelve
 a escanear el QR.
 
 - **Con los datos del móvil**: activa el **punto de acceso** del móvil, conecta el portátil a él y escanea el QR.
@@ -103,7 +103,7 @@ HyperOS cierra las apps para ahorrar batería. Para que el panel aguante:
 
 ## Parte 3 · Conectar tus cosas (opcional, una sola vez)
 
-Todo esto está en la página del PC, sección **«Conexiones»** del menú de la izquierda (tecla 4). Cada apartado trae sus pasos.
+Todo esto está en la página del PC, sección **«Discord, OBS y más»** del menú de la izquierda (tecla 5). Cada apartado trae sus pasos.
 
 - **Discord** (botones de micro y cascos, con la luz roja cuando estás silenciado): unos 3 minutos. Creas tu propia
   «aplicación» en la web de Discord, pegas dos claves y pulsas **Autorizar**. Se queda guardado para siempre, también
@@ -159,10 +159,10 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 
 | Pasa esto | Prueba esto |
 |---|---|
-| El móvil no conecta con el PC | Espera unos segundos en «Sin conexión»: si el PC cambió de dirección, lo busca y entra solo. Si sigue sin encontrarlo (otra casa u otro router), en el PC pulsa «Emparejar un móvil» y escanea el QR otra vez. |
+| El móvil no conecta con el PC | Espera unos segundos en «Sin conexión»: si el PC cambió de dirección, lo busca y entra solo. Si sigue sin encontrarlo (otra casa u otro router), abre la página del PC y escanea el QR que sale nada más entrar. |
 | Escribo el número y no conecta | Mira que el icono azul esté junto al reloj y que los dos estén en la misma red. En la página del PC, pestaña Móvil, pulsa **Permitir en cualquier red**. |
 | La app dice «Chrome no deja buscar tu PC» | Toca el candado o ⓘ junto a la dirección → Permisos → **Red local** → Permitir. |
-| La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Pulsa **Emparejar un móvil** y escanea el QR de la izquierda. |
+| La app dice «Hay que emparejar» | Ese móvil se olvidó en el PC. Abre la página del PC y escanea el QR grande. |
 | Chrome dice «La conexión no es privada» | Falta el certificado o se instaló como «VPN y apps». Repite la Parte 2, paso 2, eligiendo **Certificado de CA**. |
 | El botón de Discord sale en gris | Discord tiene que estar abierto en el PC. Si sigue igual, en la página del PC, apartado Discord, mira el aviso. |
 | La tarjeta de Claude dice «Abre Claude Code para actualizar» | Abre Claude Code en el PC una vez para que renueve la sesión. Se actualiza en unos minutos. |

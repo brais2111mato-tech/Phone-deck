@@ -125,7 +125,7 @@ async fn moviles(State(e): State<Estado>) -> impl IntoResponse {
         .into_iter()
         .map(|m| json!({ "id": m.id, "nombre": m.nombre, "creado": m.creado }))
         .collect();
-    Json(json!({ "moviles": lista }))
+    Json(json!({ "moviles": lista, "conectados": e.hub.paneles_movil() }))
 }
 
 async fn olvidar(State(e): State<Estado>, Path(id): Path<String>) -> StatusCode {

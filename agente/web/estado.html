@@ -231,9 +231,6 @@
   #ciudades li button { height: 32px; padding: 0 12px; }
 
   /* ---------- móvil ---------- */
-  .numero-grande { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-  .numero-grande b { display: inline-block; font: 500 40px/1 var(--mono); letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--tinta);
-                     padding: 12px 12px 12px 16px; border-radius: 8px; background: var(--alza); border: 1px solid var(--linea2); border-bottom-width: 4px; }
   .qrs { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
   .qr { flex: 1 1 280px; display: flex; gap: 16px; align-items: center; font-size: 14px; line-height: 20px; padding: 16px; border-radius: 12px; background: var(--hondo); border: 1px solid var(--linea); }
   .qr-img { width: 152px; height: 152px; flex: none; border-radius: 8px; overflow: hidden; background: #fff; }
@@ -246,6 +243,27 @@
   .actualizacion span { color: var(--suave); font-size: 13px; }
   button.enlace { height: auto; background: none; border: 0; box-shadow: none; padding: 0; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; color: var(--tinta); }
   .consumo { margin-top: 32px; text-align: center; font-size: 12px; line-height: 20px; color: var(--apagado); }
+
+  /* ---------- conectar el móvil: lo primero que se ve ---------- */
+  .conectar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; }
+  .qr-grande { width: 248px; height: 248px; padding: 12px; border-radius: 12px; background: #fff; }
+  .conectar-texto { display: grid; gap: 12px; justify-items: start; }
+  .conectar-texto h3 { margin: 0; font-size: 18px; line-height: 24px; color: var(--tinta); }
+  .conectar-texto .ayuda { margin: 0; }
+  .estado-movil { margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--alza);
+                  border: 1px solid var(--linea); font-size: 14px; font-weight: 500; color: var(--suave); }
+  .estado-movil.si { color: var(--tinta); }
+  .estado-movil.si .punto { background: var(--bien); }
+  .estado-movil .punto { background: var(--apagado); }
+  .codigo-fila { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--suave); }
+  .codigo-fila .clave-grande { margin: 0; color: var(--tinta); }
+  .conectar-texto > span:empty { display: none; }
+  .conectar details.mas { margin: 0; }
+  .conectar details .qr { margin-top: 12px; }
+  .numero-fila { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--apagado); }
+  .numero-fila b { font: 500 13px/1 var(--mono); letter-spacing: .1em; color: var(--suave); padding: 4px 6px 4px 8px; border-radius: 4px; background: var(--alza);
+                   border: 1px solid var(--linea2); border-bottom-width: 2px; }
+  @media (max-width: 760px) { .conectar { grid-template-columns: 1fr; } }
 
   /* ---------- pantallas estrechas: el menú pasa arriba ---------- */
   @media (max-width: 900px) {
@@ -274,11 +292,11 @@
       <p class="sub"><span id="punto" class="punto"></span><span id="conexion">Conectando…</span></p></div>
   </div>
   <nav class="pestanas" id="pestanas">
-    <button data-v="botones" data-i="app">Botones<kbd>1</kbd></button>
-    <button data-v="inicio" data-i="casa">Pantalla de Inicio<kbd>2</kbd></button>
-    <button data-v="aspecto" data-i="pincel">Fondo y colores<kbd>3</kbd></button>
-    <button data-v="conexiones" data-i="enlace">Conexiones<kbd>4</kbd></button>
-    <button data-v="movil" data-i="movil">Móvil<kbd>5</kbd></button>
+    <button data-v="movil" data-i="movil">Conectar el móvil<kbd>1</kbd></button>
+    <button data-v="botones" data-i="app">Botones<kbd>2</kbd></button>
+    <button data-v="inicio" data-i="casa">Pantalla de Inicio<kbd>3</kbd></button>
+    <button data-v="aspecto" data-i="pincel">Fondo y colores<kbd>4</kbd></button>
+    <button data-v="conexiones" data-i="enlace">Discord, OBS y más<kbd>5</kbd></button>
   </nav>
   <div class="lado-pie">
     <div class="numero-chip" id="numero-chip" title="Si cambias de red, escribe este número en la app del móvil"><span>Número del PC</span><b id="numero-cab">–</b></div>
@@ -452,23 +470,22 @@
 
   <!-- ==================== MÓVIL ==================== -->
   <section class="vista" data-v="movil" hidden>
-    <div class="cabeza-vista"><h2>Móvil</h2></div>
-    <div class="tarjeta">
-      <div class="numero-grande">
-        <div><h3 style="margin:0 0 8px">Número de este PC</h3><b id="numero-pc">–</b></div>
-        <p class="ayuda" style="flex:1;min-width:240px;margin:0">Si cambias de red (otro Wi-Fi, o los datos del móvil compartidos con el portátil) y el móvil no conecta, pulsa
-          «Emparejar un móvil» y vuelve a escanear el QR.<br><span id="wifi-estado"></span></p>
-      </div>
-      <div class="fila"><button class="principal" id="b-wifi">Emparejar un móvil</button><span class="aviso" id="wifi-aviso"></span></div>
-      <div id="wifi-pasos" hidden>
-        <div class="qrs">
-          <div class="qr"><div class="qr-img" id="qr-app"></div>
-            <div><b>Escanéalo con la cámara del móvil.</b><br>Se abre el panel ya emparejado. En Chrome pulsa ⋮ → «Añadir a pantalla de inicio» para tenerlo como icono.
-              <br>Código:<span class="clave-grande" id="numero-codigo"></span><span class="ayuda" id="wifi-caduca"></span></div></div>
+    <div class="cabeza-vista"><h2>Conectar el móvil</h2></div>
+    <div class="tarjeta conectar">
+      <div class="qr-img qr-grande" id="qr-app"></div>
+      <div class="conectar-texto">
+        <p class="estado-movil" id="estado-movil"><span class="punto"></span><span id="estado-movil-t">Buscando…</span></p>
+        <h3>Escanéalo con la cámara del móvil</h3>
+        <p class="ayuda">Se abre el panel ya conectado. Solo hace falta una vez: luego el móvil se acuerda de este PC y lo busca solo,
+          aunque el PC cambie de dirección. Para tenerlo como app, en Chrome pulsa ⋮ y «Añadir a pantalla de inicio».</p>
+        <p class="codigo-fila">Código <span class="clave-grande" id="numero-codigo">······</span><span class="ayuda" id="wifi-caduca"></span></p>
+        <span class="aviso" id="wifi-aviso"></span><span class="ayuda" id="wifi-estado"></span>
+        <details class="mas"><summary>¿Es un móvil nuevo? Primero el certificado</summary>
           <div class="qr"><div class="qr-img" id="qr-cert"></div>
-            <div><b>Solo la primera vez en un móvil nuevo:</b><br>escanea este antes e instala el certificado del PC.<br>
+            <div>Escanea este antes e instala el certificado del PC (solo la primera vez en cada móvil).<br>
               Código de comprobación: <b id="huella"></b></div></div>
-        </div>
+        </details>
+        <p class="numero-fila">Número de este PC <b id="numero-pc">–</b></p>
       </div>
     </div>
 
@@ -541,12 +558,11 @@ async function avisoDe(id, r, bien) { if (r.ok) aviso(id, bien, true); else avis
 function irA(v) {
   for (const b of $("pestanas").children) b.classList.toggle("si", b.dataset.v === v);
   for (const s of document.querySelectorAll(".vista")) s.hidden = s.dataset.v !== v;
-  localStorage.setItem("pd-vista", v);
   if (v === "inicio") pintarLienzo();
 }
 const ICONOS_MENU = {"app": "<path d=\"M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z\"/>", "casa": "<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"/>", "pincel": "<path d=\"M232,32a8,8,0,0,0-8-8c-44.08,0-89.31,49.71-114.43,82.63A60,60,0,0,0,32,164c0,30.88-19.54,44.73-20.47,45.37A8,8,0,0,0,16,224H92a60,60,0,0,0,57.37-77.57C182.3,121.31,232,76.08,232,32ZM92,208H34.63C41.38,198.41,48,183.92,48,164a44,44,0,1,1,44,44Zm32.42-94.45q5.14-6.66,10.09-12.55A76.23,76.23,0,0,1,155,121.49q-5.9,4.94-12.55,10.09A60.54,60.54,0,0,0,124.42,113.55Zm42.7-2.68a92.57,92.57,0,0,0-22-22c31.78-34.53,55.75-45,69.9-47.91C212.17,55.12,201.65,79.09,167.12,110.87Z\"/>", "enlace": "<path d=\"M237.66,18.34a8,8,0,0,0-11.32,0l-52.4,52.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L100,88.69l-6.34-6.35A8,8,0,0,0,82.34,93.66L88.69,100,65.37,123.31a32,32,0,0,0,0,45.26l5.38,5.37-52.41,52.4a8,8,0,0,0,11.32,11.32l52.4-52.41,5.37,5.38a32,32,0,0,0,45.26,0L156,167.31l6.34,6.35a8,8,0,0,0,11.32-11.32L167.31,156l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,52.41-52.4A8,8,0,0,0,237.66,18.34Zm-116.29,161a16,16,0,0,1-22.62,0L76.69,157.25a16,16,0,0,1,0-22.62L100,111.31,144.69,156Zm57.94-57.94L156,144.69,111.31,100l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,179.31,121.37ZM88.57,35A8,8,0,0,1,103.43,29l8,20A8,8,0,0,1,96.57,55ZM24.57,93A8,8,0,0,1,35,88.57l20,8A8,8,0,0,1,49,111.43l-20-8A8,8,0,0,1,24.57,93ZM231.43,163a8,8,0,0,1-10.4,4.46l-20-8A8,8,0,1,1,207,144.57l20,8A8,8,0,0,1,231.43,163Zm-64,58.06A8,8,0,0,1,152.57,227l-8-20A8,8,0,0,1,159.43,201Z\"/>", "movil": "<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"/>"};
 for (const b of $("pestanas").children) { b.onclick = () => irA(b.dataset.v); b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONOS_MENU[b.dataset.i]}</svg>`); }
-// teclas rápidas: 1–5 cambian de sección, N abre «Añadir botón» (no cuentan mientras escribes)
+// teclas rápidas: 1–5 cambian de sección (1 = conectar el móvil), N abre «Añadir botón» (no cuentan mientras escribes)
 addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest("input, select, textarea") || !$("galeria").hidden) return;
   const n = +ev.key;
@@ -554,7 +570,7 @@ addEventListener("keydown", (ev) => {
   else if (ev.key === "n" || ev.key === "N") { irA("botones"); abrirGaleria(); ev.preventDefault(); }
 });
 $("numero-chip").onclick = () => irA("movil");
-irA(localStorage.getItem("pd-vista") || "botones");
+irA("movil");
 
 // ==================== datos en vivo ====================
 let espera = 500;
@@ -684,9 +700,9 @@ function pintarCampos(t) {
     salida: `<div class="campo"><span>Entre cuáles cambia</span><div class="nota">Marca las salidas por las que va pasando el botón (cada toque, la siguiente) y ponles el nombre y el dibujo que quieras: el botón del móvil enseña la que suena ahora. Sin marcar ninguna, pasa por todas.</div>
               <ul class="lista" id="c-salidas"></ul></div>`,
     discord: campo("Qué hace", '<select id="c-que"><option value="micro">Silenciar / activar el micro</option><option value="cascos">Ensordecer / volver a oír</option></select>',
-             "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (sección «Conexiones»)."),
+             "Se pone en rojo en el móvil cuando está silenciado. Necesita Discord conectado (sección «Discord, OBS y más»)."),
     obs: campo("Qué hace", '<select id="c-que"><option value="grabar">Empezar / parar la grabación</option><option value="emitir">Empezar / parar el directo</option><option value="pausa">Pausar / seguir la grabación</option><option value="escena">Cambiar de escena</option></select>',
-             "Necesita OBS conectado (sección «Conexiones»).") +
+             "Necesita OBS conectado (sección «Discord, OBS y más»).") +
          `<div id="c-escena-caja" ${a.que === "escena" ? "" : "hidden"}>` + campo("Escena", '<input type="text" id="c-escena" list="lista-escenas" placeholder="Nombre de la escena, tal cual está en OBS">') + "</div>",
   }[a.tipo];
   caja.innerHTML = html;
@@ -1339,7 +1355,11 @@ function pintarWifi() {
   $("wifi-estado").textContent = w.error ? w.error : w.principal ? "" : "Ahora mismo el PC no está conectado a ninguna red.";
 }
 async function cargarMoviles() {
-  const { moviles } = await (await fetch("/api/moviles")).json();
+  const r = await fetch("/api/moviles").catch(() => null);
+  if (!r) return;
+  const { moviles, conectados } = await r.json();
+  $("estado-movil").classList.toggle("si", conectados > 0);
+  $("estado-movil-t").textContent = conectados > 1 ? conectados + " móviles conectados ahora" : conectados ? "Móvil conectado ahora" : "Ningún móvil conectado ahora";
   const ul = $("moviles");
   ul.innerHTML = moviles.length ? "" : "<li>Ninguno todavía</li>";
   for (const m of moviles) {
@@ -1353,24 +1373,29 @@ async function cargarMoviles() {
     ul.appendChild(li);
   }
 }
-let cuentaWifi = null;
-$("b-wifi").onclick = async () => {
-  const r = await fetch("/api/wifi/emparejar", { method: "POST" });
+// el QR sale solo al abrir la página y se renueva solo: nada de pulsar botones
+let quedanWifi = 0;
+async function pedirQR() {
+  if (document.hidden) return;
+  const r = await fetch("/api/wifi/emparejar", { method: "POST" }).catch(() => null);
+  if (!r) return;
   const d = await r.json();
-  if (!r.ok) return aviso("wifi-aviso", d.error);
+  if (!r.ok) { $("qr-app").innerHTML = ""; return aviso("wifi-aviso", d.error); }
   aviso("wifi-aviso", "");
   $("qr-cert").innerHTML = d.qrCertificado; $("qr-app").innerHTML = d.qrApp;
   $("numero-codigo").textContent = d.codigo; $("huella").textContent = d.huella;
-  $("wifi-pasos").hidden = false;
-  let quedan = d.minutos * 60;
-  clearInterval(cuentaWifi);
-  cuentaWifi = setInterval(() => {
-    quedan--;
-    $("wifi-caduca").textContent = "El código caduca en " + Math.floor(quedan / 60) + ":" + String(quedan % 60).padStart(2, "0");
-    if (quedan % 3 === 0) cargarMoviles();
-    if (quedan <= 0) { clearInterval(cuentaWifi); $("wifi-pasos").hidden = true; }
-  }, 1000);
-};
+  quedanWifi = d.minutos * 60;
+}
+setInterval(() => {
+  if (quedanWifi > 0) {
+    quedanWifi--;
+    $("wifi-caduca").textContent = "Se cambia solo en " + Math.floor(quedanWifi / 60) + ":" + String(quedanWifi % 60).padStart(2, "0");
+    if (quedanWifi === 0) pedirQR();
+  }
+  if (!$("estado-movil").closest(".vista").hidden && quedanWifi % 3 === 0) cargarMoviles();
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && quedanWifi <= 0) pedirQR(); });
+pedirQR();
 $("b-fuera").onclick = async () => {
   const r = await fetch("/api/cortafuegos", { method: "POST" });
   if (r.ok) aviso("fuera-estado", "Hecho. Si has aceptado la ventana de Windows, ya funciona en cualquier red.", true);
