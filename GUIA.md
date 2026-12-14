@@ -123,13 +123,13 @@ Todo esto está en la página del PC, sección **«Conexiones»** del menú de l
 - **Mezclador de volumen** (pestaña Botones): una barra por cada app que suena. Arrastra arriba o abajo para cambiar su
   volumen; toca su icono para silenciarla. Lo blanco fuerte que se mueve dentro es el sonido que está saliendo ahora. Arriba
   a la derecha está la salida de sonido (altavoces, cascos…): tócala para elegir otra.
-- **Botón «Cambiar salida»**: en «+ Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
+- **Botón «Cambiar salida»**: en «Añadir botón → Música y volumen → Salida». En la página del PC eliges entre qué
   salidas cambia y les pones el nombre y el dibujo que quieras; el botón del móvil enseña la que suena.
 - **Botones**: salen seguidos en el orden de la página del PC; el panel elige solo cuántos caben por fila.
 - **Vibración**: cada toque vibra suave, como el teclado. Se cambia en la página del PC → Pantalla de Inicio.
 - **Animaciones** (al estilo iPhone): al abrir el panel las tarjetas llegan todas a la vez, como al desbloquear el iPhone; los botones se hunden al tocar y vuelven con un muelle suave; la canción nueva entra con un fundido, como en Apple Music. Casi no gastan batería. Si prefieres sin ellas, quita «Animaciones suaves» en la página del PC (también se quitan solas si en el móvil tienes activado «Quitar animaciones»).
 - **Cambiar el panel**: clic en el icono azul → página del PC. Los cambios salen en el móvil al momento.
-  - **Botones**: pulsa **+ Añadir botón** y elige: webs (YouTube, Twitch, WhatsApp, Maps…), tus apps instaladas (con su icono de verdad)
+  - **Botones**: pulsa **Añadir botón** y elige: webs (YouTube, Twitch, WhatsApp, Maps…), tus apps instaladas (con su icono de verdad)
     (Minecraft, Spotify, Steam…), juegos (guardar clip con NVIDIA o con la Game Bar de Windows), ventanas (cambiar de ventana,
     escritorio, portapapeles…), navegador (pestaña nueva, recargar…), PC (suspender, apagar en 1 minuto y cancelarlo,
     Bluetooth, Wi-Fi…), música y volumen, Discord, OBS… Arrástralos para ordenarlos; salen en ese orden en el móvil.
