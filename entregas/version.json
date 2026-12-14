@@ -1,5 +1,5 @@
 {
-  "version": "1.12.0",
-  "sha256": "53d1e3741fbd4260b611f3782d296b02b9b4ad893a63cf8a28dabc9f54ca0d94",
-  "notas": "La página del PC se abre en «Conectar el móvil» con el QR ya puesto y renovándose solo, y te dice si el móvil está conectado ahora mismo."
+  "version": "1.13.0",
+  "sha256": "bc4a54ec401dd5876fa31a5f236ad859dffd87d5637c4b4fa0751b0b0dee819a",
+  "notas": "Logo nuevo: seis teclas con una en ámbar. Sale en el móvil, en la barra de Windows y en la página del PC."
 }

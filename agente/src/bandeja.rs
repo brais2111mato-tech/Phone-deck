@@ -159,28 +159,12 @@ fn set_autoarranque(activar: bool) -> std::io::Result<()> {
     }
 }
 
-/// El icono se dibuja aquí mismo (32×32): un cuadrado redondeado con degradado azul-violeta y un "cristal" claro dentro.
+/// El logo (seis teclas, una en ámbar) a 32×32, guardado como PNG dentro del exe.
 fn icono() -> Icon {
-    const N: u32 = 32;
-    let mut px = Vec::with_capacity((N * N * 4) as usize);
-    let dentro = |x: f32, y: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32| {
-        let cx = x.clamp(x0 + r, x1 - r);
-        let cy = y.clamp(y0 + r, y1 - r);
-        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
-        (r + 0.5 - d).clamp(0.0, 1.0) // suavizado del borde
-    };
-    for y in 0..N {
-        for x in 0..N {
-            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-            let fondo = dentro(fx, fy, 1.0, 1.0, 31.0, 31.0, 8.0);
-            let t = (fx + fy) / 64.0;
-            let (mut r, mut g, mut b) = (40.0 + 120.0 * t, 110.0 - 40.0 * t, 255.0 - 20.0 * t);
-            let cristal = dentro(fx, fy, 8.0, 9.0, 24.0, 23.0, 4.0) * 0.85;
-            r += (255.0 - r) * cristal;
-            g += (255.0 - g) * cristal;
-            b += (255.0 - b) * cristal;
-            px.extend_from_slice(&[r as u8, g as u8, b as u8, (fondo * 255.0) as u8]);
-        }
-    }
-    Icon::from_rgba(px, N, N).expect("icono")
+    let dec = ::png::Decoder::new(std::io::Cursor::new(&include_bytes!("../recursos/bandeja-32.png")[..]));
+    let mut lector = dec.read_info().expect("icono");
+    let mut px = vec![0; lector.output_buffer_size().expect("icono")];
+    let info = lector.next_frame(&mut px).expect("icono");
+    px.truncate(info.buffer_size());
+    Icon::from_rgba(px, info.width, info.height).expect("icono")
 }
