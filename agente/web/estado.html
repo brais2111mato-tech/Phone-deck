@@ -401,6 +401,7 @@
               <option value="abrir">Abrir un programa, archivo o carpeta</option>
               <option value="comando">Ejecutar una orden (avanzado)</option>
               <option value="salida">Cambiar la salida de sonido (cascos ↔ altavoces)</option>
+              <option value="trackpad">Usar el móvil como trackpad (ratón)</option>
               <option value="nada">Nada (solo decorativo)</option>
             </select></label>
           <div id="e-campos"></div>
@@ -1048,6 +1049,7 @@ const GALERIA = [
     K("Pegar", "Ctrl+V", "pegar", "#3b82f6", ""),
     K("Deshacer", "Ctrl+Z", "deshacer", "#f97316", "") ] },
   { cat: "pc", titulo: "PC", items: [
+    { nombre: "Trackpad", icono: "trackpad", color: "#8e8e93", desc: "El móvil como ratón", accion: { tipo: "trackpad" } },
     { nombre: "Captura", icono: "recorte", color: "#4f8cff", desc: "Recortar un trozo", accion: { tipo: "captura", modo: "recorte" } },
     { nombre: "Pantallazo", icono: "imagen", color: "#8b5cf6", desc: "Pantalla entera a Imágenes", accion: { tipo: "captura", modo: "pantalla" } },
     { nombre: "Bloquear", icono: "candado", color: "#64748b", desc: "Como Win+L", accion: { tipo: "bloquear" } },

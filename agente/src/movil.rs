@@ -456,6 +456,10 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                             }
                             // el panel avisa mientras el mezclador está a la vista: solo entonces se mide el sonido
                             Some("ver") => crate::mezcla::visto(),
+                            // el trackpad: mover, rueda, clics y arrastrar (SendInput es instantáneo, no hace falta otro hilo)
+                            Some("raton" | "rueda" | "clic" | "arrastre") => {
+                                if let Some(r) = crate::acciones::Raton::de(&v) { crate::acciones::raton(r) }
+                            }
                             Some("musica") => {
                                 if let Some(o) = crate::musica::orden_de(&v) { crate::musica::mandar(o) }
                             }

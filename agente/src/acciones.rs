@@ -71,6 +71,8 @@ pub enum Accion {
     },
     /// abre en el móvil los botones que van dentro de ella (en el PC no hace nada)
     Carpeta,
+    /// convierte el móvil en un trackpad para mover el ratón del PC (en el PC, el botón en sí no hace nada)
+    Trackpad,
     Nada,
 }
 
@@ -261,7 +263,7 @@ pub fn ejecutar(a: &Accion) -> Result<(), String> {
             crate::mezcla::mandar(crate::mezcla::Orden::SiguienteSalida(salidas.iter().map(|x| x.id.clone()).collect()));
             Ok(())
         }
-        Accion::Carpeta => Ok(()),
+        Accion::Carpeta | Accion::Trackpad => Ok(()),
         _ => sistema::ejecutar(a),
     }
 }
@@ -352,6 +354,59 @@ mod sistema {
         println!("[botón] {}", serde_json::to_string(a).unwrap_or_default());
         Ok(())
     }
+}
+
+/// Lo que manda el trackpad del móvil.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub enum Raton {
+    Mover(i32, i32),
+    /// rueda: vertical y horizontal (120 = un «clic» de rueda)
+    Rueda(i32, i32),
+    Clic { derecho: bool },
+    /// pulsar o soltar el botón izquierdo (para arrastrar)
+    Izquierdo(bool),
+}
+
+impl Raton {
+    pub fn de(v: &serde_json::Value) -> Option<Raton> {
+        let n = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0).clamp(-4000.0, 4000.0).round() as i32;
+        Some(match v.get("t")?.as_str()? {
+            "raton" => Raton::Mover(n("x"), n("y")),
+            "rueda" => Raton::Rueda(n("y"), n("x")),
+            "clic" => Raton::Clic { derecho: v.get("b").and_then(|x| x.as_str()) == Some("der") },
+            "arrastre" => Raton::Izquierdo(v.get("on").and_then(|x| x.as_bool()).unwrap_or(false)),
+            _ => return None,
+        })
+    }
+}
+
+#[cfg(windows)]
+pub fn raton(r: Raton) {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    let ev = |dx: i32, dy: i32, datos: i32, flags: u32| INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: datos as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+    };
+    let v: Vec<INPUT> = match r {
+        Raton::Mover(x, y) => vec![ev(x, y, 0, MOUSEEVENTF_MOVE)],
+        Raton::Rueda(y, x) => {
+            let mut v = Vec::new();
+            if y != 0 { v.push(ev(0, 0, y, MOUSEEVENTF_WHEEL)) }
+            if x != 0 { v.push(ev(0, 0, x, MOUSEEVENTF_HWHEEL)) }
+            v
+        }
+        Raton::Clic { derecho: false } => vec![ev(0, 0, 0, MOUSEEVENTF_LEFTDOWN), ev(0, 0, 0, MOUSEEVENTF_LEFTUP)],
+        Raton::Clic { derecho: true } => vec![ev(0, 0, 0, MOUSEEVENTF_RIGHTDOWN), ev(0, 0, 0, MOUSEEVENTF_RIGHTUP)],
+        Raton::Izquierdo(abajo) => vec![ev(0, 0, 0, if abajo { MOUSEEVENTF_LEFTDOWN } else { MOUSEEVENTF_LEFTUP })],
+    };
+    if !v.is_empty() {
+        unsafe { SendInput(v.len() as u32, v.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
+    }
+}
+
+#[cfg(not(windows))]
+pub fn raton(r: Raton) {
+    if let Raton::Clic { derecho } = r { println!("[ratón] clic {}", if derecho { "derecho" } else { "izquierdo" }) }
 }
 
 #[cfg(test)]

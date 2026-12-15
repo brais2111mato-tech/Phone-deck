@@ -433,6 +433,22 @@
   .aviso .x { background: transparent; color: #fff; opacity: .7; padding: 6px; }
   .girar { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #000; color: #fff; font-size: 18px; padding: 30px; z-index: 20; }
   @media (orientation: portrait) { .girar { display: grid; } }
+
+  /* trackpad: el móvil entero es la superficie; para salir, el botón «PC» */
+  .tp { position: fixed; inset: 0; z-index: 60; background: #000; display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tp.abierto { display: block; }
+  :root:not([data-anim="no"]) .tp.abierto { animation: tp-entra .38s var(--ios); }
+  @keyframes tp-entra { from { opacity: 0; transform: scale(.97); } }
+  .tp-zona { position: absolute; inset: 12px; border-radius: 28px; background: linear-gradient(#141416, #0c0c0d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); overflow: hidden; }
+  .tp-ayuda { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 13px; color: rgba(235,235,245,.38); pointer-events: none; transition: opacity .4s; }
+  .tp.usado .tp-ayuda { opacity: 0; }
+  .tp-dedo { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
+             opacity: 0; pointer-events: none; transition: opacity .25s; will-change: transform; }
+  .tp-dedo.ve { opacity: 1; transition: opacity .08s; }
+  .tp-salir { position: absolute; top: 24px; left: 24px; z-index: 2; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px;
+              background: rgba(255,255,255,.1); color: #fff; font-size: 15px; font-weight: 600; transition: transform .15s var(--ios), background-color .15s; }
+  .tp-salir:active { transform: scale(.94); background: rgba(255,255,255,.18); }
+  .tp-salir svg { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
@@ -537,6 +553,9 @@
 <div class="puntos" id="puntos"></div>
 <div class="mensaje" id="mensaje"></div>
 
+<div class="tp" id="tp"><div class="tp-zona" id="tp-zona"><div class="tp-dedo" id="tp-dedo"></div>
+  <div class="tp-ayuda">Un dedo mueve · toca para clic · dos dedos: desplazar o clic derecho · toca dos veces y arrastra</div></div>
+  <button class="tp-salir" id="tp-salir" aria-label="Volver al panel"></button></div>
 <div class="aviso" id="aviso"><span id="aviso-t"></span><button id="aviso-b"></button><button class="x" id="aviso-x" aria-label="Cerrar">✕</button></div>
 <div class="girar">Gira el móvil para ver el panel en horizontal</div>
 
@@ -1173,6 +1192,7 @@ function crearTecla(t) {
     el.querySelector(".ti").insertAdjacentHTML("beforeend", `<span class="cuenta">${n}</span>`);
   }
   if (t.volver) { el.classList.add("es-volver"); el.dataset.volver = "1"; }
+  if (t.trackpad) el.dataset.trackpad = "1";
   return el;
 }
 function construirTeclas() {
@@ -1457,6 +1477,7 @@ paginas.addEventListener("click", (ev) => {
   const t = ev.target.closest(".tecla");
   if (!t) return;
   if (t.dataset.abre || t.dataset.volver) return abrirCarpeta(t.dataset.abre || "");
+  if (t.dataset.trackpad) return abrirTrackpad();
   if (!ws || ws.readyState !== 1) return respuestaTecla(t.dataset.id, false, "No hay conexión con el PC");
   ws.send(JSON.stringify({ t: "tecla", id: t.dataset.id }));
   clearTimeout(pendientes.get(t.dataset.id));
@@ -1714,6 +1735,93 @@ async function guardarLlave() {
   } catch {}
 }
 setTimeout(guardarLlave, 1500);
+
+// ---- trackpad: el móvil mueve el ratón del PC, como un trackpad de portátil ----
+// Ligero: los movimientos se juntan y salen una vez por fotograma; fuera del trackpad no corre nada.
+const tp = { el: $("tp"), zona: $("tp-zona"), dedo: $("tp-dedo"), dedos: new Map(), mx: 0, my: 0, rx: 0, ry: 0, vx: 0, vy: 0,
+  cuadro: 0, toque: null, ultimoTap: 0, ultimoXY: null, arrastrando: false, max: 0, inercia: false };
+$("tp-salir").innerHTML = iconoBoton("escritorio") + "<span>PC</span>";
+const tpMandar = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+function abrirTrackpad() {
+  tp.el.classList.add("abierto"); tp.el.classList.remove("usado");
+  history.pushState({ tp: 1 }, "");
+}
+function cerrarTrackpad(desdeAtras) {
+  if (!tp.el.classList.contains("abierto")) return;
+  if (tp.arrastrando) { tpMandar({ t: "arrastre", on: false }); tp.arrastrando = false; }
+  tp.dedos.clear(); tp.inercia = false;
+  tp.el.classList.remove("abierto");
+  if (!desdeAtras && history.state?.tp) history.back();
+}
+$("tp-salir").addEventListener("click", () => { vibrar(); cerrarTrackpad(); });
+addEventListener("popstate", () => cerrarTrackpad(true));
+function tpPedirCuadro() { if (!tp.cuadro) tp.cuadro = requestAnimationFrame(tpCuadro); }
+function tpCuadro() {
+  tp.cuadro = 0;
+  const x = Math.trunc(tp.mx), y = Math.trunc(tp.my);
+  if (x || y) { tp.mx -= x; tp.my -= y; tpMandar({ t: "raton", x, y }); }
+  if (tp.inercia) {                       // el desplazamiento sigue un poco al soltar, y se frena solo
+    tp.ry += tp.vy; tp.rx += tp.vx; tp.vy *= .93; tp.vx *= .93;
+    if (Math.abs(tp.vy) < .6 && Math.abs(tp.vx) < .6) tp.inercia = false;
+  }
+  const ry = Math.trunc(tp.ry), rx = Math.trunc(tp.rx);
+  if (ry || rx) { tp.ry -= ry; tp.rx -= rx; tpMandar({ t: "rueda", y: ry, x: rx }); }
+  if (tp.inercia) tpPedirCuadro();
+}
+const tpCentro = () => { let x = 0, y = 0; for (const d of tp.dedos.values()) { x += d.x; y += d.y; } const n = tp.dedos.size || 1; return { x: x / n, y: y / n }; };
+tp.zona.addEventListener("pointerdown", (ev) => {
+  try { tp.zona.setPointerCapture(ev.pointerId); } catch {}
+  tp.el.classList.add("usado");
+  tp.inercia = false;
+  const ahora = performance.now();
+  tp.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ahora });
+  if (tp.dedos.size === 1) {
+    tp.toque = { t: ahora, x: ev.clientX, y: ev.clientY, recorrido: 0 }; tp.max = 1;
+    // segundo toque justo después de un clic, en el mismo sitio: se mantiene pulsado para arrastrar
+    if (ahora - tp.ultimoTap < 280 && tp.ultimoXY && Math.hypot(ev.clientX - tp.ultimoXY.x, ev.clientY - tp.ultimoXY.y) < 40) {
+      tp.arrastrando = true; tpMandar({ t: "arrastre", on: true });
+    }
+  } else tp.max = Math.max(tp.max, tp.dedos.size);
+  const r = tp.zona.getBoundingClientRect();
+  tp.dedo.style.transform = `translate(${ev.clientX - r.left}px, ${ev.clientY - r.top}px)`; tp.dedo.classList.add("ve");
+});
+tp.zona.addEventListener("pointermove", (ev) => {
+  const d = tp.dedos.get(ev.pointerId);
+  if (!d) return;
+  const antes = tpCentro();
+  const ahora = performance.now(), dt = Math.max(ahora - d.t, 1);
+  const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+  d.x = ev.clientX; d.y = ev.clientY; d.t = ahora;
+  if (tp.toque) tp.toque.recorrido += Math.hypot(dx, dy);
+  if (tp.dedos.size === 1) {
+    // aceleración: despacio es preciso, rápido cruza la pantalla
+    const v = Math.hypot(dx, dy) / dt;
+    const k = 1.4 + Math.min(v, 2.5) * 1.5;
+    tp.mx += dx * k; tp.my += dy * k;
+    const r = tp.zona.getBoundingClientRect();
+    tp.dedo.style.transform = `translate(${ev.clientX - r.left}px, ${ev.clientY - r.top}px)`;
+  } else if (tp.dedos.size === 2 && !tp.arrastrando) {
+    const c = tpCentro(), cy = c.y - antes.y, cx = c.x - antes.x;
+    // desplazamiento natural, como en el Mac: subes los dedos y la página sube
+    tp.ry += cy * 6; tp.rx -= cx * 6;
+    tp.vy = cy * 6; tp.vx = -cx * 6;
+  }
+  tpPedirCuadro();
+});
+function tpSuelta(ev) {
+  if (!tp.dedos.delete(ev.pointerId)) return;
+  if (tp.dedos.size) return;
+  tp.dedo.classList.remove("ve");
+  const ahora = performance.now(), q = tp.toque;
+  const esToque = q && ahora - q.t < 230 && q.recorrido < 12;
+  if (tp.arrastrando) { tpMandar({ t: "arrastre", on: false }); tp.arrastrando = false; tp.ultimoTap = 0; }
+  else if (esToque && tp.max >= 2) { tpMandar({ t: "clic", b: "der" }); vibrar(); tp.ultimoTap = 0; }
+  else if (esToque) { tpMandar({ t: "clic", b: "izq" }); vibrar(); tp.ultimoTap = ahora; tp.ultimoXY = { x: q.x, y: q.y }; }
+  else if (tp.max >= 2 && (Math.abs(tp.vy) > 2 || Math.abs(tp.vx) > 2)) { tp.inercia = true; tpPedirCuadro(); }
+  tp.toque = null;
+}
+tp.zona.addEventListener("pointerup", tpSuelta);
+tp.zona.addEventListener("pointercancel", tpSuelta);
 </script>
 </body>
 </html>

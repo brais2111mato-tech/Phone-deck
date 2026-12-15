@@ -192,3 +192,14 @@ PC → pestaña **Móvil** → abajo, **Buscar actualizaciones**.
 - Las claves de Discord y la contraseña de OBS **se quedan en el PC**: nunca se mandan al
   móvil ni salen en la página.
 - Lo único que sale a internet: el tiempo (Open-Meteo, solo con la zona aproximada de tu ciudad) y Discord (para conectar tu aplicación).
+
+### Trackpad
+
+El botón **Trackpad** convierte el móvil en un trackpad para mover el ratón del PC:
+
+- un dedo mueve el puntero (despacio es preciso, rápido cruza la pantalla);
+- un toque es un clic; un toque con dos dedos, clic derecho;
+- dos dedos arriba y abajo desplazan la página;
+- toca dos veces y arrastra para mover ventanas o seleccionar.
+
+Para salir, pulsa **PC** arriba a la izquierda.

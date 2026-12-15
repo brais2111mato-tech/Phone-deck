@@ -198,6 +198,17 @@ impl Almacen {
                 c.version = 4;
             });
         }
+        if a.leer().version < 5 {
+            // versión 5: llega el trackpad; se pone un botón al final de la página principal (si no había ya uno)
+            a.cambiar(|c| {
+                if !c.botones.iter().any(|b| matches!(b.accion, crate::acciones::Accion::Trackpad)) && c.botones.len() < 150 {
+                    let mut id = "trackpad".to_string();
+                    while c.botones.iter().any(|b| b.id == id) { id.push('1'); }
+                    c.botones.push(crate::acciones::Boton { id, nombre: "Trackpad".into(), icono: "trackpad".into(), color: "#8e8e93".into(), accion: crate::acciones::Accion::Trackpad, carpeta: None });
+                }
+                c.version = 5;
+            });
+        }
         a
     }
 

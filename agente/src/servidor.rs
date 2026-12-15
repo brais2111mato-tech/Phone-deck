@@ -186,6 +186,9 @@ pub fn publicar_botones(hub: &Hub, almacen: &Almacen) {
             if matches!(b.accion, crate::acciones::Accion::Carpeta) {
                 t["abre"] = json!(true);
             }
+            if matches!(b.accion, crate::acciones::Accion::Trackpad) {
+                t["trackpad"] = json!(true);
+            }
             if let Some(c) = &b.carpeta {
                 t["carpeta"] = json!(c);
             }
