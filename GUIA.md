@@ -202,4 +202,4 @@ El botón **Trackpad** convierte el móvil en un trackpad para mover el ratón d
 - dos dedos arriba y abajo desplazan la página;
 - toca dos veces y arrastra para mover ventanas o seleccionar.
 
-Para salir, pulsa **PC** arriba a la izquierda.
+El trackpad se pone en vertical (el panel vuelve a horizontal al salir). Para salir, pulsa **PC** arriba a la izquierda.

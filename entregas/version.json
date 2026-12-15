@@ -1,1 +1,1 @@
-{"version":"1.16.0","sha256":"ba0e0ce924988bc0c94150c2b58464f408b0f7e53b02094adb023777230184db","notas":"Trackpad: el móvil mueve el ratón del PC como un trackpad de Mac (clic, clic derecho con dos dedos, desplazar con dos dedos, tocar dos veces y arrastrar). Para salir, el botón PC."}
+{"version":"1.16.1","sha256":"0e038ffbb315d443627de23ee3f0e8b6770b6fb40ba390a29b263419ac5418f2","notas":"Trackpad más fluido (el PC reparte los movimientos para que no vaya a cachos) y en vertical."}

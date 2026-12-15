@@ -442,6 +442,7 @@
   .tp-zona { position: absolute; inset: 12px; border-radius: 28px; background: linear-gradient(#141416, #0c0c0d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); overflow: hidden; }
   .tp-ayuda { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 13px; color: rgba(235,235,245,.38); pointer-events: none; transition: opacity .4s; }
   .tp.usado .tp-ayuda { opacity: 0; }
+  @media (orientation: portrait) { .tp-ayuda { padding: 0 32px; line-height: 1.6; } .tp-salir { top: max(24px, env(safe-area-inset-top)); } }
   .tp-dedo { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
              opacity: 0; pointer-events: none; transition: opacity .25s; will-change: transform; }
   .tp-dedo.ve { opacity: 1; transition: opacity .08s; }
@@ -1744,6 +1745,9 @@ $("tp-salir").innerHTML = iconoBoton("escritorio") + "<span>PC</span>";
 const tpMandar = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 function abrirTrackpad() {
   tp.el.classList.add("abierto"); tp.el.classList.remove("usado");
+  // el trackpad va mejor en vertical: se deja girar el móvil (el panel vuelve a horizontal al salir)
+  try { screen.orientation.unlock(); } catch {}
+  try { screen.orientation.lock("portrait").catch(() => {}); } catch {}
   history.pushState({ tp: 1 }, "");
 }
 function cerrarTrackpad(desdeAtras) {
@@ -1751,6 +1755,7 @@ function cerrarTrackpad(desdeAtras) {
   if (tp.arrastrando) { tpMandar({ t: "arrastre", on: false }); tp.arrastrando = false; }
   tp.dedos.clear(); tp.inercia = false;
   tp.el.classList.remove("abierto");
+  try { screen.orientation.lock("landscape").catch(() => {}); } catch {}
   if (!desdeAtras && history.state?.tp) history.back();
 }
 $("tp-salir").addEventListener("click", () => { vibrar(); cerrarTrackpad(); });
@@ -1774,7 +1779,7 @@ tp.zona.addEventListener("pointerdown", (ev) => {
   tp.el.classList.add("usado");
   tp.inercia = false;
   const ahora = performance.now();
-  tp.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ahora });
+  tp.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ev.timeStamp });
   if (tp.dedos.size === 1) {
     tp.toque = { t: ahora, x: ev.clientX, y: ev.clientY, recorrido: 0 }; tp.max = 1;
     // segundo toque justo después de un clic, en el mismo sitio: se mantiene pulsado para arrastrar
@@ -1785,11 +1790,16 @@ tp.zona.addEventListener("pointerdown", (ev) => {
   const r = tp.zona.getBoundingClientRect();
   tp.dedo.style.transform = `translate(${ev.clientX - r.left}px, ${ev.clientY - r.top}px)`; tp.dedo.classList.add("ve");
 });
-tp.zona.addEventListener("pointermove", (ev) => {
+tp.zona.addEventListener("pointermove", (gordo) => {
+  const lista = gordo.getCoalescedEvents?.() || [];
+  for (const ev of lista.length ? lista : [gordo]) tpMueve(ev);
+  tpPedirCuadro();
+});
+function tpMueve(ev) {
   const d = tp.dedos.get(ev.pointerId);
   if (!d) return;
   const antes = tpCentro();
-  const ahora = performance.now(), dt = Math.max(ahora - d.t, 1);
+  const ahora = ev.timeStamp, dt = Math.max(ahora - d.t, 1);
   const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
   d.x = ev.clientX; d.y = ev.clientY; d.t = ahora;
   if (tp.toque) tp.toque.recorrido += Math.hypot(dx, dy);
@@ -1806,8 +1816,7 @@ tp.zona.addEventListener("pointermove", (ev) => {
     tp.ry += cy * 6; tp.rx -= cx * 6;
     tp.vy = cy * 6; tp.vx = -cx * 6;
   }
-  tpPedirCuadro();
-});
+}
 function tpSuelta(ev) {
   if (!tp.dedos.delete(ev.pointerId)) return;
   if (tp.dedos.size) return;

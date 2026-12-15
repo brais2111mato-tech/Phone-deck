@@ -388,7 +388,7 @@ pub fn raton(r: Raton) {
         Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: datos as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
     };
     let v: Vec<INPUT> = match r {
-        Raton::Mover(x, y) => vec![ev(x, y, 0, MOUSEEVENTF_MOVE)],
+        Raton::Mover(x, y) => return suave::mover(x, y),
         Raton::Rueda(y, x) => {
             let mut v = Vec::new();
             if y != 0 { v.push(ev(0, 0, y, MOUSEEVENTF_WHEEL)) }
@@ -401,6 +401,47 @@ pub fn raton(r: Raton) {
     };
     if !v.is_empty() {
         unsafe { SendInput(v.len() as u32, v.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
+    }
+}
+
+/// El Wi-Fi del móvil entrega los movimientos a trompicones (varios juntos, luego nada). Para que el puntero
+/// no vaya a cachos, aquí se reparten: cada 4 ms se mueve la mitad de lo que falta. Sin movimiento, el hilo duerme.
+#[cfg(windows)]
+mod suave {
+    use std::sync::{Condvar, Mutex, OnceLock};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    static PENDIENTE: OnceLock<(Mutex<(f64, f64)>, Condvar)> = OnceLock::new();
+
+    pub fn mover(x: i32, y: i32) {
+        let (m, c) = PENDIENTE.get_or_init(|| {
+            std::thread::spawn(bucle);
+            (Mutex::new((0.0, 0.0)), Condvar::new())
+        });
+        let mut p = m.lock().unwrap();
+        p.0 += x as f64;
+        p.1 += y as f64;
+        c.notify_one();
+    }
+
+    fn bucle() {
+        let (m, c) = loop {
+            if let Some(x) = PENDIENTE.get() { break x }
+            std::thread::yield_now();
+        };
+        loop {
+            let (dx, dy) = {
+                let mut p = m.lock().unwrap();
+                while p.0.abs() < 1.0 && p.1.abs() < 1.0 { p = c.wait(p).unwrap(); }
+                let paso = |v: f64| if v.abs() <= 2.0 { v.trunc() } else { (v * 0.5).trunc() };
+                let (dx, dy) = (paso(p.0), paso(p.1));
+                p.0 -= dx;
+                p.1 -= dy;
+                (dx as i32, dy as i32)
+            };
+            let i = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE, time: 0, dwExtraInfo: 0 } } };
+            unsafe { SendInput(1, &i, std::mem::size_of::<INPUT>() as i32) };
+            std::thread::sleep(std::time::Duration::from_millis(4));
+        }
     }
 }
 
