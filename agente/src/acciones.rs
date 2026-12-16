@@ -360,6 +360,8 @@ mod sistema {
 #[cfg_attr(not(windows), allow(dead_code))]
 pub enum Raton {
     Mover(i32, i32),
+    /// puntos con la hora del móvil (ms) y cuánto se mueve: [hora, x, y, hora, x, y…]
+    Puntos(Vec<f64>),
     /// rueda: vertical y horizontal (120 = un «clic» de rueda)
     Rueda(i32, i32),
     Clic { derecho: bool },
@@ -372,6 +374,7 @@ impl Raton {
         let n = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0).clamp(-4000.0, 4000.0).round() as i32;
         Some(match v.get("t")?.as_str()? {
             "raton" => Raton::Mover(n("x"), n("y")),
+            "mov" => Raton::Puntos(v.get("m")?.as_array()?.iter().take(180).map(|x| x.as_f64().unwrap_or(0.0)).collect()),
             "rueda" => Raton::Rueda(n("y"), n("x")),
             "clic" => Raton::Clic { derecho: v.get("b").and_then(|x| x.as_str()) == Some("der") },
             "arrastre" => Raton::Izquierdo(v.get("on").and_then(|x| x.as_bool()).unwrap_or(false)),
@@ -389,6 +392,7 @@ pub fn raton(r: Raton) {
     };
     let v: Vec<INPUT> = match r {
         Raton::Mover(x, y) => return suave::mover(x, y),
+        Raton::Puntos(p) => return suave::puntos(p),
         Raton::Rueda(y, x) => {
             let mut v = Vec::new();
             if y != 0 { v.push(ev(0, 0, y, MOUSEEVENTF_WHEEL)) }
@@ -404,43 +408,94 @@ pub fn raton(r: Raton) {
     }
 }
 
-/// El Wi-Fi del móvil entrega los movimientos a trompicones (varios juntos, luego nada). Para que el puntero
-/// no vaya a cachos, aquí se reparten: cada 4 ms se mueve la mitad de lo que falta. Sin movimiento, el hilo duerme.
+/// El Wi-Fi del móvil entrega los puntos a golpes (varios juntos, luego nada). Cada punto trae la hora a la que
+/// lo tocó el dedo, así que aquí se reproducen al mismo ritmo, con un pequeño colchón (unos 20 ms) para que los que
+/// llegan tarde aún estén a tiempo. Resultado: el puntero se mueve como el dedo, sin cachos. Sin movimiento, el hilo duerme.
 #[cfg(windows)]
 mod suave {
+    use std::collections::VecDeque;
     use std::sync::{Condvar, Mutex, OnceLock};
+    use std::time::{Duration, Instant};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
-    static PENDIENTE: OnceLock<(Mutex<(f64, f64)>, Condvar)> = OnceLock::new();
+
+    const COLCHON: f64 = 20.0; // ms
+
+    struct Cola {
+        puntos: VecDeque<(Instant, f64, f64)>,
+        /// diferencia más pequeña vista entre la hora del PC y la del móvil (lo que tarda el Wi-Fi en su mejor momento)
+        desfase: Option<f64>,
+        ultimo: Instant,
+        resto: (f64, f64),
+    }
+    static COLA: OnceLock<(Mutex<Cola>, Condvar)> = OnceLock::new();
+    static ORIGEN: OnceLock<Instant> = OnceLock::new();
+
+    fn cola() -> &'static (Mutex<Cola>, Condvar) {
+        COLA.get_or_init(|| {
+            std::thread::spawn(bucle);
+            (Mutex::new(Cola { puntos: VecDeque::new(), desfase: None, ultimo: Instant::now(), resto: (0.0, 0.0) }), Condvar::new())
+        })
+    }
 
     pub fn mover(x: i32, y: i32) {
-        let (m, c) = PENDIENTE.get_or_init(|| {
-            std::thread::spawn(bucle);
-            (Mutex::new((0.0, 0.0)), Condvar::new())
-        });
-        let mut p = m.lock().unwrap();
-        p.0 += x as f64;
-        p.1 += y as f64;
+        let (m, c) = cola();
+        m.lock().unwrap().puntos.push_back((Instant::now(), x as f64, y as f64));
+        c.notify_one();
+    }
+
+    pub fn puntos(p: Vec<f64>) {
+        let origen = *ORIGEN.get_or_init(Instant::now);
+        let ahora = Instant::now();
+        let pc = ahora.duration_since(origen).as_secs_f64() * 1000.0;
+        let (m, c) = cola();
+        let mut q = m.lock().unwrap();
+        // tras un rato quieto (dedo levantado), se vuelve a medir el retraso desde cero
+        if ahora.duration_since(q.ultimo) > Duration::from_millis(300) { q.desfase = None; }
+        q.ultimo = ahora;
+        for t in p.chunks_exact(3) {
+            let retraso = pc - t[0];
+            let d = match q.desfase {
+                Some(d) if retraso >= d => d + (retraso - d).min(0.0), // llegó más tarde que lo mejor: se mantiene
+                _ => retraso, // primera vez o el Wi-Fi va más rápido que antes
+            };
+            q.desfase = Some(d);
+            let cuando = t[0] + d + COLCHON; // en la hora del PC
+            let instante = origen + Duration::from_secs_f64(cuando.max(0.0) / 1000.0);
+            q.puntos.push_back((instante.max(ahora), t[1], t[2]));
+        }
         c.notify_one();
     }
 
     fn bucle() {
         let (m, c) = loop {
-            if let Some(x) = PENDIENTE.get() { break x }
+            if let Some(x) = COLA.get() { break x }
             std::thread::yield_now();
         };
         loop {
-            let (dx, dy) = {
-                let mut p = m.lock().unwrap();
-                while p.0.abs() < 1.0 && p.1.abs() < 1.0 { p = c.wait(p).unwrap(); }
-                let paso = |v: f64| if v.abs() <= 2.0 { v.trunc() } else { (v * 0.5).trunc() };
-                let (dx, dy) = (paso(p.0), paso(p.1));
-                p.0 -= dx;
-                p.1 -= dy;
-                (dx as i32, dy as i32)
+            let (dx, dy, siguiente) = {
+                let mut q = m.lock().unwrap();
+                while q.puntos.is_empty() { q = c.wait(q).unwrap(); }
+                let ahora = Instant::now();
+                let (mut x, mut y) = q.resto;
+                while let Some(&(t, px, py)) = q.puntos.front() {
+                    if t > ahora { break }
+                    x += px;
+                    y += py;
+                    q.puntos.pop_front();
+                }
+                let (dx, dy) = (x.trunc(), y.trunc());
+                q.resto = (x - dx, y - dy);
+                (dx as i32, dy as i32, q.puntos.front().map(|p| p.0))
             };
-            let i = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE, time: 0, dwExtraInfo: 0 } } };
-            unsafe { SendInput(1, &i, std::mem::size_of::<INPUT>() as i32) };
-            std::thread::sleep(std::time::Duration::from_millis(4));
+            if dx != 0 || dy != 0 {
+                let i = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE, time: 0, dwExtraInfo: 0 } } };
+                unsafe { SendInput(1, &i, std::mem::size_of::<INPUT>() as i32) };
+            }
+            // se espera justo hasta el siguiente punto (como mucho 2 ms, para no pasarse)
+            if let Some(t) = siguiente {
+                let falta = t.saturating_duration_since(Instant::now());
+                std::thread::sleep(falta.min(Duration::from_millis(2)).max(Duration::from_micros(500)));
+            }
         }
     }
 }

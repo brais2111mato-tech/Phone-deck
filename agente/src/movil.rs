@@ -442,7 +442,7 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                 },
                 entrada = socket.recv() => match entrada {
                     Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
-                    Some(Ok(Message::Text(t))) if t.len() < 300 => {
+                    Some(Ok(Message::Text(t))) if t.len() < 2400 => {
                         let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) else { continue };
                         match v.get("t").and_then(|x| x.as_str()) {
                             // el panel mide la latencia; también se le dice la hora del PC, para que la barra de la
@@ -457,7 +457,7 @@ async fn cliente(mut socket: WebSocket, e: Estado, id: String) {
                             // el panel avisa mientras el mezclador está a la vista: solo entonces se mide el sonido
                             Some("ver") => crate::mezcla::visto(),
                             // el trackpad: mover, rueda, clics y arrastrar (SendInput es instantáneo, no hace falta otro hilo)
-                            Some("raton" | "rueda" | "clic" | "arrastre") => {
+                            Some("raton" | "mov" | "rueda" | "clic" | "arrastre") => {
                                 if let Some(r) = crate::acciones::Raton::de(&v) { crate::acciones::raton(r) }
                             }
                             Some("musica") => {

@@ -1739,7 +1739,7 @@ setTimeout(guardarLlave, 1500);
 
 // ---- trackpad: el móvil mueve el ratón del PC, como un trackpad de portátil ----
 // Ligero: los movimientos se juntan y salen una vez por fotograma; fuera del trackpad no corre nada.
-const tp = { el: $("tp"), zona: $("tp-zona"), dedo: $("tp-dedo"), dedos: new Map(), mx: 0, my: 0, rx: 0, ry: 0, vx: 0, vy: 0,
+const tp = { muestras: [], vel: 0, el: $("tp"), zona: $("tp-zona"), dedo: $("tp-dedo"), dedos: new Map(), mx: 0, my: 0, rx: 0, ry: 0, vx: 0, vy: 0,
   cuadro: 0, toque: null, ultimoTap: 0, ultimoXY: null, arrastrando: false, max: 0, inercia: false };
 $("tp-salir").innerHTML = iconoBoton("escritorio") + "<span>PC</span>";
 const tpMandar = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -1763,8 +1763,8 @@ addEventListener("popstate", () => cerrarTrackpad(true));
 function tpPedirCuadro() { if (!tp.cuadro) tp.cuadro = requestAnimationFrame(tpCuadro); }
 function tpCuadro() {
   tp.cuadro = 0;
-  const x = Math.trunc(tp.mx), y = Math.trunc(tp.my);
-  if (x || y) { tp.mx -= x; tp.my -= y; tpMandar({ t: "raton", x, y }); }
+  // cada punto lleva su hora: el PC los reproduce al mismo ritmo que movió el dedo, aunque el Wi-Fi los traiga a golpes
+  if (tp.muestras.length) { tpMandar({ t: "mov", m: tp.muestras }); tp.muestras = []; }
   if (tp.inercia) {                       // el desplazamiento sigue un poco al soltar, y se frena solo
     tp.ry += tp.vy; tp.rx += tp.vx; tp.vy *= .93; tp.vx *= .93;
     if (Math.abs(tp.vy) < .6 && Math.abs(tp.vx) < .6) tp.inercia = false;
@@ -1781,6 +1781,7 @@ tp.zona.addEventListener("pointerdown", (ev) => {
   const ahora = performance.now();
   tp.dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: ev.timeStamp });
   if (tp.dedos.size === 1) {
+    tp.vel = 0;
     tp.toque = { t: ahora, x: ev.clientX, y: ev.clientY, recorrido: 0 }; tp.max = 1;
     // segundo toque justo después de un clic, en el mismo sitio: se mantiene pulsado para arrastrar
     if (ahora - tp.ultimoTap < 280 && tp.ultimoXY && Math.hypot(ev.clientX - tp.ultimoXY.x, ev.clientY - tp.ultimoXY.y) < 40) {
@@ -1805,9 +1806,10 @@ function tpMueve(ev) {
   if (tp.toque) tp.toque.recorrido += Math.hypot(dx, dy);
   if (tp.dedos.size === 1) {
     // aceleración: despacio es preciso, rápido cruza la pantalla
-    const v = Math.hypot(dx, dy) / dt;
-    const k = 1.4 + Math.min(v, 2.5) * 1.5;
-    tp.mx += dx * k; tp.my += dy * k;
+    // (la velocidad se suaviza: medida punto a punto da saltos y el puntero «tartamudea»)
+    tp.vel += (Math.min(Math.hypot(dx, dy) / dt, 4) - tp.vel) * Math.min(dt / 24, 1);
+    const k = 1.4 + Math.min(tp.vel, 2.5) * 1.5;
+    if (tp.muestras.length < 60) tp.muestras.push(Math.round(ahora * 10) / 10, Math.round(dx * k * 100) / 100, Math.round(dy * k * 100) / 100);
     const r = tp.zona.getBoundingClientRect();
     tp.dedo.style.transform = `translate(${ev.clientX - r.left}px, ${ev.clientY - r.top}px)`;
   } else if (tp.dedos.size === 2 && !tp.arrastrando) {

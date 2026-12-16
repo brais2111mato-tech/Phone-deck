@@ -1,6 +1,6 @@
 // Service worker del panel. No guarda el panel en caché (siempre se pide al PC, así cada cambio se ve al momento):
 // solo guarda la página «Sin conexión», que se enseña si el PC no responde (cable quitado, PC apagado…).
-const CACHE = "phone-deck-v7";
+const CACHE = "phone-deck-v8";
 const OFFLINE = "/sin-conexion.html";
 
 self.addEventListener("install", (e) => {
